@@ -19,12 +19,13 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
-from django.views.generic import RedirectView
+from django.views.generic import RedirectView, TemplateView
 
 urlpatterns = [
     path("", RedirectView.as_view(url="/contributors/"), name="home"),
     path("admin/", admin.site.urls),
     path("demo/", include("apps.demo.urls")),
+    path("demo2/", TemplateView.as_view(template_name="demo/club.html"), name="demo2"),
     path("contributors/", include("apps.contributors.urls")),
     path("accounts/", include("apps.accounts.urls")),
     path("forum/", include("apps.forum.urls")),

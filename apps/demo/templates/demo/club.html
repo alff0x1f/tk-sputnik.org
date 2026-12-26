@@ -1,0 +1,66 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Турклуб Спутник</title>
+  <link rel="icon" href="{% static 'demo/favicon.ico' %}">
+  <link rel="stylesheet" href="{% static 'club/home.css' %}">
+  <script defer src="{% static 'club/home.js' %}"></script>
+</head>
+<body>
+<div class="layout">
+  <aside id="side">
+    <a class="brand" href="{% url 'demo2' %}">
+      <svg viewBox="0 0 46 36" aria-hidden="true"><path fill="currentColor" d="M1 31 16 6l5 8L29 1l17 30H33L22 12l-3 5 8 14H16l-5-8-4 8Z"/></svg>Спутник
+    </a>
+    <nav aria-label="Разделы клуба" id="sections"></nav>
+    <h2>Каналы</h2>
+    <nav aria-label="Каналы" id="channels"></nav>
+    <button id="saved"><i data-icon="bookmark"></i>Сохранённое</button>
+  </aside>
+  <main>
+    <header>
+      <button id="menu" aria-label="Меню" aria-expanded="false"><i data-icon="menu"></i></button>
+      <h1>Лента клуба</h1>
+      <button id="find" aria-label="Поиск"><i data-icon="search"></i></button>
+      <button class="primary" id="new" aria-label="Создать запись"><i data-icon="plus"></i><span>Создать</span></button>
+    </header>
+    <input type="search" id="query" placeholder="Поиск по ленте" aria-label="Поиск по ленте" hidden>
+    <div id="feature"></div>
+    <div id="mobileEvents"></div>
+    <nav id="tabs" aria-label="Фильтр ленты"></nav>
+    <div id="feed"></div>
+  </main>
+  <aside id="rail">
+    <section id="calendar">
+      <div class="row"><h2 id="month"></h2>
+        <button id="prev" aria-label="Предыдущий месяц"><i data-icon="left"></i></button>
+        <button id="next" aria-label="Следующий месяц"><i data-icon="right"></i></button>
+      </div>
+      <div id="days"></div>
+      <h2>Ближайшие события</h2>
+      <div id="events"></div>
+    </section>
+    <section id="tasks">
+      <h2>Задачи клуба <small id="count"></small></h2>
+      <div id="checks"></div>
+    </section>
+  </aside>
+</div>
+<dialog>
+  <div class="row"><h2 id="heading"></h2><button id="close" aria-label="Закрыть"><i data-icon="close"></i></button></div>
+  <div id="content"></div>
+</dialog>
+<template id="gallery">
+  <div class="gallery">
+    <img src="{% static 'club/summit.jpg' %}" alt="Снежная вершина над зелёными склонами">
+    <img src="{% static 'club/rocks.jpg' %}" alt="Скалистый хребет под облаками">
+    <img src="{% static 'club/forest.jpg' %}" alt="Закат над тайгой">
+  </div>
+</template>
+<noscript>Для просмотра демо включите JavaScript.</noscript>
+</body>
+</html>
