@@ -59,7 +59,7 @@ class ClubTopicTests(TestCase):
         )
         self.topic = Topic.objects.create(pk=1294, subforum=self.section, title="Нугуш")
 
-    def test_archive_pagination(self):
+    def test_demo_discussion_pagination(self):
         from apps.forum.models import Post
 
         Post.objects.bulk_create(
@@ -70,6 +70,9 @@ class ClubTopicTests(TestCase):
         self.assertTemplateUsed(response, "demo/club_topic.html")
         self.assertContains(response, "Пост 21")
         self.assertContains(response, "#21")
+        self.assertContains(response, "Ответить")
+        self.assertContains(response, "club/topic.js")
+        self.assertNotContains(response, "Архив форума")
         self.assertNotContains(response, "Пост 20")
         self.assertEqual(response.context["contributors"][0]["total"], 21)
         original = self.client.get("/forum/t/1294/")

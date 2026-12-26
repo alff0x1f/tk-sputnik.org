@@ -1,23 +1,25 @@
 {% extends "demo/club.html" %}
 {% load static forum_extras %}
 {% block title %}{{ topic.title }} · Спутник{% endblock %}
-{% block assets %}<link rel="stylesheet" href="{% static 'club/topic.css' %}">{% endblock %}
+{% block assets %}<script defer src="{% static 'club/topic.js' %}"></script><link rel="stylesheet" href="{% static 'club/topic.css' %}">{% endblock %}
 {% block media %}{% endblock %}
 {% block main %}
-<main class="thread">
+<main class="thread" data-count="{{ page_obj.paginator.count }}" data-last="{{ page_obj.paginator.num_pages }}" data-page="{{ page_obj.number }}">
   <header>
     <button id="menu" aria-label="Меню" aria-expanded="false"><i data-icon="menu"></i></button>
     <nav aria-label="Раздел форума">
       <a href="{% url 'demo2' %}#forum"><i data-icon="left"></i>Форум</a>
-      <span>/</span> {{ topic.subforum.name }}
+      <span>/</span> <a href="{% url 'demo2' %}#forum-4">Велотуризм</a>
     </nav>
     <button id="account" aria-haspopup="dialog">Войти</button>
   </header>
   <h1>{{ topic.title }}</h1>
   <div class="thread-info">
-    <span>Архив</span>
+    <button class="primary" id="compose"><i data-icon="chat"></i>Ответить</button>
+    <div id="message-count">
     {% with n=page_obj.paginator.count %}{{ n }} {{ n|ru_pluralize:"сообщение,сообщения,сообщений" }}{% endwith %}
-    {% if topic.created_at %} · {{ topic.created_at|date:"j E Y" }}{% endif %}
+    </div>
+    <small id="recent"></small>
   </div>
   {% if page_obj.has_other_pages %}
     <nav class="pages" aria-label="Страницы темы">
@@ -37,10 +39,11 @@
           {% if post.author.avatar_url %}<img loading="lazy" src="{{ post.author.avatar_url }}" alt="">{% endif %}
         </span>
         <strong>{{ author }}</strong>
-        <time>{{ post.created_at|date:"j E Y, H:i" }}</time>
+        <time data-position="{{ page_obj.start_index|add:forloop.counter0 }}"></time>
         <a href="?page={{ page_obj.number }}#post-{{ post.pk }}" title="Ссылка на сообщение">#{{ page_obj.start_index|add:forloop.counter0 }}</a>
       </div>
       <div class="post-body">{{ post.text_html|safe }}</div>
+      <button class="respond">Ответить</button>
     </article>
   {% empty %}
     <p>В теме пока нет сообщений.</p>
@@ -58,7 +61,6 @@
     </div>
   {% endfor %}
   {% if contributors|length > 6 %}<button id="all-authors" aria-expanded="false">Показать всех</button>{% endif %}
-  <p>Архив форума доступен только для чтения.</p>
-  <a href="{% url 'topic-posts' topic.pk %}?page={{ page_obj.number }}">Открыть оригинал <i data-icon="right"></i></a>
+
 </aside>
 {% endblock %}

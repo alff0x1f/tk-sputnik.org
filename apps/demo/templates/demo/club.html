@@ -11,7 +11,7 @@
   {% block assets %}<script defer src="{% static 'club/media.js' %}"></script>{% endblock %}
   <script defer src="{% static 'club/home.js' %}"></script>
 </head>
-<body>
+<body data-topic-url="{% url 'demo2-topic' %}">
 <div class="layout">
   <aside id="side">
     <a class="brand" href="{% url 'demo2' %}">
@@ -35,7 +35,6 @@
     <div id="feature"></div>
     <div id="mobileEvents"></div>
     <nav id="tabs" aria-label="Фильтр ленты"></nav>
-    <a id="archive-link" hidden href="{% url 'demo2-topic' %}">Из архива · Нугуш, Куперля, Пятилистник <i data-icon="right"></i></a>
     <div id="feed"></div>
   </main>
   {% endblock %}

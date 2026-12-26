@@ -71,8 +71,24 @@ posts.push(
    title:'Веломаршрут вдоль реки Миасс', text:'Собираю трек от города до водохранилища.',
    replies:[{author:'Елена Миронова', text:'Проверили северный берег. Мост у посёлка уже открыли.'}]}
 );
+// The full-length demo discussion spans several pages in this tab.
+const demoReplies = JSON.parse(sessionStorage.getItem('club:1294:replies') || '[]');
+const demoTopic = {
+  url:document.body.dataset.topicUrl, author:'Uralla', channel:4, type:'chat',
+  title:'12 июня. Нугуш, Куперля, Пятилистник. Вокруг вдхр.',
+  text:'Хочется проехать вокруг Нугушского вдхр. с заездом, зафотом и заныром в Куперле и Пятилистнике.',
+  time:'Вчера', activity:demoReplies.length ? 'сейчас' : '5 мин', likes:0,
+  replies:[{author:'Emileous',text:'Трек, остался у кого-нибудь? Приложите, плиз.'}, ...demoReplies],
+  replyCount:101 + demoReplies.length,
+  saved:sessionStorage.getItem('club:1294:saved') === 'true'
+};
+posts.splice(4, 0, demoTopic);
+function toggleSaved(post) {
+  post.saved = !post.saved;
+  if (post === demoTopic) sessionStorage.setItem('club:1294:saved', post.saved);
+}
 // Keep forum activity separate from the chronological club feed.
-const topics = posts.filter(post => post.type === 'chat');
+const topics = [demoTopic, ...posts.filter(post => post.type === 'chat' && post !== demoTopic)];
 const dialog = $('dialog');
 function show(title, html) {
   $('#heading').textContent = title;
@@ -232,14 +248,14 @@ function renderTopics() {
           <span class="excerpt"><b>${escapeText(authorName(last))}</b> · ${escapeText(last.text)}</span>
         </span>
         <span class="activity"><time>${post.activity || post.time}</time>
-        <span aria-label="Ответов: ${post.replies.length}">${icon('chat')}${post.replies.length}</span></span>
+        <span aria-label="Ответов: ${post.replyCount ?? post.replies.length}">${icon('chat')}${post.replyCount ?? post.replies.length}</span></span>
       `, () => discussion(post));
       open.className = 'open-topic';
       open.querySelector('.avatar').title = authorName(post);
       const category = button('# ' + channels[post.channel], () => select(post.channel));
       category.className = 'category';
       const save = button(icon('bookmark'), () => {
-        post.saved = !post.saved;
+        toggleSaved(post);
         save.setAttribute('aria-pressed', post.saved);
       });
       save.className = 'save-topic';
@@ -270,7 +286,6 @@ function render() {
   }
   feed.replaceChildren();
   updateChannelCounts();
-  $('#archive-link').hidden = filter !== 'chat' || tab !== 'Все темы' || !!query.value;
   const forum = filter === 'channels' || filter === 'chat' || typeof filter === 'number';
   $('.layout').classList.toggle('forum', forum);
   $('#new span').textContent = forum ? 'Новая тема' : 'Создать';
@@ -320,9 +335,9 @@ function render() {
     }
     const actions = document.createElement('footer');
     const like = button('', () => { post.liked = !post.liked; refresh(); });
-    const reply = button(icon('chat') + post.replies.length, () => discussion(post));
+    const reply = button(icon('chat') + (post.replyCount ?? post.replies.length), () => discussion(post));
     const save = button(icon('bookmark'), () => {
-      post.saved = !post.saved;
+      toggleSaved(post);
       if (filter === 'saved') render(); else refresh();
     });
     function refresh() {
@@ -341,6 +356,10 @@ function render() {
   if (!feed.children.length) feed.textContent = filter === 'saved' && !query.value ? 'Сохраняйте записи с помощью значка закладки.' : 'Записей не найдено.';
 }
 function discussion(post) {
+  if (post.url) {
+    location.assign(post.url);
+    return;
+  }
   if (post.unread) {
     post.unread = false;
     render();
