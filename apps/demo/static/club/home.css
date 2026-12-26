@@ -124,3 +124,15 @@ form button {margin-top:12px;display:flex}
   .gallery {aspect-ratio:1.7}
   article h2 {font-size:19px}
 }
+#account {flex:none;justify-content:center;font-weight:600}
+#account:not(.avatar) {border:1px solid var(--line);border-radius:11px;padding:9px 13px;font-size:14px}
+#account:hover {background:var(--tint)}
+.identity {display:flex;align-items:center;gap:12px}
+#profile label {margin:8px 0}
+#profile .row {justify-content:space-between}
+#exit {color:#b03434;padding:10px}
+@media(max-width:520px) {
+  header {gap:5px}
+  header h1 {font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #account:not(.avatar) {padding:8px;border-color:transparent;color:var(--blue)}
+}

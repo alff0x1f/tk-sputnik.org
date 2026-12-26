@@ -27,6 +27,7 @@
       <h1>Лента клуба</h1>
       <button id="find" aria-label="Поиск"><i data-icon="search"></i></button>
       <button class="primary" id="new" aria-label="Создать тему"><i data-icon="plus"></i><span>Создать</span></button>
+      <button id="account" aria-haspopup="dialog">Войти</button>
     </header>
     <input type="search" id="query" placeholder="Поиск по ленте" aria-label="Поиск по ленте" hidden>
     <div id="feature"></div>
@@ -50,10 +51,29 @@
     </section>
   </aside>
 </div>
-<dialog>
+<dialog aria-labelledby="heading">
   <div class="row"><h2 id="heading"></h2><button id="close" aria-label="Закрыть"><i data-icon="close"></i></button></div>
   <div id="content"></div>
 </dialog>
+<template id="sign-in">
+  <div class="identity"><span class="avatar">АК</span><strong>Алексей Климов</strong></div>
+  <p class="note">Это демопрофиль. Пароль не нужен, изменения сбросятся при обновлении страницы.</p>
+  <button class="primary" id="enter">Войти в демопрофиль</button>
+</template>
+<template id="settings">
+  <form id="profile">
+    <label for="display-name">Имя в клубе</label>
+    <input id="display-name" name="displayName" required maxlength="48" pattern=".*\S.*" autocomplete="off">
+    <label for="about">О себе</label>
+    <textarea id="about" name="about" maxlength="240" placeholder="Любимые маршруты и интересы"></textarea>
+    <label><input type="checkbox" name="notifications">Уведомлять об ответах на мои темы</label>
+    <p class="note">Деморежим. Изменения видны до обновления страницы. Уведомления не отправляются.</p>
+    <div class="row">
+      <button class="primary">Сохранить</button>
+      <button type="button" id="exit">Выйти</button>
+    </div>
+  </form>
+</template>
 <template id="gallery">
   <div class="gallery">
     <img src="{% static 'club/summit.jpg' %}" alt="Снежная вершина над зелёными склонами">

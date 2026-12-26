@@ -75,6 +75,50 @@ function button(label, action, selected = false) {
   if (selected) el.setAttribute('aria-current','true');
   return el;
 }
+const account = $('#account');
+let profile = null;
+
+function initials(name) {
+  return name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase();
+}
+
+function updateAccount() {
+  account.textContent = profile ? initials(profile.displayName) : 'Войти';
+  account.classList.toggle('avatar', !!profile);
+  account.title = profile ? 'Настройки аккаунта · ' + profile.displayName : 'Войти';
+  account.setAttribute('aria-label', account.title);
+  dialog.close();
+  render();
+}
+
+account.onclick = () => {
+  if (!profile) {
+    show('Вход в клуб', $('#sign-in').innerHTML);
+    $('#enter').onclick = () => {
+      profile = {displayName: $('#content strong').textContent, about: '', notifications: true};
+      updateAccount();
+    };
+    return;
+  }
+  show('Настройки аккаунта', $('#settings').innerHTML);
+  const form = $('#profile');
+  const {displayName, about, notifications} = form.elements;
+  displayName.value = profile.displayName;
+  about.value = profile.about;
+  notifications.checked = profile.notifications;
+  form.onsubmit = event => {
+    event.preventDefault();
+    profile.displayName = displayName.value.trim();
+    profile.about = about.value.trim();
+    profile.notifications = notifications.checked;
+    updateAccount();
+  };
+  $('#exit').onclick = () => {
+    profile = null;
+    updateAccount();
+  };
+};
+
 let filter = 'home';
 let tab = 'Свежее';
 const feed = $('#feed');
@@ -96,12 +140,12 @@ function render() {
   for (const post of items) {
     if (filter === 'saved' ? !post.saved : filter !== 'home' && filter !== post.channel && filter !== post.type) continue;
     if (tab === 'Обсуждения' && post.type !== 'chat' || tab === 'Из чатов' && !post.source) continue;
-    if (![post.author,post.title,post.text,channels[post.channel],post.source,...post.replies].join(' ').toLowerCase().includes(query.value.trim().toLowerCase())) continue;
+    const author = post.mine ? profile?.displayName || 'Вы' : post.author;
+    if (![author,post.title,post.text,channels[post.channel],post.source,...post.replies].join(' ').toLowerCase().includes(query.value.trim().toLowerCase())) continue;
     const article = document.createElement('article');
-    const initials = post.author.split(' ').map(word => word[0]).join('');
     article.innerHTML = `
-      <div class="meta"><span class="avatar tone${posts.indexOf(post)%5}">${initials}</span>
-        <div><strong>${post.author}</strong><time> · ${post.time}</time>
+      <div class="meta"><span class="avatar tone${posts.indexOf(post)%5}">${escapeText(initials(author))}</span>
+        <div><strong>${escapeText(author)}</strong><time> · ${post.time}</time>
         <div class="sub"><button># ${channels[post.channel]}</button>${post.source ? ' · Из чата ' + post.source : ''}</div></div>
       </div>
       <h2>${escapeText(post.title)}</h2><p>${escapeText(post.text)}</p>`;
@@ -283,7 +327,7 @@ $('#new').onclick = () => {
     e.preventDefault();
     const [channel,title,text] = form.elements;
     if (!title.value.trim() || !text.value.trim()) return;
-    const topic = {author:'Вы',time:'только что',channel:channel.selectedIndex,
+    const topic = {mine:true,time:'только что',channel:channel.selectedIndex,
       type:'chat',title:title.value.trim(),text:text.value.trim(),replies:[],likes:0};
     posts.unshift(topic);
     topics.unshift(topic);
