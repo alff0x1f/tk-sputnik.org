@@ -15,13 +15,12 @@ h2 {font-size:17px;letter-spacing:-.35px}
 small,.note {color:var(--muted);font-size:13px;font-weight:400}
 .layout {max-width:1280px;margin:auto;padding:0 32px;display:grid;grid-template-columns:204px minmax(0,1fr) 292px;gap:36px;align-items:start}
 #side {position:sticky;top:0;padding-right:4px;max-height:100dvh;overflow:auto}
-.brand {height:88px;font-size:25px;letter-spacing:-1px;font-weight:750;margin:0 8px 14px}
-.brand svg {color:var(--blue);width:38px;height:36px;stroke:none}
+.brand {display:flex;justify-content:center;height:88px;margin-bottom:14px}
+.brand img {max-width:100%;height:auto}
 #side button {display:flex;width:100%;padding:11px 13px;border-radius:10px;gap:14px;font-size:16px;font-weight:500}
 #side button:hover,#find:hover,#close:hover {background:#f6f7fa}
 #side button[aria-current=true] {background:var(--tint);color:var(--blue);font-weight:600}
 #side svg {width:22px;height:22px}
-#side .brand svg {width:40px;height:36px}
 #side h2 {margin:28px 12px 8px;font-size:14px;font-weight:500;color:var(--muted)}
 #channels svg {color:#8b96a3;width:19px}
 #channels button {font-size:15px;padding-block:9px}
