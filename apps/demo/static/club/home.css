@@ -16,18 +16,18 @@ small,.note {color:var(--muted);font-size:13px;font-weight:400}
 body {--sidebar:232px;padding-left:var(--sidebar)}
 .layout {max-width:1120px;margin:auto;padding:0 32px;display:grid;grid-template-columns:minmax(0,1fr) 292px;gap:32px;align-items:start}
 #side {position:fixed;inset:0 auto 0 0;width:var(--sidebar);padding:0 14px 24px;overflow:auto;overscroll-behavior:contain;border-right:1px solid var(--line);background:white;z-index:2}
-.brand {display:flex;justify-content:center;height:88px;margin-bottom:14px}
+.brand {display:flex;justify-content:center;height:88px;margin-bottom:8px}
 .brand img {max-width:100%;height:auto}
-#side button {display:flex;width:100%;padding:11px 13px;border-radius:10px;gap:14px;font-size:16px;font-weight:500}
+#side button {display:flex;width:100%;padding:8px 13px;border-radius:10px;gap:14px;font-size:16px;font-weight:500}
 #side button:hover,#find:hover,#close:hover {background:#f6f7fa}
 #side button[aria-current=true] {background:var(--tint);color:var(--blue);font-weight:600}
 #side svg {width:22px;height:22px}
-#side h2 {margin:28px 12px 8px;font-size:14px;font-weight:500;color:var(--muted)}
+#side h2 {margin:20px 12px 6px;font-size:14px;font-weight:500;color:var(--muted)}
 #channels svg {color:#8b96a3;width:19px}
-#channels button {font-size:14px;padding:9px 8px;gap:7px;text-align:left}
+#channels button {font-size:14px;padding:7px 8px;gap:7px;text-align:left}
 #channels small {margin-left:auto;font-variant-numeric:tabular-nums}
 article h2 button {text-align:left;letter-spacing:inherit;max-width:100%;overflow-wrap:anywhere}
-#channels {border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:16px}
+#channels {border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:10px}
 main {border-right:1px solid var(--line);min-height:100vh;min-width:0;padding:0 32px 56px 0}
 header,.row,.meta,footer {display:flex;align-items:center;gap:10px}
 header {height:88px}
