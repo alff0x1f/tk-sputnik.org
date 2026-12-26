@@ -13,18 +13,18 @@ svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stro
 h1 {font-size:25px;letter-spacing:-.8px}
 h2 {font-size:17px;letter-spacing:-.35px}
 small,.note {color:var(--muted);font-size:13px;font-weight:400}
-body {--sidebar:232px;padding-left:var(--sidebar)}
+body {--sidebar:250px;padding-left:var(--sidebar)}
 .layout {max-width:1120px;margin:auto;padding:0 32px;display:grid;grid-template-columns:minmax(0,1fr) 292px;gap:32px;align-items:start}
-#side {position:fixed;inset:0 auto 0 0;width:var(--sidebar);padding:0 14px 24px;overflow:auto;overscroll-behavior:contain;border-right:1px solid var(--line);background:white;z-index:2}
+#side {position:fixed;inset:0 auto 0 0;width:var(--sidebar);padding:0 15px 24px;overflow:auto;overscroll-behavior:contain;
+  font:400 15px/1.4 system-ui,-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;color:#000;background:white;z-index:2}
 .brand {display:flex;justify-content:center;height:88px;margin-bottom:8px}
 .brand img {max-width:100%;height:auto}
-#side button {display:flex;width:100%;padding:8px 13px;border-radius:10px;gap:14px;font-size:16px;font-weight:500}
+#side button {display:flex;width:100%;min-height:32px;padding:5px 9px;border-radius:9px;gap:10px;text-align:left}
 #side button:hover,#find:hover,#close:hover {background:#f6f7fa}
-#side button[aria-current=true] {background:var(--tint);color:var(--blue);font-weight:600}
-#side svg {width:22px;height:22px}
-#side h2 {margin:20px 12px 6px;font-size:14px;font-weight:500;color:var(--muted)}
-#channels svg {color:#8b96a3;width:19px}
-#channels button {font-size:14px;padding:7px 8px;gap:7px;text-align:left}
+#side button[aria-current=true] {background:var(--tint);color:var(--blue);font-weight:500}
+#side svg {width:18px;height:18px}
+#side h2 {margin:24px 9px 8px;font-size:12px;font-weight:600;letter-spacing:normal;color:var(--muted)}
+#channels svg {color:#8b96a3}
 #channels small {margin-left:auto;font-variant-numeric:tabular-nums}
 article h2 button {text-align:left;letter-spacing:inherit;max-width:100%;overflow-wrap:anywhere}
 #channels {border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:10px}
@@ -97,10 +97,9 @@ textarea {min-height:110px;resize:vertical}
 form button {margin-top:12px;display:flex}
 #menu,#mobileEvents {display:none}
 @media(max-width:1120px) {
-  body {--sidebar:208px}
+  body {--sidebar:228px}
   .layout {padding:0 20px;grid-template-columns:minmax(0,1fr) 250px;gap:18px}
   main {padding-right:18px}
-  #side button {gap:9px;padding-inline:8px}
 }
 @media(max-width:980px) {
   .layout {grid-template-columns:minmax(0,1fr) 260px;max-width:940px}
@@ -206,7 +205,6 @@ dialog:has(.screen,.viewer) {width:min(94vw,940px)}
   .save-topic {grid-column:2;grid-row:2}
 }
 
-#channels [data-key=channels] {font-weight:600}
 #channels [aria-current=true] svg {color:inherit}
 .channel-row {display:grid;grid-template-columns:1.55fr 1fr auto;align-items:center;gap:24px;padding:20px 0;border-bottom:1px solid var(--line)}
 .channel-link,.latest-topic {text-align:left;min-width:0}

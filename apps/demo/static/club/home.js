@@ -407,16 +407,18 @@ function eventDetails(event) {
 }
 const hike = events[2];
 function fillEvents() {
-  $('#feature').innerHTML = `<div>${icon('calendar')}${dayMonth(hike.date)} · ${hike.where}</div>
-    <h2>${hike.title}</h2><button>${hike.joined ? 'Вы записаны' : 'О походе'} ${icon('right')}</button>`;
-  $('#feature button').onclick = () => eventDetails(hike);
+  if (feed) {
+    $('#feature').innerHTML = `<div>${icon('calendar')}${dayMonth(hike.date)} · ${hike.where}</div>
+      <h2>${hike.title}</h2><button>${hike.joined ? 'Вы записаны' : 'О походе'} ${icon('right')}</button>`;
+    $('#feature button').onclick = () => eventDetails(hike);
+  }
   $('#events').replaceChildren();
-  $('#mobileEvents').replaceChildren();
+  $('#mobileEvents')?.replaceChildren();
   for (const event of events.slice(0,3)) {
     const label = `<span class="date">${event.date.getDate()}<small>${format(event.date,{month:'short'}).replace('.','')}</small></span>
       <span>${event.title}<small>${event.joined ? 'Вы записаны · ' : ''}${event.where}</small></span>`;
     $('#events').append(button(label, () => eventDetails(event)));
-    if (event !== hike) $('#mobileEvents').append(button(label, () => eventDetails(event)));
+    if (event !== hike) $('#mobileEvents')?.append(button(label, () => eventDetails(event)));
   }
 }
 let monthOffset = 0;
