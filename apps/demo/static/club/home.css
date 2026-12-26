@@ -181,6 +181,7 @@ dialog:has(.screen,.viewer) {width:min(94vw,940px)}
 .open-topic {grid-column:1/4;grid-row:1;display:grid;grid-template-columns:42px minmax(0,1fr) 150px 70px;gap:14px;text-align:left;padding:19px 0}
 .summary,.subject strong,.excerpt {min-width:0;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .subject {display:flex;align-items:center;gap:8px;font-size:16px;letter-spacing:-.25px}
+.subject strong {font-weight:500}
 .subject i {width:8px;height:8px;border-radius:50%;background:var(--blue);flex:none}
 .excerpt {color:var(--muted);font-size:14px;margin-top:4px}
 .excerpt b {font-weight:500;color:#465363}
