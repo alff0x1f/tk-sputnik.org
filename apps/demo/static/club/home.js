@@ -20,7 +20,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
 
 const sections = {home:'Главная', chat:'Форум', calendar:'Календарь', photo:'Фотоархив',
   video:'Видео', check:'Задачи', box:'Склад', saved:'Сохранённое'};
-const channels = ['Походы', 'Снаряжение', 'Школа туризма', 'Жизнь клуба'];
+const channels = ['Походы', 'Снаряжение', 'Школа туризма', 'Жизнь клуба', 'Велотуризм'];
 const posts = [
   {author:'Андрей Соколов', channel:0, time:'35 мин', type:'photo', likes:24,
    title:'Горы в объективе клуба',
@@ -43,6 +43,19 @@ const posts = [
    text:'Нашли подборку отчётов о велопоходах по Южному Уралу за 2011 год. Собираем подписи к снимкам.',
    replies:['У меня остались путевые дневники.']}
 ];
+posts.push(
+  {author:'Елена Миронова', channel:2, time:'Вчера', type:'chat', likes:5,
+   title:'Вопросы к лекции о лавинах', text:'Что хотите разобрать на примерах? Оставляйте вопросы здесь.',
+   replies:['Как читать лавинный прогноз перед выходом?']},
+  {author:'Павел Котов', channel:4, time:'2 дня', type:'chat', likes:6,
+   title:'Кто едет на весеннюю разведку?', text:'Планируем проверить грунтовки вдоль реки. Собираем группу.',
+   replies:[]},
+  {author:'Ирина Зорина', channel:0, time:'3 дня', type:'chat', likes:4,
+   title:'Маршруты выходного дня', text:'Предлагаю собрать короткие маршруты с подъездом на электричке.',
+   replies:['Добавлю трек от станции до озера.']}
+);
+// Keep forum activity separate from the chronological club feed.
+const topics = posts.filter(post => post.type === 'chat');
 const dialog = $('dialog');
 function show(title, html) {
   $('#heading').textContent = title;
@@ -75,10 +88,15 @@ function render() {
     }
   }
   feed.replaceChildren();
-  for (const post of posts) {
+  const inCategory = typeof filter === 'number';
+  document.querySelectorAll('#channels small').forEach((el, i) => {
+    el.textContent = topics.filter(topic => topic.channel === i).length;
+  });
+  const items = filter === 'chat' || inCategory ? topics : posts;
+  for (const post of items) {
     if (filter === 'saved' ? !post.saved : filter !== 'home' && filter !== post.channel && filter !== post.type) continue;
     if (tab === 'Обсуждения' && post.type !== 'chat' || tab === 'Из чатов' && !post.source) continue;
-    if (![post.author,post.title,post.text,channels[post.channel],post.source].join(' ').toLowerCase().includes(query.value.trim().toLowerCase())) continue;
+    if (![post.author,post.title,post.text,channels[post.channel],post.source,...post.replies].join(' ').toLowerCase().includes(query.value.trim().toLowerCase())) continue;
     const article = document.createElement('article');
     const initials = post.author.split(' ').map(word => word[0]).join('');
     article.innerHTML = `
@@ -88,6 +106,11 @@ function render() {
       </div>
       <h2>${escapeText(post.title)}</h2><p>${escapeText(post.text)}</p>`;
     article.querySelector('.sub button').onclick = () => select(post.channel);
+    if (post.type === 'chat') {
+      const title = button('', () => discussion(post));
+      title.textContent = post.title;
+      article.querySelector('h2').replaceChildren(title);
+    }
     if (post.type === 'photo') {
       const gallery = $('#gallery').content.firstElementChild.cloneNode(true);
       for (const img of [...gallery.children]) {
@@ -127,7 +150,15 @@ function discussion(post) {
   dialog.querySelector('form').onsubmit = e => {
     e.preventDefault();
     const text = dialog.querySelector('textarea').value.trim();
-    if (text) { post.replies.push(text); render(); discussion(post); }
+    if (!text) return;
+    post.replies.push(text);
+    if (post.type === 'chat') {
+      topics.splice(topics.indexOf(post), 1);
+      topics.unshift(post);
+    }
+    render();
+    discussion(post);
+    dialog.querySelector('textarea').focus();
   };
 }
 
@@ -228,7 +259,7 @@ function navigation(container,key,label,image) {
 for (const [key,label] of Object.entries(sections)) {
   if (key !== 'saved') navigation('#sections',key,label,key);
 }
-channels.forEach((name,i) => navigation('#channels',i,name,'hash'));
+channels.forEach((name,i) => navigation('#channels',i,name+'<small></small>','hash'));
 $('#saved').dataset.key = 'saved';
 $('#saved').onclick = () => select('saved');
 $('#find').onclick = () => {
@@ -241,7 +272,7 @@ $('#find').onclick = () => {
 query.oninput = render;
 $('#new').onclick = () => {
   show('Новая тема', `<form>
-    <select aria-label="Канал">${channels.map(c => '<option>'+c+'</option>').join('')}</select>
+    <select aria-label="Категория форума">${channels.map(c => '<option>'+c+'</option>').join('')}</select>
     <input required placeholder="Заголовок" aria-label="Заголовок">
     <textarea required placeholder="Текст темы" aria-label="Текст темы"></textarea>
     <small>Тема видна только вам до обновления страницы.</small>
@@ -252,9 +283,12 @@ $('#new').onclick = () => {
     e.preventDefault();
     const [channel,title,text] = form.elements;
     if (!title.value.trim() || !text.value.trim()) return;
-    posts.unshift({author:'Вы',time:'только что',channel:channel.selectedIndex,type:'chat',title:title.value,text:text.value,replies:[],likes:0});
+    const topic = {author:'Вы',time:'только что',channel:channel.selectedIndex,
+      type:'chat',title:title.value.trim(),text:text.value.trim(),replies:[],likes:0};
+    posts.unshift(topic);
+    topics.unshift(topic);
     dialog.close();
-    select('chat');
+    select(topic.channel);
   };
 };
 fillEvents();

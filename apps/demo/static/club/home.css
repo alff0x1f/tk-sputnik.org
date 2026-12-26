@@ -23,7 +23,9 @@ small,.note {color:var(--muted);font-size:13px;font-weight:400}
 #side svg {width:22px;height:22px}
 #side h2 {margin:28px 12px 8px;font-size:14px;font-weight:500;color:var(--muted)}
 #channels svg {color:#8b96a3;width:19px}
-#channels button {font-size:15px;padding-block:9px}
+#channels button {font-size:14px;padding:9px 8px;gap:7px;text-align:left}
+#channels small {margin-left:auto;font-variant-numeric:tabular-nums}
+article h2 button {text-align:left;letter-spacing:inherit;max-width:100%;overflow-wrap:anywhere}
 #channels {border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:16px}
 main {border-inline:1px solid var(--line);min-height:100vh;min-width:0;padding:0 26px 56px}
 header,.row,.meta,footer {display:flex;align-items:center;gap:10px}
