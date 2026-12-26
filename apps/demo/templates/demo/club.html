@@ -6,7 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>{% block title %}Турклуб Спутник{% endblock %}</title>
-  <link rel="icon" href="{% static 'demo/favicon.ico' %}">
+  <link rel="icon" href="{% static 'club/favicon.ico' %}" sizes="16x16 32x32 48x48 64x64">
+  <link rel="icon" href="{% static 'club/favicon.png' %}" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="{% static 'club/favicon.png' %}">
   <link rel="stylesheet" href="{% static 'club/home.css' %}">
   {% block assets %}<script defer src="{% static 'club/media.js' %}"></script>{% endblock %}
   <script defer src="{% static 'club/home.js' %}"></script>
