@@ -5,6 +5,7 @@ const paths = {
   calendar: 'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4m8-4v4',
   photo: 'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM3 17l6-6 10 10M14 16l4-4 3 3M15 8a1 1 0 1 0 2 0 1 1 0 1 0-2 0',
   video: 'M5 4h14q3 0 3 3v10q0 3-3 3H5q-3 0-3-3V7q0-3 3-3ZM10 9l5 3-5 3Z',
+  members: 'M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M12.5 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM16 3.3a4 4 0 0 1 0 7.4M22 21v-2a4 4 0 0 0-4-4',
   check: 'M20 12v6q0 3-3 3H6q-3 0-3-3V7q0-3 3-3h8M8 11l4 4 9-11',
   box: 'M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M8 4.5l9 5',
   channels: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
@@ -21,7 +22,7 @@ const icon = key => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path
 document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.dataset.icon));
 
 const sections = {home:'Главная', chat:'Форум', calendar:'Календарь', photo:'Фотоархив',
-  video:'Видео', check:'Задачи', box:'Склад', saved:'Сохранённое'};
+  video:'Видео', members:'Члены клуба', check:'Задачи', box:'Склад', saved:'Сохранённое'};
 const channelInfo = [
   {name:'Походы', description:'Маршруты, поиск попутчиков и сборы перед выходом.'},
   {name:'Снаряжение', description:'Выбор, ремонт и обмен снаряжением.'},
@@ -290,7 +291,14 @@ function render() {
   $('.layout').classList.toggle('forum', forum);
   $('#new span').textContent = forum ? 'Новая тема' : 'Создать';
   const media = filter === 'photo' || filter === 'video';
-  $('.layout').classList.toggle('media', media);
+  const directory = filter === 'members';
+  $('.layout').classList.toggle('media', media || directory);
+  $('#school').hidden = !directory;
+  if (directory) {
+    query.placeholder = query.ariaLabel = 'Поиск по имени, роли или школе';
+    renderMembers();
+    return;
+  }
   query.placeholder = query.ariaLabel = media ? 'Поиск по названию, теме или году' : 'Поиск по ленте';
   if (media) {
     renderMedia(filter);
@@ -469,7 +477,7 @@ function select(key) {
   }
   const forum = key === 'chat' || typeof key === 'number';
   const hash = forum ? (key === 'chat' ? '#forum' : '#forum-' + key) :
-    ['channels','photo','video','saved'].includes(key) ? '#' + key : '';
+    ['channels','photo','video','members','saved'].includes(key) ? '#' + key : '';
   if (!feed) {
     location.assign($('.brand').href + hash);
     return;
@@ -478,6 +486,10 @@ function select(key) {
   filter = key;
   tab = forum ? 'Все темы' : key === 'channels' ? 'Все' : 'Свежее';
   query.value = '';
+  if (key === 'members') {
+    tab = 'Все';
+    $('#school').value = '';
+  }
   query.hidden = !hash || key === 'saved';
   $('#feature').hidden = $('#mobileEvents').hidden = key !== 'home';
   document.querySelectorAll('#side button').forEach(b => b.setAttribute('aria-current', b.dataset.key === String(key)));
@@ -497,6 +509,7 @@ channels.forEach((name,i) => navigation('#channels',i,name+'<small></small>','ha
 $('#saved').dataset.key = 'saved';
 $('#saved').onclick = () => select('saved');
 function initFeed() {
+  $('#school').onchange = render;
   $('#find').onclick = () => {
     query.hidden = !query.hidden;
     $('#feature').hidden = $('#mobileEvents').hidden = !query.hidden || filter !== 'home';
@@ -536,7 +549,7 @@ function restoreSection() {
   if (section === 'forum') return select('chat');
   const category = channels.findIndex((_, i) => section === 'forum-' + i);
   if (category >= 0) return select(category);
-  select(['channels','photo','video','saved'].includes(section) ? section : history.state?.key ?? 'home');
+  select(['channels','photo','video','members','saved'].includes(section) ? section : history.state?.key ?? 'home');
 }
 if (feed) {
   initFeed();

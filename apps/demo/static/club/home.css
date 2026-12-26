@@ -228,3 +228,24 @@ dialog:has(.screen,.viewer) {width:min(94vw,940px)}
   .latest-topic {margin-left:42px}
   .latest-topic small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+
+#school {width:auto;margin:0 0 0 10px;padding:9px 12px;border-color:var(--line)}
+.member-list {overflow-x:auto}
+.member-row {display:grid;grid-template-columns:1fr 30% 20px;align-items:center;width:100%;gap:16px;text-align:left;padding:14px 0;border-bottom:1px solid var(--line)}
+.member-name {font-weight:500}
+.member-name small {display:block;margin-top:2px}
+.member-row svg,.school-name,.periods {color:var(--muted);font-size:14px}
+.payments .member-row {grid-template-columns:minmax(230px,2fr) repeat(5,1fr);min-width:640px;gap:8px}
+.payments .identity,.payments .periods b {position:sticky;left:0;background:white;font-weight:400}
+.periods span,.dues-mark {text-align:center}
+.dues-mark {color:var(--blue);font-size:18px}
+.dues-period {display:flex;justify-content:space-between;margin:12px 0;padding-bottom:10px;border-bottom:1px solid var(--line)}
+@media(max-width:760px) {
+  #school {display:block;margin:10px 0 0;width:100%}
+  #school[hidden] {display:none}
+  .member-row:not(.periods) {gap:6px}
+  .member-row .identity {gap:8px}
+  .member-row .avatar {width:34px;height:34px;font-size:12px;flex:none}
+  .member-row,.school-name {font-size:13px}
+  .payments .member-row {grid-template-columns:168px repeat(5,64px);min-width:0;width:max-content;gap:6px}
+}

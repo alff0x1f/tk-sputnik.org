@@ -41,6 +41,8 @@ class ClubHomeTests(TestCase):
         self.assertContains(response, "Ближайшие события")
         self.assertContains(response, "club/home.js")
         self.assertContains(response, "club/media.js")
+        self.assertContains(response, "club/members.js")
+        self.assertContains(response, "Все школы")
         self.assertContains(response, "club/ski.mp4")
         self.assertContains(response, "club/sled.mp4")
 

@@ -10,7 +10,10 @@
   <link rel="icon" href="{% static 'club/favicon.png' %}" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="{% static 'club/favicon.png' %}">
   <link rel="stylesheet" href="{% static 'club/home.css' %}">
-  {% block assets %}<script defer src="{% static 'club/media.js' %}"></script>{% endblock %}
+  {% block assets %}
+  <script defer src="{% static 'club/media.js' %}"></script>
+  <script defer src="{% static 'club/members.js' %}"></script>
+  {% endblock %}
   <script defer src="{% static 'club/home.js' %}"></script>
 </head>
 <body data-topic-url="{% url 'demo2-topic' %}">
@@ -34,6 +37,13 @@
       <button id="account" aria-haspopup="dialog">Войти</button>
     </header>
     <input type="search" id="query" placeholder="Поиск по ленте" aria-label="Поиск по ленте" hidden>
+    <select id="school" hidden aria-label="Школа клуба">
+      <option value="">Все школы</option>
+      <option>Горная школа</option>
+      <option>Велошкола</option>
+      <option>Лыжная школа</option>
+      <option>Пешая школа</option>
+    </select>
     <div id="feature"></div>
     <div id="mobileEvents"></div>
     <nav id="tabs" aria-label="Фильтр ленты"></nav>
