@@ -4,7 +4,7 @@ from django.conf import settings
 from django.contrib.auth.views import redirect_to_login
 from django.contrib.postgres.search import SearchHeadline, SearchQuery, SearchRank
 from django.core.paginator import Paginator
-from django.db.models import F, OuterRef, Q, Subquery, Value
+from django.db.models import Count, F, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce, NullIf
 from django.http import FileResponse, Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
@@ -151,7 +151,7 @@ def subforum_topics(request, pk):
     return response
 
 
-def topic_posts(request, pk):
+def topic_posts(request, pk, *, demo=False):
     topic = get_object_or_404(Topic.objects.select_related("subforum"), pk=pk)
     if not _can_access(request, topic.subforum):
         if not request.user.is_authenticated:
@@ -161,8 +161,19 @@ def topic_posts(request, pk):
     paginator = Paginator(posts_qs, POSTS_PER_PAGE)
     page_obj = paginator.get_page(request.GET.get("page"))
     is_htmx = request.headers.get("HX-Request") == "true"
-    template = "forum/topic_posts_partial.html" if is_htmx else "forum/topic.html"
+    if demo:
+        is_htmx = False
+        template = "demo/club_topic.html"
+    else:
+        template = "forum/topic_posts_partial.html" if is_htmx else "forum/topic.html"
     context = {"topic": topic, "page_obj": page_obj}
+    if demo:
+        context["contributors"] = (
+            _display_name(posts_qs)
+            .annotate(name=F("_name"), total=Count("pk"))
+            .order_by("-total", "name")
+        )
+        context["last_post"] = posts_qs.last()
     if not is_htmx:
         page_range = paginator.get_elided_page_range(
             page_obj.number, on_each_side=2, on_ends=2

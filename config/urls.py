@@ -21,11 +21,19 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import RedirectView, TemplateView
 
+from apps.forum.views import topic_posts
+
 urlpatterns = [
     path("", RedirectView.as_view(url="/contributors/"), name="home"),
     path("admin/", admin.site.urls),
     path("demo/", include("apps.demo.urls")),
     path("demo2/", TemplateView.as_view(template_name="demo/club.html"), name="demo2"),
+    path(
+        "demo2/forum/t/1294/",
+        topic_posts,
+        {"pk": 1294, "demo": True},
+        name="demo2-topic",
+    ),
     path("contributors/", include("apps.contributors.urls")),
     path("accounts/", include("apps.accounts.urls")),
     path("forum/", include("apps.forum.urls")),

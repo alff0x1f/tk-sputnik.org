@@ -46,3 +46,41 @@ class ClubHomeTests(TestCase):
 
     def test_no_nested_pages(self):
         self.assertEqual(self.client.get("/demo2/forum/").status_code, 404)
+
+
+class ClubTopicTests(TestCase):
+    def setUp(self):
+        from apps.forum.models import ForumCategory, SubForum, Topic
+
+        self.section = SubForum.objects.create(
+            category=ForumCategory.objects.create(name="Архив"),
+            phpbb_parent_id=1,
+            name="Велопоходы",
+        )
+        self.topic = Topic.objects.create(pk=1294, subforum=self.section, title="Нугуш")
+
+    def test_archive_pagination(self):
+        from apps.forum.models import Post
+
+        Post.objects.bulk_create(
+            Post(topic=self.topic, author_username="Ира", text_html=f"Пост {i}")
+            for i in range(1, 22)
+        )
+        response = self.client.get("/demo2/forum/t/1294/?page=2")
+        self.assertTemplateUsed(response, "demo/club_topic.html")
+        self.assertContains(response, "Пост 21")
+        self.assertContains(response, "#21")
+        self.assertNotContains(response, "Пост 20")
+        self.assertEqual(response.context["contributors"][0]["total"], 21)
+        original = self.client.get("/forum/t/1294/")
+        self.assertTemplateUsed(original, "forum/topic.html")
+
+    def test_private_topic_requires_login(self):
+        self.section.is_private = True
+        self.section.save()
+        response = self.client.get(reverse("demo2-topic"))
+        self.assertRedirects(
+            response,
+            "/accounts/login/?next=/demo2/forum/t/1294/",
+            fetch_redirect_response=False,
+        )

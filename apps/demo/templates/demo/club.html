@@ -5,10 +5,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Турклуб Спутник</title>
+  <title>{% block title %}Турклуб Спутник{% endblock %}</title>
   <link rel="icon" href="{% static 'demo/favicon.ico' %}">
   <link rel="stylesheet" href="{% static 'club/home.css' %}">
-  <script defer src="{% static 'club/media.js' %}"></script>
+  {% block assets %}<script defer src="{% static 'club/media.js' %}"></script>{% endblock %}
   <script defer src="{% static 'club/home.js' %}"></script>
 </head>
 <body>
@@ -22,6 +22,7 @@
     <nav aria-label="Категории форума" id="channels"></nav>
     <button id="saved"><i data-icon="bookmark"></i>Сохранённое</button>
   </aside>
+  {% block main %}
   <main>
     <header>
       <button id="menu" aria-label="Меню" aria-expanded="false"><i data-icon="menu"></i></button>
@@ -34,8 +35,10 @@
     <div id="feature"></div>
     <div id="mobileEvents"></div>
     <nav id="tabs" aria-label="Фильтр ленты"></nav>
+    <a id="archive-link" hidden href="{% url 'demo2-topic' %}">Из архива · Нугуш, Куперля, Пятилистник <i data-icon="right"></i></a>
     <div id="feed"></div>
   </main>
+  {% endblock %}
   <aside id="rail">
     <section id="calendar">
       <div class="row"><h2 id="month"></h2>
@@ -75,6 +78,7 @@
     </div>
   </form>
 </template>
+{% block media %}
 <template id="media-files">
   <img data-id="valley" src="{% static 'club/valley.jpg' %}" alt="">
   <img data-id="ice" src="{% static 'club/ice.jpg' %}" alt="">
@@ -108,6 +112,7 @@
     <img src="{% static 'club/forest.jpg' %}" alt="Закат над тайгой">
   </div>
 </template>
+{% endblock %}
 <noscript>Для просмотра демо включите JavaScript.</noscript>
 </body>
 </html>

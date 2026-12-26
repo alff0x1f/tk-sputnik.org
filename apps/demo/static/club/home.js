@@ -105,7 +105,7 @@ function updateAccount() {
   account.title = profile ? 'Настройки аккаунта · ' + profile.displayName : 'Войти';
   account.setAttribute('aria-label', account.title);
   dialog.close();
-  render();
+  if (feed) render();
 }
 
 account.onclick = () => {
@@ -253,6 +253,13 @@ function renderTopics() {
   }
 }
 
+function updateChannelCounts() {
+  document.querySelectorAll('#channels small').forEach((el, i) => {
+    el.parentElement.hidden = !menuChannels.has(i);
+    el.textContent = topics.filter(topic => topic.channel === i).length;
+  });
+}
+
 function render() {
   $('h1').textContent = filter === 'channels' ? 'Все каналы' : sections[filter] || channels[filter];
   $('#tabs').replaceChildren();
@@ -262,10 +269,8 @@ function render() {
     }
   }
   feed.replaceChildren();
-  document.querySelectorAll('#channels small').forEach((el, i) => {
-    el.parentElement.hidden = !menuChannels.has(i);
-    el.textContent = topics.filter(topic => topic.channel === i).length;
-  });
+  updateChannelCounts();
+  $('#archive-link').hidden = filter !== 'chat' || tab !== 'Все темы' || !!query.value;
   const forum = filter === 'channels' || filter === 'chat' || typeof filter === 'number';
   $('.layout').classList.toggle('forum', forum);
   $('#new span').textContent = forum ? 'Новая тема' : 'Создать';
@@ -443,12 +448,16 @@ function select(key) {
   }
   const forum = key === 'chat' || typeof key === 'number';
   const hash = forum ? (key === 'chat' ? '#forum' : '#forum-' + key) :
-    ['channels','photo','video'].includes(key) ? '#' + key : '';
+    ['channels','photo','video','saved'].includes(key) ? '#' + key : '';
+  if (!feed) {
+    location.assign($('.brand').href + hash);
+    return;
+  }
   if (location.hash !== hash) history.pushState({key}, '', location.pathname + location.search + hash);
   filter = key;
   tab = forum ? 'Все темы' : key === 'channels' ? 'Все' : 'Свежее';
   query.value = '';
-  query.hidden = !hash;
+  query.hidden = !hash || key === 'saved';
   $('#feature').hidden = $('#mobileEvents').hidden = key !== 'home';
   document.querySelectorAll('#side button').forEach(b => b.setAttribute('aria-current', b.dataset.key === String(key)));
   render();
@@ -466,35 +475,37 @@ navigation('#channels','channels','Все каналы','channels');
 channels.forEach((name,i) => navigation('#channels',i,name+'<small></small>','hash'));
 $('#saved').dataset.key = 'saved';
 $('#saved').onclick = () => select('saved');
-$('#find').onclick = () => {
-  query.hidden = !query.hidden;
-  $('#feature').hidden = $('#mobileEvents').hidden = !query.hidden || filter !== 'home';
-  query.value = '';
-  render();
-  if (!query.hidden) query.focus();
-};
-query.oninput = render;
-$('#new').onclick = () => {
-  show('Новая тема', `<form>
-    <select aria-label="Категория форума">${channels.map(c => '<option>'+c+'</option>').join('')}</select>
-    <input required placeholder="Заголовок" aria-label="Заголовок">
-    <textarea required placeholder="Текст темы" aria-label="Текст темы"></textarea>
-    <small>Тема видна только вам до обновления страницы.</small>
-    <button class="primary">Создать</button></form>`);
-  const form = $('#content form');
-  if (typeof filter === 'number') form.elements[0].selectedIndex = filter;
-  form.onsubmit = e => {
-    e.preventDefault();
-    const [channel,title,text] = form.elements;
-    if (!title.value.trim() || !text.value.trim()) return;
-    const topic = {mine:true,time:'только что',channel:channel.selectedIndex,
-      type:'chat',title:title.value.trim(),text:text.value.trim(),replies:[],likes:0};
-    posts.unshift(topic);
-    topics.unshift(topic);
-    dialog.close();
-    select(topic.channel);
+function initFeed() {
+  $('#find').onclick = () => {
+    query.hidden = !query.hidden;
+    $('#feature').hidden = $('#mobileEvents').hidden = !query.hidden || filter !== 'home';
+    query.value = '';
+    render();
+    if (!query.hidden) query.focus();
   };
-};
+  query.oninput = render;
+  $('#new').onclick = () => {
+    show('Новая тема', `<form>
+      <select aria-label="Категория форума">${channels.map(c => '<option>'+c+'</option>').join('')}</select>
+      <input required placeholder="Заголовок" aria-label="Заголовок">
+      <textarea required placeholder="Текст темы" aria-label="Текст темы"></textarea>
+      <small>Тема видна только вам до обновления страницы.</small>
+      <button class="primary">Создать</button></form>`);
+    const form = $('#content form');
+    if (typeof filter === 'number') form.elements[0].selectedIndex = filter;
+    form.onsubmit = e => {
+      e.preventDefault();
+      const [channel,title,text] = form.elements;
+      if (!title.value.trim() || !text.value.trim()) return;
+      const topic = {mine:true,time:'только что',channel:channel.selectedIndex,
+        type:'chat',title:title.value.trim(),text:text.value.trim(),replies:[],likes:0};
+      posts.unshift(topic);
+      topics.unshift(topic);
+      dialog.close();
+      select(topic.channel);
+    };
+  };
+}
 fillEvents();
 calendar();
 countTasks();
@@ -504,7 +515,27 @@ function restoreSection() {
   if (section === 'forum') return select('chat');
   const category = channels.findIndex((_, i) => section === 'forum-' + i);
   if (category >= 0) return select(category);
-  select(['channels','photo','video'].includes(section) ? section : history.state?.key ?? 'home');
+  select(['channels','photo','video','saved'].includes(section) ? section : history.state?.key ?? 'home');
 }
-window.addEventListener('popstate', restoreSection);
-restoreSection();
+if (feed) {
+  initFeed();
+  window.addEventListener('popstate', restoreSection);
+  restoreSection();
+} else {
+  updateChannelCounts();
+  $('#sections [data-key="chat"]').setAttribute('aria-current', 'true');
+  const authors = $('#all-authors');
+  if (authors) authors.onclick = () => {
+    const expand = authors.getAttribute('aria-expanded') === 'false';
+    authors.setAttribute('aria-expanded', expand);
+    authors.textContent = expand ? 'Свернуть' : 'Показать всех';
+  };
+  document.querySelectorAll('.post-body img[src^="/forum/a/"]').forEach(img => {
+    if (img.closest('a')) return;
+    const zoom = button('', () => show(img.alt || 'Вложение', img.outerHTML));
+    zoom.className = 'zoom';
+    zoom.setAttribute('aria-label', 'Увеличить фото ' + img.alt);
+    img.replaceWith(zoom);
+    zoom.append(img);
+  });
+}

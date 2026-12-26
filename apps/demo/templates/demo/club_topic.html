@@ -1,0 +1,64 @@
+{% extends "demo/club.html" %}
+{% load static forum_extras %}
+{% block title %}{{ topic.title }} · Спутник{% endblock %}
+{% block assets %}<link rel="stylesheet" href="{% static 'club/topic.css' %}">{% endblock %}
+{% block media %}{% endblock %}
+{% block main %}
+<main class="thread">
+  <header>
+    <button id="menu" aria-label="Меню" aria-expanded="false"><i data-icon="menu"></i></button>
+    <nav aria-label="Раздел форума">
+      <a href="{% url 'demo2' %}#forum"><i data-icon="left"></i>Форум</a>
+      <span>/</span> {{ topic.subforum.name }}
+    </nav>
+    <button id="account" aria-haspopup="dialog">Войти</button>
+  </header>
+  <h1>{{ topic.title }}</h1>
+  <div class="thread-info">
+    <span>Архив</span>
+    {% with n=page_obj.paginator.count %}{{ n }} {{ n|ru_pluralize:"сообщение,сообщения,сообщений" }}{% endwith %}
+    {% if topic.created_at %} · {{ topic.created_at|date:"j E Y" }}{% endif %}
+  </div>
+  {% if page_obj.has_other_pages %}
+    <nav class="pages" aria-label="Страницы темы">
+      {% for item in elided_pages %}
+        {% if item.is_ellipsis %}…{% else %}
+          <a href="?page={{ item.num }}"{% if item.num == page_obj.number %} aria-current="page"{% endif %}>{{ item.num }}</a>
+        {% endif %}
+      {% endfor %}
+      <a class="to-end" href="?page={{ page_obj.paginator.num_pages }}#post-{{ last_post.pk }}">В конец <i data-icon="right"></i></a>
+    </nav>
+  {% endif %}
+  {% for post in page_obj %}
+    {% firstof post.author_username post.author.username "Гость" as author %}
+    <article id="post-{{ post.pk }}">
+      <div class="meta">
+        <span class="avatar">{{ author|first|upper }}
+          {% if post.author.avatar_url %}<img loading="lazy" src="{{ post.author.avatar_url }}" alt="">{% endif %}
+        </span>
+        <strong>{{ author }}</strong>
+        <time>{{ post.created_at|date:"j E Y, H:i" }}</time>
+        <a href="?page={{ page_obj.number }}#post-{{ post.pk }}" title="Ссылка на сообщение">#{{ page_obj.start_index|add:forloop.counter0 }}</a>
+      </div>
+      <div class="post-body">{{ post.text_html|safe }}</div>
+    </article>
+  {% empty %}
+    <p>В теме пока нет сообщений.</p>
+  {% endfor %}
+  <nav class="thread-foot" aria-label="Продолжение темы">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}"><i data-icon="left"></i>Назад</a>{% endif %}
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Дальше<i data-icon="right"></i></a>{% else %}<a href="?page=1">К началу темы</a>{% endif %}
+  </nav>
+</main>
+<aside class="thread-details">
+  <h2>Участники <small>{{ contributors|length }}</small></h2>
+  {% for person in contributors %}
+    <div><span class="avatar {% cycle 'tone1' 'tone2' 'tone3' '' %}">{{ person.name|default:"Гость"|first|upper }}</span>
+      {{ person.name|default:"Гость" }} <small title="Сообщения">{{ person.total }}</small>
+    </div>
+  {% endfor %}
+  {% if contributors|length > 6 %}<button id="all-authors" aria-expanded="false">Показать всех</button>{% endif %}
+  <p>Архив форума доступен только для чтения.</p>
+  <a href="{% url 'topic-posts' topic.pk %}?page={{ page_obj.number }}">Открыть оригинал <i data-icon="right"></i></a>
+</aside>
+{% endblock %}

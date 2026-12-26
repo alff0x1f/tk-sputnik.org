@@ -229,3 +229,4 @@ dialog:has(.screen,.viewer) {width:min(94vw,940px)}
   .latest-topic {margin-left:42px}
   .latest-topic small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+#archive-link {margin:10px 0;color:var(--blue);font-size:14px}
