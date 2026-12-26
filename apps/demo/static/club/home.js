@@ -132,10 +132,17 @@ function render() {
     }
   }
   feed.replaceChildren();
-  const inCategory = typeof filter === 'number';
   document.querySelectorAll('#channels small').forEach((el, i) => {
     el.textContent = topics.filter(topic => topic.channel === i).length;
   });
+  const media = filter === 'photo' || filter === 'video';
+  $('.layout').classList.toggle('media', media);
+  query.placeholder = query.ariaLabel = media ? 'Поиск по названию, теме или году' : 'Поиск по ленте';
+  if (media) {
+    renderMedia(filter);
+    return;
+  }
+  const inCategory = typeof filter === 'number';
   const items = filter === 'chat' || inCategory ? topics : posts;
   for (const post of items) {
     if (filter === 'saved' ? !post.saved : filter !== 'home' && filter !== post.channel && filter !== post.type) continue;
@@ -286,10 +293,12 @@ function select(key) {
     show('Склад', '<p>Свободно сейчас</p>' + [['Палатки','3 из 5'],['Горелки','4 из 6'],['Ледорубы','8 из 10']].map(([name,n]) => `<p class="row reply">${name}<strong>${n}</strong></p>`).join(''));
     return;
   }
+  const hash = key === 'photo' || key === 'video' ? '#' + key : '';
+  if (location.hash !== hash) history.pushState({key}, '', location.pathname + location.search + hash);
   filter = key;
   tab = 'Свежее';
   query.value = '';
-  query.hidden = true;
+  query.hidden = key !== 'photo' && key !== 'video';
   $('#feature').hidden = $('#mobileEvents').hidden = key !== 'home';
   document.querySelectorAll('#side button').forEach(b => b.setAttribute('aria-current', b.dataset.key === String(key)));
   render();
@@ -338,4 +347,10 @@ $('#new').onclick = () => {
 fillEvents();
 calendar();
 countTasks();
-select('home');
+function restoreSection() {
+  if (dialog.open) dialog.close();
+  const section = location.hash.slice(1);
+  select(['photo','video'].includes(section) ? section : history.state?.key ?? 'home');
+}
+window.addEventListener('popstate', restoreSection);
+restoreSection();

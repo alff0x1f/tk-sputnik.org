@@ -40,6 +40,9 @@ class ClubHomeTests(TestCase):
         self.assertTemplateUsed(response, "demo/club.html")
         self.assertContains(response, "Ближайшие события")
         self.assertContains(response, "club/home.js")
+        self.assertContains(response, "club/media.js")
+        self.assertContains(response, "club/ski.mp4")
+        self.assertContains(response, "club/sled.mp4")
 
     def test_no_nested_pages(self):
         self.assertEqual(self.client.get("/demo2/forum/").status_code, 404)
