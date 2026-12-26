@@ -7,6 +7,8 @@ const paths = {
   video: 'M5 4h14q3 0 3 3v10q0 3-3 3H5q-3 0-3-3V7q0-3 3-3ZM10 9l5 3-5 3Z',
   check: 'M20 12v6q0 3-3 3H6q-3 0-3-3V7q0-3 3-3h8M8 11l4 4 9-11',
   box: 'M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M8 4.5l9 5',
+  channels: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  tick: 'M5 12l5 5L20 6',
   hash: 'M10 4 6 20M18 4l-4 16M4 9h17M3 15h17',
   bookmark: 'M5 21V5q0-2 2-2h10q2 0 2 2v16l-7-5Z',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
@@ -20,7 +22,15 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
 
 const sections = {home:'Главная', chat:'Форум', calendar:'Календарь', photo:'Фотоархив',
   video:'Видео', check:'Задачи', box:'Склад', saved:'Сохранённое'};
-const channels = ['Походы', 'Снаряжение', 'Школа туризма', 'Жизнь клуба', 'Велотуризм'];
+const channelInfo = [
+  {name:'Походы', description:'Маршруты, поиск попутчиков и сборы перед выходом.'},
+  {name:'Снаряжение', description:'Выбор, ремонт и обмен снаряжением.'},
+  {name:'Школа туризма', description:'Лекции, тренировки и вопросы инструкторам.'},
+  {name:'Жизнь клуба', description:'Клубные встречи, дела на складе и история «Спутника».'},
+  {name:'Велотуризм', description:'Совместные выезды, разведка дорог и веломаршруты.'}
+];
+const channels = channelInfo.map(channel => channel.name);
+const menuChannels = new Set(channels.map((_, i) => i));
 const posts = [
   {author:'Андрей Соколов', channel:0, time:'35 мин', type:'photo', likes:24,
    title:'Горы в объективе клуба',
@@ -140,6 +150,64 @@ function matchesSearch(post) {
   return values.join(' ').toLowerCase().includes(query.value.trim().toLowerCase());
 }
 
+function renderChannels() {
+  const search = query.value.trim().toLowerCase();
+  const matches = channelInfo.map(({name, description}, id) => {
+    const threads = topics.filter(post => post.channel === id);
+    return {id, name, description, latest: threads[0], count: threads.length,
+      unread: threads.filter(post => post.unread).length};
+  }).filter(item => (item.name + ' ' + item.description).toLowerCase().includes(search));
+
+  const groups = [
+    ['Все', matches],
+    ['В меню', matches.filter(item => menuChannels.has(item.id))],
+    ['С непрочитанными', matches.filter(item => item.unread)]
+  ];
+  for (const [label, items] of groups) {
+    $('#tabs').append(button(label + ' <small>' + items.length + '</small>', () => {
+      tab = label;
+      render();
+    }, tab === label));
+    if (tab !== label) continue;
+    for (const {id,name,description,latest,count,unread} of items) {
+      const row = document.createElement('div');
+      row.className = 'channel-row';
+      const open = button(`
+        <span class="avatar tone${id % 5}">${icon('hash')}</span>
+        <span>
+          <strong>${name}</strong>
+          <span class="channel-description">${description}</span>
+          <small>Темы · ${count}${unread ? ' <b>Непрочитанные · ' + unread + '</b>' : ''}</small>
+        </span>`, () => select(id));
+      open.className = 'channel-link';
+      row.append(open);
+      if (latest) {
+        const last = button(`<span>${escapeText(latest.title)}</span>
+          <small>${escapeText(authorName(latest.replies.at(-1) || latest))} · ${latest.activity || latest.time}</small>`,
+          () => discussion(latest));
+        last.className = 'latest-topic';
+        row.append(last);
+      }
+      const pinned = menuChannels.has(id);
+      const toggle = button(pinned ? icon('tick') + 'В меню' : icon('plus') + 'В меню', () => {
+        if (pinned) menuChannels.delete(id);
+        else menuChannels.add(id);
+        render();
+        const next = feed.querySelector('[data-pin="' + id + '"]') || $('#tabs [aria-current=true]');
+        next.focus({preventScroll:true});
+      });
+      toggle.dataset.pin = id;
+      toggle.title = (pinned ? 'Убрать из меню' : 'Добавить в меню') + ' · ' + name;
+      toggle.setAttribute('aria-label', toggle.title);
+      toggle.setAttribute('aria-pressed', pinned);
+      row.append(toggle);
+      feed.append(row);
+    }
+    if (!items.length) feed.textContent = search ? 'Каналы не найдены.' :
+      label === 'В меню' ? 'Выберите каналы на вкладке «Все», чтобы добавить их в меню.' : 'Все темы прочитаны.';
+  }
+}
+
 function renderTopics() {
   const scoped = topics.filter(post => (filter === 'chat' || post.channel === filter) && matchesSearch(post));
   const groups = [
@@ -186,7 +254,7 @@ function renderTopics() {
 }
 
 function render() {
-  $('h1').textContent = sections[filter] || channels[filter];
+  $('h1').textContent = filter === 'channels' ? 'Все каналы' : sections[filter] || channels[filter];
   $('#tabs').replaceChildren();
   if (filter === 'home') {
     for (const name of ['Свежее','Обсуждения','Из чатов']) {
@@ -195,9 +263,10 @@ function render() {
   }
   feed.replaceChildren();
   document.querySelectorAll('#channels small').forEach((el, i) => {
+    el.parentElement.hidden = !menuChannels.has(i);
     el.textContent = topics.filter(topic => topic.channel === i).length;
   });
-  const forum = filter === 'chat' || typeof filter === 'number';
+  const forum = filter === 'channels' || filter === 'chat' || typeof filter === 'number';
   $('.layout').classList.toggle('forum', forum);
   $('#new span').textContent = forum ? 'Новая тема' : 'Создать';
   const media = filter === 'photo' || filter === 'video';
@@ -205,6 +274,11 @@ function render() {
   query.placeholder = query.ariaLabel = media ? 'Поиск по названию, теме или году' : 'Поиск по ленте';
   if (media) {
     renderMedia(filter);
+    return;
+  }
+  if (filter === 'channels') {
+    query.placeholder = query.ariaLabel = 'Поиск по названию и описанию канала';
+    renderChannels();
     return;
   }
   if (forum) {
@@ -369,12 +443,12 @@ function select(key) {
   }
   const forum = key === 'chat' || typeof key === 'number';
   const hash = forum ? (key === 'chat' ? '#forum' : '#forum-' + key) :
-    key === 'photo' || key === 'video' ? '#' + key : '';
+    ['channels','photo','video'].includes(key) ? '#' + key : '';
   if (location.hash !== hash) history.pushState({key}, '', location.pathname + location.search + hash);
   filter = key;
-  tab = forum ? 'Все темы' : 'Свежее';
+  tab = forum ? 'Все темы' : key === 'channels' ? 'Все' : 'Свежее';
   query.value = '';
-  query.hidden = !forum && key !== 'photo' && key !== 'video';
+  query.hidden = !hash;
   $('#feature').hidden = $('#mobileEvents').hidden = key !== 'home';
   document.querySelectorAll('#side button').forEach(b => b.setAttribute('aria-current', b.dataset.key === String(key)));
   render();
@@ -388,6 +462,7 @@ function navigation(container,key,label,image) {
 for (const [key,label] of Object.entries(sections)) {
   if (key !== 'saved') navigation('#sections',key,label,key);
 }
+navigation('#channels','channels','Все каналы','channels');
 channels.forEach((name,i) => navigation('#channels',i,name+'<small></small>','hash'));
 $('#saved').dataset.key = 'saved';
 $('#saved').onclick = () => select('saved');
@@ -429,7 +504,7 @@ function restoreSection() {
   if (section === 'forum') return select('chat');
   const category = channels.findIndex((_, i) => section === 'forum-' + i);
   if (category >= 0) return select(category);
-  select(['photo','video'].includes(section) ? section : history.state?.key ?? 'home');
+  select(['channels','photo','video'].includes(section) ? section : history.state?.key ?? 'home');
 }
 window.addEventListener('popstate', restoreSection);
 restoreSection();

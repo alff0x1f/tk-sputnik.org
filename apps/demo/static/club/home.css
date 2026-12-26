@@ -205,3 +205,27 @@ dialog:has(.screen,.viewer) {width:min(94vw,940px)}
   .topic .category {grid-column:1;grid-row:2}
   .save-topic {grid-column:2;grid-row:2}
 }
+
+#channels [data-key=channels] {font-weight:600}
+#channels [aria-current=true] svg {color:inherit}
+.channel-row {display:grid;grid-template-columns:1.55fr 1fr auto;align-items:center;gap:24px;padding:20px 0;border-bottom:1px solid var(--line)}
+.channel-link,.latest-topic {text-align:left;min-width:0}
+.channel-link {gap:14px;align-items:flex-start}
+.channel-link .avatar {flex:none;border-radius:12px}
+.channel-link strong {font-size:16px}
+.channel-description {display:block;margin:3px 0 6px;font-size:14px;color:var(--muted)}
+.channel-link b {color:var(--blue);font-weight:500;margin-left:12px}
+.latest-topic {display:grid;gap:4px;font-size:14px}
+.latest-topic span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.channel-row [data-pin] {grid-column:3;border:1px solid var(--line);border-radius:10px;padding:8px 11px;color:var(--blue);font-size:14px}
+.channel-row [aria-pressed=true] {color:var(--muted)}
+.channel-row [data-pin] svg {width:17px;height:17px;fill:none;color:inherit}
+.channel-row [data-pin]:hover {background:var(--tint);color:var(--blue)}
+@media(max-width:760px) {
+  .channel-row {grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:16px 0}
+  .channel-link {grid-column:1/-1;gap:10px}
+  .channel-link .avatar {width:32px;height:32px}
+  .channel-row [data-pin] {grid-column:2;padding:8px;gap:5px}
+  .latest-topic {margin-left:42px}
+  .latest-topic small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
