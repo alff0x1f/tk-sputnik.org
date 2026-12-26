@@ -7,8 +7,8 @@
 <main class="thread" data-count="{{ page_obj.paginator.count }}" data-last="{{ page_obj.paginator.num_pages }}" data-page="{{ page_obj.number }}">
   <header>
     <button id="menu" aria-label="Меню" aria-expanded="false"><i data-icon="menu"></i></button>
-    <nav aria-label="Раздел форума">
-      <a href="{% url 'demo2' %}#forum"><i data-icon="left"></i>Форум</a>
+    <nav aria-label="Навигация по обсуждениям">
+      <a href="{% url 'demo2' %}#forum"><i data-icon="left"></i>Обсуждения</a>
       <span>/</span> <a href="{% url 'demo2' %}#forum-4">Велотуризм</a>
     </nav>
     <button id="account" aria-haspopup="dialog">Войти</button>

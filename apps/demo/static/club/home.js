@@ -21,7 +21,7 @@ const paths = {
 const icon = key => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[key]}"/></svg>`;
 document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.dataset.icon));
 
-const sections = {home:'Главная', chat:'Форум', calendar:'Календарь', photo:'Фотоархив',
+const sections = {home:'Главная', chat:'Обсуждения', calendar:'Календарь', photo:'Фотоархив',
   video:'Видео', members:'Члены клуба', check:'Задачи', box:'Склад', saved:'Сохранённое'};
 const channelInfo = [
   {name:'Походы', description:'Маршруты, поиск попутчиков и сборы перед выходом.'},
@@ -520,7 +520,7 @@ function initFeed() {
   query.oninput = render;
   $('#new').onclick = () => {
     show('Новая тема', `<form>
-      <select aria-label="Категория форума">${channels.map(c => '<option>'+c+'</option>').join('')}</select>
+      <select aria-label="Канал">${channels.map(c => '<option>'+c+'</option>').join('')}</select>
       <input required placeholder="Заголовок" aria-label="Заголовок">
       <textarea required placeholder="Текст темы" aria-label="Текст темы"></textarea>
       <small>Тема видна только вам до обновления страницы.</small>
