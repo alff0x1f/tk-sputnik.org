@@ -1,6 +1,19 @@
 // Demo roster and dues from the original members page. Schools are illustrative.
 const seasons = ['Весна 2024', 'Осень 2024', 'Весна 2025', 'Осень 2025', 'Весна 2026'];
-const dues = {'+':'Оплачено', '?':'Ожидается', '-':'Не участвовал'};
+const dues = {
+  '+': {label:'Оплачено', style:'paid', path:'M5 12l5 5 9-10'},
+  '?': {label:'Ожидается', style:'pending', path:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2'},
+  '-': {label:'Не участвовал', style:'inactive', path:'M5 12h14'}
+};
+
+function duesStatus(value, season) {
+  const {label, style, path} = dues[value];
+  const mark = `<span class="dues-mark ${style}" aria-hidden="true">
+    <svg viewBox="0 0 24 24"><path d="${path}"/></svg></span>`;
+  if (!season) return `<span class="dues-label">${mark}${label}</span>`;
+  return `<span class="dues-cell" role="img" title="${season} · ${label}" aria-label="${season} · ${label}">${mark}</span>`;
+}
+
 const members = [
   ['Алексей Костров', 'Инструктор', 'Горная школа', '+++++'],
   ['Марина Белых', 'Участник', 'Велошкола', '+++++'],
@@ -44,7 +57,7 @@ function memberIdentity(person) {
 
 function memberDetails(person) {
   const periods = seasons.map((season, i) =>
-    `<div class="dues-period"><span>${season}</span><span>${dues[person.history[i]]}</span></div>`
+    `<div class="dues-period"><span>${season}</span>${duesStatus(person.history[i])}</div>`
   );
   show('Профиль участника', `
     <div class="identity">${memberIdentity(person)}</div>
@@ -83,14 +96,14 @@ function renderMembers() {
     list.innerHTML = `<div class="member-row periods"><b>Участник</b>
       ${[...seasons].reverse().map(season => '<span>' + season + '</span>').join('')}</div>`;
     const legend = document.createElement('p');
-    legend.className = 'note';
-    legend.textContent = 'Демо · ✓ Оплачено · ○ Ожидается · — Не участвовал';
+    legend.className = 'dues-legend';
+    legend.innerHTML = Object.keys(dues).map(value => duesStatus(value)).join('') +
+      '<small>Демонстрационные данные</small>';
     feed.append(legend);
   }
   for (const person of groups[tab]) {
-    const details = payments ? [...person.history].reverse().map(value =>
-      `<span class="dues-mark" title="${dues[value]}" aria-label="${dues[value]}">
-        ${{'+':'✓','?':'○','-':'—'}[value]}</span>`
+    const details = payments ? [...person.history].reverse().map((value, i) =>
+      duesStatus(value, seasons.at(-1 - i))
     ).join('') : `<span class="school-name">${person.school}</span>${icon('right')}`;
     const row = button(`<span class="identity">${memberIdentity(person)}</span>${details}`,
       () => memberDetails(person));

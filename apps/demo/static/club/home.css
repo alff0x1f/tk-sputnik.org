@@ -237,10 +237,24 @@ dialog:has(.screen,.viewer) {width:min(94vw,940px)}
 .member-row svg,.school-name,.periods {color:var(--muted);font-size:14px}
 .payments .member-row {grid-template-columns:minmax(230px,2fr) repeat(5,1fr);min-width:640px;gap:8px}
 .payments .identity,.payments .periods b {position:sticky;left:0;background:white;font-weight:400}
-.periods span,.dues-mark {text-align:center}
-.dues-mark {color:var(--blue);font-size:18px}
+.periods span {text-align:center}
+.dues-legend,.dues-label,.dues-cell {display:flex;align-items:center}
+.dues-legend {flex-wrap:wrap;gap:8px 18px;font-size:13px;margin-bottom:8px}
+.dues-legend small {margin-left:auto}
+.dues-label {gap:6px}
+.dues-cell {justify-content:center}
+.dues-mark {display:grid;place-items:center;width:26px;height:26px}
+.dues-mark svg {color:inherit;width:17px;height:17px;stroke-width:2.5}
+.dues-mark.paid {background:#e2f5eb;color:#10744e;border-radius:7px}
+.dues-mark.pending {background:#ffedc5;color:#995000;border-radius:50%}
+.dues-mark.inactive {color:#8793a2}
+.dues-label .dues-mark {width:22px;height:22px}
+.dues-label svg {width:15px;height:15px}
 .dues-period {display:flex;justify-content:space-between;margin:12px 0;padding-bottom:10px;border-bottom:1px solid var(--line)}
 @media(max-width:760px) {
+  .dues-legend {gap:8px;font-size:12px}
+  .dues-legend small {width:100%}
+  .dues-legend .dues-label {gap:4px}
   #school {display:block;margin:10px 0 0;width:100%}
   #school[hidden] {display:none}
   .member-row:not(.periods) {gap:6px}
