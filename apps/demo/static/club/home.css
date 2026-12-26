@@ -24,7 +24,11 @@ body {--sidebar:250px;padding-left:var(--sidebar)}
 #side button[aria-current=true] {background:var(--tint);color:var(--blue);font-weight:500}
 #side svg {width:18px;height:18px}
 #side h2 {margin:24px 9px 8px;font-size:12px;font-weight:600;letter-spacing:normal;color:var(--muted)}
-#channels svg {color:#8b96a3}
+.channel-mark {display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;flex:none}
+.channel-mark svg {color:var(--channel-color);width:15px;height:15px;stroke-width:2}
+.channel-mark.avatar {background:color-mix(in srgb,var(--channel-color) 12%,white)}
+.channel-mark.avatar svg {width:21px;height:21px}
+#channels [data-key=channels]:not([aria-current=true]) svg {color:var(--muted)}
 #channels small {margin-left:auto;font-variant-numeric:tabular-nums}
 article h2 button {text-align:left;letter-spacing:inherit;max-width:100%;overflow-wrap:anywhere}
 #channels {border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:10px}
@@ -54,7 +58,8 @@ p {line-height:1.5;white-space:pre-line}
 .tone2 {background:#d7eee8;color:#256c60}
 .tone3 {background:#ede4fb;color:#64419a}
 time,.sub {color:var(--muted);font-size:13px}
-.sub button {color:var(--blue)}
+.sub button,.topic .category {gap:4px;color:var(--ink)}
+.sub button:hover,.topic .category:hover {text-decoration:underline}
 .gallery {display:grid;grid-template-columns:1.65fr 1fr;grid-template-rows:1fr 1fr;gap:4px;aspect-ratio:2.32;margin-top:16px;border-radius:14px;overflow:hidden}
 .gallery button {min-height:0;min-width:0}
 .gallery button:first-child {grid-row:span 2}
@@ -188,8 +193,7 @@ dialog:has(.screen,.viewer) {width:min(94vw,940px)}
 .activity {grid-column:4;text-align:right;font-size:13px;color:var(--muted)}
 .activity span {display:flex;align-items:center;justify-content:end;gap:5px;margin-top:5px}
 .activity svg {width:16px;height:16px}
-.topic .category {grid-column:2;grid-row:1;justify-self:start;position:relative;font-size:13px;color:var(--blue);padding:6px 0}
-.category:hover {text-decoration:underline}
+.topic .category {grid-column:2;grid-row:1;justify-self:start;position:relative;font-size:13px;padding:6px 0}
 .save-topic {grid-column:4;grid-row:1;justify-self:end;padding:8px 0 8px 8px;color:var(--muted)}
 .save-topic svg {width:18px}
 @media(max-width:760px) {
@@ -206,7 +210,6 @@ dialog:has(.screen,.viewer) {width:min(94vw,940px)}
   .save-topic {grid-column:2;grid-row:2}
 }
 
-#channels [aria-current=true] svg {color:inherit}
 .channel-row {display:grid;grid-template-columns:1.55fr 1fr auto;align-items:center;gap:24px;padding:20px 0;border-bottom:1px solid var(--line)}
 .channel-link,.latest-topic {text-align:left;min-width:0}
 .channel-link {gap:14px;align-items:flex-start}

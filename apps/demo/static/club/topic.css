@@ -4,7 +4,8 @@
 }
 .thread header nav {color:var(--muted);margin-right:auto;font-size:14px}
 .thread header nav a,.thread-foot a,.thread-details a {color:var(--blue)}
-.thread header nav span {color:#b0b8c2}
+.thread header nav > span {color:#b0b8c2}
+.thread header nav a:last-child {color:var(--ink);gap:4px}
 .thread h1 {text-wrap:balance;font-size:clamp(23px,2.1vw,30px);line-height:1.22;letter-spacing:-.7px;white-space:normal;overflow-wrap:anywhere}
 .thread .publication {padding:0 0 26px}
 .publication h1 {margin:16px 0 12px}
@@ -46,7 +47,7 @@
   .thread .meta time {font-size:12px}
   .thread header nav {gap:6px;font-size:13px}
   .thread header nav a {gap:0}
-  .thread header nav svg {display:none}
+  .thread header nav a > svg {display:none}
   .publication .post-body {font-size:16px}
   .comments-head {align-items:stretch;flex-direction:column;gap:6px;padding:10px 0}
   .thread article {scroll-margin-top:90px}

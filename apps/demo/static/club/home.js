@@ -24,13 +24,16 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
 const sections = {home:'Главная', chat:'Обсуждения', calendar:'Календарь', photo:'Фотоархив',
   video:'Видео', members:'Члены клуба', check:'Задачи', box:'Склад', saved:'Сохранённое'};
 const channelInfo = [
-  {name:'Походы', description:'Маршруты, поиск попутчиков и сборы перед выходом.'},
-  {name:'Снаряжение', description:'Выбор, ремонт и обмен снаряжением.'},
-  {name:'Школа туризма', description:'Лекции, тренировки и вопросы инструкторам.'},
-  {name:'Жизнь клуба', description:'Клубные встречи, дела на складе и история «Спутника».'},
-  {name:'Велотуризм', description:'Совместные выезды, разведка дорог и веломаршруты.'}
+  {name:'Походы', color:'#29815f', description:'Маршруты, поиск попутчиков и сборы перед выходом.'},
+  {name:'Снаряжение', color:'#bd710c', description:'Выбор, ремонт и обмен снаряжением.'},
+  {name:'Школа туризма', color:'#426fc2', description:'Лекции, тренировки и вопросы инструкторам.'},
+  {name:'Жизнь клуба', color:'#8857b6', description:'Клубные встречи, дела на складе и история «Спутника».'},
+  {name:'Велотуризм', color:'#b4533b', description:'Совместные выезды, разведка дорог и веломаршруты.'}
 ];
 const channels = channelInfo.map(channel => channel.name);
+function channelMark(id, tile = false) {
+  return `<span class="channel-mark${tile ? ' avatar' : ''}" style="--channel-color:${channelInfo[id].color}">${icon('hash')}</span>`;
+}
 const menuChannels = new Set(channels.map((_, i) => i));
 const posts = [
   {author:'Андрей Соколов', channel:0, time:'35 мин', type:'photo', likes:24,
@@ -190,7 +193,7 @@ function renderChannels() {
       const row = document.createElement('div');
       row.className = 'channel-row';
       const open = button(`
-        <span class="avatar tone${id % 5}">${icon('hash')}</span>
+        ${channelMark(id, true)}
         <span>
           <strong>${name}</strong>
           <span class="channel-description">${description}</span>
@@ -253,7 +256,7 @@ function renderTopics() {
       `, () => discussion(post));
       open.className = 'open-topic';
       open.querySelector('.avatar').title = authorName(post);
-      const category = button('# ' + channels[post.channel], () => select(post.channel));
+      const category = button(channelMark(post.channel) + channels[post.channel], () => select(post.channel));
       category.className = 'category';
       const save = button(icon('bookmark'), () => {
         toggleSaved(post);
@@ -323,7 +326,7 @@ function render() {
     article.innerHTML = `
       <div class="meta"><span class="avatar tone${posts.indexOf(post)%5}">${escapeText(initials(author))}</span>
         <div><strong>${escapeText(author)}</strong><time> · ${post.time}</time>
-        <div class="sub"><button># ${channels[post.channel]}</button>${post.source ? ' · Из чата ' + post.source : ''}</div></div>
+        <div class="sub"><button>${channelMark(post.channel)}${channels[post.channel]}</button>${post.source ? ' · Из чата ' + post.source : ''}</div></div>
       </div>
       <h2>${escapeText(post.title)}</h2><p>${escapeText(post.text)}</p>`;
     article.querySelector('.sub button').onclick = () => select(post.channel);
@@ -372,7 +375,7 @@ function discussion(post) {
     post.unread = false;
     render();
   }
-  show(post.title, `<small>${escapeText(authorName(post))} · ${channels[post.channel]}${post.source ? ' · ' + post.source : ''}</small>
+  show(post.title, `<small>${escapeText(authorName(post))} · ${channelMark(post.channel)}${channels[post.channel]}${post.source ? ' · ' + post.source : ''}</small>
     <p>${escapeText(post.text)}</p>
     ${post.replies.map(r => '<p class="reply"><strong>'+escapeText(authorName(r))+'</strong><br>'+escapeText(r.text)+'</p>').join('')}
     <form><textarea required placeholder="Ваш ответ" aria-label="Ваш ответ"></textarea>
@@ -497,7 +500,7 @@ function select(key) {
   window.scrollTo(0,0);
 }
 function navigation(container,key,label,image) {
-  const item = button(icon(image) + label, () => select(key));
+  const item = button((image ? icon(image) : channelMark(key)) + label, () => select(key));
   item.dataset.key = key;
   $(container).append(item);
 }
@@ -505,7 +508,7 @@ for (const [key,label] of Object.entries(sections)) {
   if (key !== 'saved') navigation('#sections',key,label,key);
 }
 navigation('#channels','channels','Все каналы','channels');
-channels.forEach((name,i) => navigation('#channels',i,name+'<small></small>','hash'));
+channels.forEach((name,i) => navigation('#channels',i,name+'<small></small>'));
 $('#saved').dataset.key = 'saved';
 $('#saved').onclick = () => select('saved');
 function initFeed() {
@@ -558,6 +561,8 @@ if (feed) {
 } else {
   updateChannelCounts();
   $('#sections [data-key="chat"]').setAttribute('aria-current', 'true');
+  const topicChannel = $('.thread header nav a:last-child');
+  topicChannel.insertAdjacentHTML('afterbegin', channelMark(demoTopic.channel));
   const authors = $('#all-authors');
   if (authors) authors.onclick = () => {
     const expand = authors.getAttribute('aria-expanded') === 'false';
