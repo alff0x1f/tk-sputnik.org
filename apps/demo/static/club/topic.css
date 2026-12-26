@@ -1,19 +1,25 @@
 .thread ~ #rail {display:none}
-.thread header nav,.thread-info,.pages,.thread-foot,.thread-details div {
+.thread header nav,.pages,.thread-foot,.thread-details div {
   display:flex;align-items:center;gap:12px
 }
 .thread header nav {color:var(--muted);margin-right:auto;font-size:14px}
 .thread header nav a,.thread-foot a,.thread-details a {color:var(--blue)}
 .thread header nav span {color:#b0b8c2}
 .thread h1 {text-wrap:balance;font-size:clamp(23px,2.1vw,30px);line-height:1.22;letter-spacing:-.7px;white-space:normal;overflow-wrap:anywhere}
-.thread-info {color:var(--muted);font-size:14px;margin:16px 0;flex-wrap:wrap}
-.pages {position:sticky;top:0;z-index:1;background:white;border-bottom:1px solid var(--line);padding:10px 0;gap:5px}
+.thread .publication {padding:0 0 26px}
+.publication h1 {margin:16px 0 12px}
+.publication .post-body {margin:0 0 20px;font-size:17px}
+.thread .publication .avatar {width:42px;height:42px}
+.comments-head {position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;background:white;border-bottom:1px solid var(--line);padding:14px 0}
+.comments-head h2 {font-size:18px}
+#no-comments {margin:20px 0;color:var(--muted)}
+.pages {gap:5px}
 .pages a {justify-content:center;min-width:34px;height:34px;border-radius:9px;font-size:14px}
 .pages a:hover {background:var(--tint)}
 .pages [aria-current] {background:var(--blue);color:white}
 .pages [aria-current]:hover {background:#1743a1}
 .pages .to-end {margin-left:auto;color:var(--blue);gap:2px}
-.thread article {scroll-margin-top:56px;padding:20px 0}
+.thread article {scroll-margin-top:64px;padding:16px 0}
 .thread article:target {background:#f5f8ff}
 .thread .meta a {margin-left:auto;font-size:13px;color:var(--muted)}
 .thread .meta a:hover {color:var(--blue)}
@@ -41,7 +47,9 @@
   .thread header nav {gap:6px;font-size:13px}
   .thread header nav a {gap:0}
   .thread header nav svg {display:none}
-  .thread-info {font-size:13px;gap:7px}
+  .publication .post-body {font-size:16px}
+  .comments-head {align-items:stretch;flex-direction:column;gap:6px;padding:10px 0}
+  .thread article {scroll-margin-top:90px}
   .pages {gap:2px;overflow-x:auto}
   .pages a {min-width:30px}
   .pages .to-end {white-space:nowrap;flex:none;font-size:13px}
@@ -53,8 +61,6 @@
 .respond {margin:8px 0 0 46px;font-size:13px;font-weight:500;color:var(--muted)}
 .respond:hover {color:var(--blue)}
 .composer blockquote {max-height:150px;overflow:auto;white-space:pre-line}
-#recent {font-size:13px}
 @media(max-width:760px) {
   .respond {margin-left:0;padding:4px 0}
-  #recent {width:100%;margin-top:4px}
 }

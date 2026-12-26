@@ -13,16 +13,25 @@
     </nav>
     <button id="account" aria-haspopup="dialog">Войти</button>
   </header>
-  <h1>{{ topic.title }}</h1>
-  <div class="thread-info">
-    <button class="primary" id="compose"><i data-icon="chat"></i>Ответить</button>
-    <div id="message-count">
-    {% with n=page_obj.paginator.count %}{{ n }} {{ n|ru_pluralize:"сообщение,сообщения,сообщений" }}{% endwith %}
-    </div>
-    <small id="recent"></small>
-  </div>
+  <article class="publication" id="post-{{ publication.pk }}">
+    {% if publication %}
+      {% firstof publication.author_username publication.author.username "Гость" as publisher %}
+      <div class="meta">
+        <span class="avatar">{{ publisher|first|upper }}
+          {% if publication.author.avatar_url %}<img src="{{ publication.author.avatar_url }}" alt="">{% endif %}
+        </span>
+        <strong>{{ publisher }}</strong>
+        <time data-position="0"></time>
+      </div>
+    {% endif %}
+    <h1>{{ topic.title }}</h1>
+    <div class="post-body">{{ publication.text_html|safe }}</div>
+    <button class="primary" id="compose"><i data-icon="chat"></i>Комментировать</button>
+  </article>
+  <div class="comments-head">
+    <h2 id="message-count">{{ page_obj.paginator.count }} {{ page_obj.paginator.count|ru_pluralize:"комментарий,комментария,комментариев" }}</h2>
   {% if page_obj.has_other_pages %}
-    <nav class="pages" aria-label="Страницы темы">
+    <nav class="pages" aria-label="Страницы комментариев">
       {% for item in elided_pages %}
         {% if item.is_ellipsis %}…{% else %}
           <a href="?page={{ item.num }}"{% if item.num == page_obj.number %} aria-current="page"{% endif %}>{{ item.num }}</a>
@@ -31,6 +40,7 @@
       <a class="to-end" href="?page={{ page_obj.paginator.num_pages }}#post-{{ last_post.pk }}">В конец <i data-icon="right"></i></a>
     </nav>
   {% endif %}
+  </div>
   {% for post in page_obj %}
     {% firstof post.author_username post.author.username "Гость" as author %}
     <article id="post-{{ post.pk }}">
@@ -40,13 +50,13 @@
         </span>
         <strong>{{ author }}</strong>
         <time data-position="{{ page_obj.start_index|add:forloop.counter0 }}"></time>
-        <a href="?page={{ page_obj.number }}#post-{{ post.pk }}" title="Ссылка на сообщение">#{{ page_obj.start_index|add:forloop.counter0 }}</a>
+        <a href="?page={{ page_obj.number }}#post-{{ post.pk }}" title="Ссылка на комментарий">#{{ page_obj.start_index|add:forloop.counter0 }}</a>
       </div>
       <div class="post-body">{{ post.text_html|safe }}</div>
       <button class="respond">Ответить</button>
     </article>
   {% empty %}
-    <p>В теме пока нет сообщений.</p>
+    <p id="no-comments">Комментариев пока нет.</p>
   {% endfor %}
   <nav class="thread-foot" aria-label="Продолжение темы">
     {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}"><i data-icon="left"></i>Назад</a>{% endif %}

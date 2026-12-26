@@ -26,12 +26,12 @@ document.addEventListener('DOMContentLoaded', () => {
       text:source.querySelector('.post-body').innerText.trim().slice(0, 320),
       link:'?page=' + page + '#' + source.id
     };
-    show(quote ? 'Ответ для ' + quote.author : 'Ответ в тему', `
+    show(quote ? 'Ответ для ' + quote.author : 'Новый комментарий', `
       <form class="composer">
         ${quote ? '<blockquote>' + escapeText(quote.text) + '</blockquote>' : ''}
-        <textarea required maxlength="5000" aria-label="Ваш ответ" placeholder="Напишите ответ…"></textarea>
-        <small>Демо. Ответ увидите только вы в этой вкладке.</small>
-        <button class="primary">Ответить</button>
+        <textarea required maxlength="5000" aria-label="Комментарий" placeholder="Напишите комментарий…"></textarea>
+        <small>Демо. Комментарий увидите только вы в этой вкладке.</small>
+        <button class="primary">${quote ? 'Ответить' : 'Отправить'}</button>
       </form>`);
     const field = $('.composer textarea');
     field.focus();
@@ -52,6 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function appendReply(reply, index) {
+    $('#no-comments')?.remove();
     const article = document.createElement('article');
     article.id = 'reply-' + index;
     const {author, text, quote, sent} = reply;
@@ -59,7 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="meta">
         <span class="avatar">${escapeText(initials(author))}</span>
         <strong>${escapeText(author)}</strong><time>${stamp(sent)}</time>
-        <a href="?page=${last}#reply-${index}" title="Ссылка на сообщение">#${total + index}</a>
+        <a href="?page=${last}#reply-${index}" title="Ссылка на комментарий">#${total + index}</a>
       </div>
       <div class="post-body"><p>${escapeText(text)}</p></div>
       <button class="respond">Ответить</button>`;
@@ -95,9 +96,8 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateSummary() {
     updateParticipants();
     const n = total + demoReplies.length;
-    const forms = {one:'сообщение', few:'сообщения', many:'сообщений'};
+    const forms = {one:'комментарий', few:'комментария', many:'комментариев'};
     $('#message-count').textContent = n + ' ' + forms[new Intl.PluralRules('ru').select(n)];
-    $('#recent').textContent = 'Последний ответ · ' + stamp(demoReplies.at(-1)?.sent ?? lastTime);
     if (demoReplies.length && $('.to-end')) {
       $('.to-end').href = '?page=' + last + '#reply-' + demoReplies.length;
     }

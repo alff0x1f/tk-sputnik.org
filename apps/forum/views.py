@@ -158,7 +158,7 @@ def topic_posts(request, pk, *, demo=False):
             return redirect_to_login(request.get_full_path())
         return HttpResponseForbidden()
     posts_qs = topic.posts.select_related("author").order_by("created_at", "id")
-    paginator = Paginator(posts_qs, POSTS_PER_PAGE)
+    paginator = Paginator(posts_qs[1:] if demo else posts_qs, POSTS_PER_PAGE)
     page_obj = paginator.get_page(request.GET.get("page"))
     is_htmx = request.headers.get("HX-Request") == "true"
     if demo:
@@ -168,6 +168,7 @@ def topic_posts(request, pk, *, demo=False):
         template = "forum/topic_posts_partial.html" if is_htmx else "forum/topic.html"
     context = {"topic": topic, "page_obj": page_obj}
     if demo:
+        context["publication"] = posts_qs.first()
         context["contributors"] = (
             _display_name(posts_qs)
             .annotate(name=F("_name"), total=Count("pk"))
