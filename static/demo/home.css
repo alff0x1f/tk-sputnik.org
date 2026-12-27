@@ -13,8 +13,9 @@ svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stro
 h1 {font-size:25px;letter-spacing:-.8px}
 h2 {font-size:17px;letter-spacing:-.35px}
 small,.note {color:var(--muted);font-size:13px;font-weight:400}
-body {--sidebar:250px;padding-left:var(--sidebar)}
-.layout {max-width:1120px;margin:auto;padding:0 32px;display:grid;grid-template-columns:minmax(0,1fr) 292px;gap:32px;align-items:start}
+html {scrollbar-gutter:stable}
+body {--sidebar:250px;--rail:292px;--gap:32px;--header:88px;padding-left:var(--sidebar)}
+.layout {max-width:1120px;margin:auto;padding:0 32px;display:grid;grid-template-columns:minmax(0,1fr) var(--rail);gap:var(--gap);align-items:start}
 #side {position:fixed;inset:0 auto 0 0;width:var(--sidebar);padding:0 15px 24px;overflow:auto;overscroll-behavior:contain;
   font:400 15px/1.4 system-ui,-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;color:#000;background:white;z-index:2}
 .brand {display:flex;justify-content:center;height:88px;margin-bottom:8px}
@@ -37,9 +38,13 @@ body {--sidebar:250px;padding-left:var(--sidebar)}
 #channels small {margin-left:auto;font-variant-numeric:tabular-nums}
 article h2 button {text-align:left;letter-spacing:inherit;max-width:100%;overflow-wrap:anywhere}
 #channels {border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:10px}
-main {border-right:1px solid var(--line);min-height:100vh;min-width:0;padding:0 32px 56px 0}
+main {border-right:1px solid var(--line);min-height:100vh;min-width:0;padding:0 var(--gap) 56px 0}
 header,.row,.meta,footer {display:flex;align-items:center;gap:10px}
-header {height:88px}
+header {height:var(--header)}
+/* The header covers the right column too, so the account button has the same position on every page. */
+main>header {position:relative;z-index:1;background:white;margin-right:calc(-1*(var(--rail) + 2*var(--gap) + 1px))}
+:is(.media,.forum,.schedule) main>header {margin-right:0}
+#rail,.thread-details {margin-top:var(--header)}
 h1,.row h2 {margin-right:auto}
 #find,#close,#menu {padding:9px;border-radius:50%}
 .primary {background:var(--blue);color:white;border-radius:11px;font-size:14px;font-weight:600;padding:10px 16px}
@@ -75,7 +80,7 @@ footer button {padding:4px 0}
 footer button:last-child {margin-left:auto}
 [aria-pressed=true] svg {fill:var(--blue);color:var(--blue)}
 footer button:first-child[aria-pressed=true] svg {fill:#d34256;color:#d34256}
-#rail {padding:30px 0}
+#rail {padding:0 0 30px}
 #month::first-letter {text-transform:uppercase}
 .row button {padding:5px}
 #days {display:grid;grid-template-columns:repeat(7,1fr);justify-items:center;align-items:center;row-gap:4px;margin:17px 0 26px;border-bottom:1px solid var(--line);padding-bottom:24px}
@@ -107,22 +112,21 @@ textarea {min-height:110px;resize:vertical}
 form button {margin-top:12px;display:flex}
 #menu,#mobileEvents {display:none}
 @media(max-width:1120px) {
-  body {--sidebar:228px}
-  .layout {padding:0 20px;grid-template-columns:minmax(0,1fr) 250px;gap:18px}
-  main {padding-right:18px}
+  body {--sidebar:228px;--rail:250px;--gap:18px}
+  .layout {padding:0 20px}
 }
 @media(max-width:980px) {
-  .layout {grid-template-columns:minmax(0,1fr) 260px;max-width:940px}
-  body {padding-left:0}
+  .layout {max-width:940px}
+  body {--rail:260px;--header:68px;padding-left:0}
   #side {display:none}
   #side.open {display:block;top:68px;width:242px;box-shadow:8px 20px 24px #17255020}
   #menu {display:flex;margin-left:-9px}
-  header {height:68px}
-  #rail {padding-top:20px}
 }
 @media(max-width:760px) {
   .layout {display:block;max-width:630px;padding:0 16px}
   main {padding-right:0;border:none}
+  main>header {margin-right:0}
+  .thread-details {margin-top:0}
   #rail,#new span {display:none}
   #new {padding:9px}
   h1 {font-size:21px}
@@ -271,3 +275,70 @@ dialog:has(.screen,.viewer) {width:min(94vw,940px)}
   .member-row,.school-name {font-size:13px}
   .payments .member-row {grid-template-columns:168px repeat(5,64px);min-width:0;width:max-content;gap:6px}
 }
+
+[data-type] {--type:#66717f}
+[data-type=hike] {--type:#237253}
+[data-type=training] {--type:#9c5a05}
+[data-type=lecture] {--type:#3c66b5}
+[data-type=meeting] {--type:#7e4dac}
+.event-type {display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--type)}
+.event-type::before {content:"";width:9px;height:9px;border-radius:3px;background:var(--type)}
+.schedule #find,.schedule #rail {display:none}
+.schedule main {grid-column:1/-1;border:0;padding-right:0}
+.month-bar {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0 14px}
+.month-bar h2 {font-size:20px}
+.month-bar h2::first-letter {text-transform:uppercase}
+.month-bar button {padding:7px;border-radius:9px}
+.month-bar button:hover {background:var(--tint)}
+.month-bar .now {border:1px solid var(--line);padding:6px 12px;font-size:14px;margin-left:6px}
+.legend {display:flex;flex-wrap:wrap;gap:4px 14px;margin-left:auto}
+.month-grid {border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.week-days,.week {display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.week-days small {padding:8px 10px}
+.week {grid-template-rows:34px repeat(3,25px) 24px;row-gap:2px;border-top:1px solid var(--line);padding-bottom:4px}
+.day {grid-row:1/-1;display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:-4px;padding:5px 7px;border-left:1px solid var(--line)}
+.day:first-child {border-left:0}
+.day b {display:grid;place-items:center;min-width:26px;height:26px;border-radius:50%;font-size:14px;font-weight:500}
+.day svg {width:16px;margin-top:3px;opacity:0}
+button.day:hover {background:#f8faff}
+button.day:is(:hover,:focus-visible) svg {opacity:1}
+button.day:focus-visible {outline-offset:-3px}
+.day.outside {background:#fafbfc;color:var(--muted)}
+.day.today b {background:var(--blue);color:white}
+.event-bar {z-index:1;min-width:0;margin:0 4px;padding:0 7px;gap:5px;border-radius:6px;font-size:13px;color:var(--type);background:color-mix(in srgb,var(--type) 13%,white)}
+.event-bar:hover {color:white;background:var(--type)}
+.event-bar time {color:inherit;font-size:12px}
+.event-bar span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:500}
+.event-bar.past:not(:hover) {background:#f3f5f8;color:var(--muted)}
+.continues-left {margin-left:0;border-top-left-radius:0;border-bottom-left-radius:0}
+.continues-right {margin-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
+.more {z-index:1;margin:0 4px;padding:0 7px;font-size:12px;color:var(--muted);justify-self:start}
+.month-list {display:none}
+.agenda-day {display:grid;grid-template-columns:46px minmax(0,1fr);gap:16px;align-items:start;padding:16px 0;border-bottom:1px solid var(--line)}
+.agenda-day>div {display:grid;gap:14px}
+.date small {display:block}
+.agenda-event {display:flex;align-items:center;gap:12px;border-left:3px solid var(--type);padding-left:13px}
+.agenda-event.past strong {color:var(--muted)}
+.open-event {flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+.open-event strong,.open-event small {display:block;margin-top:2px}
+.open-event strong {font-size:16px;font-weight:600}
+.join {flex:none;border:1px solid var(--line);border-radius:10px;padding:8px 13px;font-size:14px;font-weight:600;color:var(--blue)}
+.join:hover,.join[aria-pressed=true] {background:var(--tint)}
+.join[aria-pressed=true] svg {fill:none;width:16px}
+.going {display:grid;gap:9px;margin:16px 0 20px}
+.going .avatar {width:30px;height:30px;font-size:11px}
+#event-form>label,.fields label {margin:0 0 5px;font-weight:500}
+#event-form fieldset {display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:0 0 14px}
+#event-form legend {padding:0;font-size:14px;font-weight:500;margin-bottom:6px}
+#event-form fieldset label {position:relative;margin:0;padding:6px 11px;border:1px solid var(--line);border-radius:9px;text-decoration:none}
+#event-form fieldset label:has(:checked) {border-color:var(--blue);background:var(--tint)}
+#event-form fieldset label:has(:focus-visible) {outline:3px solid #88aaff;outline-offset:2px}
+#event-form fieldset input {position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-items:end}
+.fields input {min-width:0}
+@media(max-width:760px) {
+  .month-grid,.legend {display:none}
+  .month-list {display:block}
+  .agenda-day {gap:12px}
+}
+#content .row .primary {padding:10px 16px}
