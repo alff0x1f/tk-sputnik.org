@@ -36,6 +36,15 @@ Website of the «Спутник» tourism club. Go, PostgreSQL, server-rendered 
 - Tests wait for a condition, not for a time. Do not put `time.Sleep` before a check. Use `testing/synctest` for code that
   depends on time.
 
+## Branches and commits
+
+- Use the same set of types for branches and commits: `feat`, `fix`, `refactor`, `chore`, `docs`, `ci`, `perf`.
+- Name branches `<type>/<short-description>` in lowercase kebab-case, for example `feat/club-demo`.
+  Do not add a `codex/` prefix or a date. If an issue exists, put its number after the slash, as in `fix/57-forum-pagination`.
+- Use Conventional Commits for commit subjects, including squash commits. Use `<type>: <summary>` or
+  `<type>(<scope>): <summary>`. Choose the type for each change. Start the summary with an imperative verb,
+  as in `feat: add club demo` or `fix(forum): restore pagination`.
+
 ## Pull requests
 
 Merge with squash: `gh pr merge <N> --squash`. Do not wait for CI if `make generate lint test` passed locally on the
