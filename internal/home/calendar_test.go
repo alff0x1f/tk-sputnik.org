@@ -3,11 +3,13 @@ package home
 import (
 	"testing"
 	"time"
+
+	"github.com/alff0x1f/tk-sputnik.org/internal/clubtime"
 )
 
 func TestNewCalendar(t *testing.T) {
 	date := func(year int, month time.Month, day int) time.Time {
-		return time.Date(year, month, day, 12, 0, 0, 0, clubZone)
+		return time.Date(year, month, day, 12, 0, 0, 0, clubtime.Zone)
 	}
 	tests := []struct {
 		name              string

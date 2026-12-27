@@ -1,0 +1,26 @@
+package admin
+
+import (
+	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
+	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
+)
+
+templ usersPage() {
+	@ui.Layout("Пользователи — Турклуб «Спутник»") {
+		<div class="shell">
+			@ui.Side() {
+				<a href="/"><span class="menu-arrow" aria-hidden="true">‹</span> На сайт</a>
+				<a href={ templ.URL(usersPath) } aria-current="page">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 4.3a4 4 0 0 1 0 7.4M22 21v-1a6 6 0 0 0-4-5.6"></path></svg>
+					Пользователи
+				</a>
+			}
+			<main class="content content-wide">
+				<header class="page-header">
+					<h1>Пользователи</h1>
+					@auth.Account()
+				</header>
+			</main>
+		</div>
+	}
+}

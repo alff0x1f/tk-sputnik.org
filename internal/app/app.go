@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-pkgz/routegroup"
 
+	"github.com/alff0x1f/tk-sputnik.org/internal/admin"
 	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
 	"github.com/alff0x1f/tk-sputnik.org/internal/demo"
 	"github.com/alff0x1f/tk-sputnik.org/internal/home"
@@ -30,10 +31,13 @@ func New(log *slog.Logger, db DB) http.Handler {
 	router.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static.Files)))
 	demo.Routes(router)
 
-	pages := router.Group()
-	pages.Use(http.NewCrossOriginProtection().Handler, auth.LoadUser(log, db))
+	loadUser := auth.LoadUser(log, db)
+	pages := router.With(http.NewCrossOriginProtection().Handler, loadUser)
 	home.Routes(pages)
 	auth.Routes(pages, log, db)
+	admin.Routes(router.With(loadUser))
+	// The closed admin section answers in the same way. A different header or cookie would show that it exists.
+	router.NotFoundHandler(loadUser(http.HandlerFunc(http.NotFound)).ServeHTTP)
 
 	return router
 }

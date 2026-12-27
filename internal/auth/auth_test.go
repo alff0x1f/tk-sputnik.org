@@ -1,197 +1,89 @@
 package auth_test
 
 import (
-	"context"
-	"crypto/rand"
-	"io"
-	"log/slog"
 	"net/http"
-	"net/http/cookiejar"
-	"net/http/httptest"
 	"net/url"
-	"os"
 	"strings"
+	"sync"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
-	"github.com/alff0x1f/tk-sputnik.org/internal/app"
-	"github.com/alff0x1f/tk-sputnik.org/internal/db"
+	"github.com/alff0x1f/tk-sputnik.org/internal/apptest"
 )
 
-func openDB(t *testing.T) *pgxpool.Pool {
+func expectHome(t *testing.T, b apptest.Browser, want string) {
 	t.Helper()
-	address := os.Getenv("TEST_DATABASE_URL")
-	if address == "" {
-		t.Skip("TEST_DATABASE_URL is not set")
+	if resp, body := b.Get("/"); resp.StatusCode != http.StatusOK || !strings.Contains(body, want) {
+		t.Errorf("home: status %d, want text %q", resp.StatusCode, want)
 	}
-	admin, err := db.Open(t.Context(), address)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(admin.Close)
-	schema := "test_" + strings.ToLower(rand.Text())
-	if _, err := admin.Exec(t.Context(), "CREATE SCHEMA "+schema); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if _, err := admin.Exec(context.Background(), "DROP SCHEMA "+schema+" CASCADE"); err != nil {
-			t.Error(err)
-		}
-	})
-
-	u, err := url.Parse(address)
-	if err != nil {
-		t.Fatal(err)
-	}
-	query := u.Query()
-	query.Set("search_path", schema)
-	u.RawQuery = query.Encode()
-	pool, err := db.Open(t.Context(), u.String())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	for range 2 {
-		if err := db.Migrate(t.Context(), pool); err != nil {
-			t.Fatal(err)
-		}
-	}
-	return pool
-}
-
-type browser struct {
-	t      *testing.T
-	client *http.Client
-	url    string
-}
-
-func newBrowser(t *testing.T, address string) browser {
-	t.Helper()
-	jar, err := cookiejar.New(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return browser{t, &http.Client{Jar: jar}, address}
-}
-
-func (b browser) do(req *http.Request) (int, string) {
-	b.t.Helper()
-	resp, err := b.client.Do(req)
-	if err != nil {
-		b.t.Fatal(err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		b.t.Fatal(err)
-	}
-	return resp.StatusCode, string(body)
-}
-
-func (b browser) post(path, origin string, form url.Values) (int, string) {
-	b.t.Helper()
-	req, err := http.NewRequestWithContext(b.t.Context(), http.MethodPost, b.url+path, strings.NewReader(form.Encode()))
-	if err != nil {
-		b.t.Fatal(err)
-	}
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Origin", origin)
-	return b.do(req)
-}
-
-func (b browser) expectHome(want string) {
-	b.t.Helper()
-	req, err := http.NewRequestWithContext(b.t.Context(), http.MethodGet, b.url+"/", nil)
-	if err != nil {
-		b.t.Fatal(err)
-	}
-	if status, body := b.do(req); status != http.StatusOK || !strings.Contains(body, want) {
-		b.t.Errorf("home: status %d, want text %q", status, want)
-	}
-}
-
-func credentials(username, password string) url.Values {
-	return url.Values{"username": {username}, "password": {password}}
 }
 
 func TestAccount(t *testing.T) {
-	pool := openDB(t)
-	srv := httptest.NewServer(app.New(slog.New(slog.DiscardHandler), pool))
-	defer srv.Close()
+	pool, address := apptest.Start(t)
 	const guest, member = `id="login-open"`, `<span class="account-name">Горный Турист</span>`
 
-	first := newBrowser(t, srv.URL)
-	first.expectHome(guest)
-	if status, body := first.post("/register/", srv.URL, credentials(" Горный Турист ", "long password")); status != http.StatusNoContent {
-		t.Fatalf("register: status %d, body %q", status, body)
+	first := apptest.NewBrowser(t, address)
+	expectHome(t, first, guest)
+	if resp, body := first.Post("/register/", address, apptest.Credentials(" Горный Турист ", "long password")); resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("register: status %d, body %q", resp.StatusCode, body)
 	}
-	first.expectHome(member)
+	expectHome(t, first, member)
 
-	bot := credentials("bot", "long password")
+	bot := apptest.Credentials("bot", "long password")
 	bot.Set("website", "spam")
 	rejected := []struct {
 		name, path string
 		form       url.Values
 		message    string
 	}{
-		{"taken in another case", "/register/", credentials("горный турист", "long password"), "уже занят"},
-		{"short password", "/register/", credentials("new", "short"), "слишком короткий"},
-		{"bad username", "/register/", credentials("<b>", "long password"), "можно использовать"},
+		{"taken in another case", "/register/", apptest.Credentials("горный турист", "long password"), "уже занят"},
+		{"short password", "/register/", apptest.Credentials("new", "short"), "слишком короткий"},
+		{"bad username", "/register/", apptest.Credentials("<b>", "long password"), "можно использовать"},
 		{"bot", "/register/", bot, "Не удалось создать"},
-		{"wrong password", "/login/", credentials("Горный Турист", "wrong password"), "Неверный"},
-		{"unknown user", "/login/", credentials("nobody", "long password"), "Неверный"},
-		{"zero byte in username", "/login/", credentials("a\x00b", "long password"), "Неверный"},
-		{"invalid UTF-8 in username", "/login/", credentials("a\xffb", "long password"), "Неверный"},
+		{"wrong password", "/login/", apptest.Credentials("Горный Турист", "wrong password"), "Неверный"},
+		{"unknown user", "/login/", apptest.Credentials("nobody", "long password"), "Неверный"},
+		{"zero byte in username", "/login/", apptest.Credentials("a\x00b", "long password"), "Неверный"},
+		{"invalid UTF-8 in username", "/login/", apptest.Credentials("a\xffb", "long password"), "Неверный"},
 		{"empty login", "/login/", nil, "Введите"},
 	}
 	for _, tt := range rejected {
 		t.Run(tt.name, func(t *testing.T) {
-			b := newBrowser(t, srv.URL)
-			status, body := b.post(tt.path, srv.URL, tt.form)
-			if status != http.StatusUnprocessableEntity || !strings.Contains(body, tt.message) {
-				t.Errorf("status %d, body %q", status, body)
+			b := apptest.NewBrowser(t, address)
+			resp, body := b.Post(tt.path, address, tt.form)
+			if resp.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(body, tt.message) {
+				t.Errorf("status %d, body %q", resp.StatusCode, body)
 			}
-			b.expectHome(guest)
+			expectHome(t, b, guest)
 		})
 	}
 
-	second := newBrowser(t, srv.URL)
-	if status, _ := second.post("/login/", "https://evil.example", credentials("горный турист", "long password")); status != http.StatusForbidden {
-		t.Errorf("post from another site: status %d, want 403", status)
+	second := apptest.NewBrowser(t, address)
+	if resp, _ := second.Post("/login/", "https://evil.example", apptest.Credentials("горный турист", "long password")); resp.StatusCode != http.StatusForbidden {
+		t.Errorf("post from another site: status %d, want 403", resp.StatusCode)
 	}
-	if status, _ := second.post("/login/", srv.URL, credentials("горный турист", "long password")); status != http.StatusNoContent {
-		t.Fatalf("login: status %d", status)
+	if resp, _ := second.Post("/login/", address, apptest.Credentials("горный турист", "long password")); resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("login: status %d", resp.StatusCode)
 	}
-	second.expectHome(member)
-	address, err := url.Parse(srv.URL)
+	expectHome(t, second, member)
+	site, err := url.Parse(address)
 	if err != nil {
 		t.Fatal(err)
 	}
-	stolen := newBrowser(t, srv.URL)
-	stolen.client.Jar.SetCookies(address, second.client.Jar.Cookies(address))
-	stolen.expectHome(member)
-	if status, _ := second.post("/logout/", srv.URL, nil); status != http.StatusOK {
-		t.Errorf("logout: status %d", status)
+	stolen := apptest.NewBrowser(t, address)
+	stolen.Client.Jar.SetCookies(site, second.Client.Jar.Cookies(site))
+	expectHome(t, stolen, member)
+	if resp, _ := second.Post("/logout/", address, nil); resp.StatusCode != http.StatusOK {
+		t.Errorf("logout: status %d", resp.StatusCode)
 	}
-	second.expectHome(guest)
-	stolen.expectHome(guest)
-	first.expectHome(member)
+	expectHome(t, second, guest)
+	expectHome(t, stolen, guest)
+	expectHome(t, first, member)
 
 	if _, err := pool.Exec(t.Context(), "UPDATE sessions SET expires_at = now() + interval '1 day'"); err != nil {
 		t.Fatal(err)
 	}
 	for _, renewed := range []bool{true, false} {
-		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/", nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		resp, err := first.client.Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_ = resp.Body.Close()
-		if got := len(resp.Cookies()) == 1 && resp.Cookies()[0].MaxAge > 300*24*60*60; got != renewed {
+		resp, _ := first.Get("/")
+		if got := len(resp.Cookies) == 1 && resp.Cookies[0].MaxAge > 300*24*60*60; got != renewed {
 			t.Errorf("session cookie renewed: %t, want %t", got, renewed)
 		}
 	}
@@ -206,5 +98,79 @@ func TestAccount(t *testing.T) {
 	if _, err := pool.Exec(t.Context(), "UPDATE sessions SET expires_at = now()"); err != nil {
 		t.Fatal(err)
 	}
-	first.expectHome(guest)
+	expectHome(t, first, guest)
+}
+
+func TestConcurrentFirstUsers(t *testing.T) {
+	pool, address := apptest.Start(t)
+	names := []string{"one", "two", "three", "four", "five", "six"}
+	var wg sync.WaitGroup
+	for _, name := range names {
+		b := apptest.NewBrowser(t, address)
+		wg.Go(func() {
+			resp, body := b.Post("/register/", address, apptest.Credentials(name, "long password"))
+			if resp.StatusCode != http.StatusNoContent {
+				t.Errorf("register %s: status %d, body %q", name, resp.StatusCode, body)
+			}
+		})
+	}
+	wg.Wait()
+	var owners, members int
+	if err := pool.QueryRow(t.Context(), `SELECT count(*) FILTER (WHERE role = 'owner'), count(*) FILTER (WHERE role = 'member')
+		FROM users`).Scan(&owners, &members); err != nil {
+		t.Fatal(err)
+	}
+	if owners != 1 || members != len(names)-1 {
+		t.Errorf("%d owners and %d members, want 1 and %d", owners, members, len(names)-1)
+	}
+}
+
+func TestVisits(t *testing.T) {
+	pool, address := apptest.Start(t)
+	// The row version changes with each write.
+	state := func() (day, version string) {
+		t.Helper()
+		if err := pool.QueryRow(t.Context(), `SELECT coalesce(visited_on - (now() AT TIME ZONE 'Asia/Yekaterinburg')::date, -999)::text,
+			xmin::text FROM users`).Scan(&day, &version); err != nil {
+			t.Fatal(err)
+		}
+		return day, version
+	}
+	reset := func(value string) {
+		t.Helper()
+		if _, err := pool.Exec(t.Context(), "UPDATE users SET visited_on = "+value); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b := apptest.Register(t, address, "tourist")
+	if day, _ := state(); day != "0" {
+		t.Errorf("registration is not a visit: %s", day)
+	}
+
+	for _, before := range []string{"NULL", "visited_on - 1"} {
+		reset("current_date")
+		reset(before)
+		b.Get("/")
+		day, version := state()
+		if day != "0" {
+			t.Errorf("after %s: the visit is not recorded: %s", before, day)
+		}
+		b.Get("/")
+		if _, again := state(); again != version {
+			t.Errorf("after %s: the second visit wrote to the database", before)
+		}
+	}
+
+	reset("NULL")
+	guest := apptest.NewBrowser(t, address)
+	guest.Post("/login/", address, apptest.Credentials("tourist", "long password"))
+	if day, _ := state(); day != "0" {
+		t.Errorf("login is not a visit: %s", day)
+	}
+
+	reset("NULL")
+	if _, err := pool.Exec(t.Context(), "ALTER TABLE users ADD CONSTRAINT no_visits CHECK (visited_on IS NULL)"); err != nil {
+		t.Fatal(err)
+	}
+	expectHome(t, b, `<span class="account-name">tourist</span>`)
 }

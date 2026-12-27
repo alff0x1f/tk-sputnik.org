@@ -82,6 +82,13 @@ svg {
   border-right: 1px solid var(--line);
 }
 
+/* A page without the calendar */
+.content-wide {
+  grid-column: 3 / 5;
+  padding-right: 0;
+  border-right: 0;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -101,6 +108,11 @@ svg {
 
 .menu a:hover {
   background: var(--hover);
+}
+
+.menu-arrow {
+  width: 1.125rem;
+  text-align: center;
 }
 
 .menu a[aria-current="page"] {
@@ -343,8 +355,17 @@ dialog::backdrop {
     height: 3.5rem;
   }
 
+  .menu {
+    display: flex;
+    gap: var(--space-1);
+  }
+
   .content {
     grid-column: 1;
+  }
+
+  .content-wide {
+    grid-column: 1 / -1;
   }
 
   .calendar {
@@ -356,6 +377,14 @@ dialog::backdrop {
   .shell {
     display: block;
     min-height: 0;
+  }
+
+  .menu svg {
+    display: none;
+  }
+
+  .menu-arrow {
+    width: auto;
   }
 
   .content {

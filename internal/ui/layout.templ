@@ -19,3 +19,15 @@ templ Layout(title string) {
 		</body>
 	</html>
 }
+
+// Side shows the logo and the menu. The children are the menu links.
+templ Side() {
+	<div class="side">
+		<a class="brand" href="/">
+			<img src="/static/img/sputnik.png" width="158" height="79" alt="Спутник — клуб туристов"/>
+		</a>
+		<nav class="menu" aria-label="Разделы">
+			{ children... }
+		</nav>
+	</div>
+}

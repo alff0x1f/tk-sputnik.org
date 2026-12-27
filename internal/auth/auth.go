@@ -52,15 +52,20 @@ func LoadUser(log *slog.Logger, db DB) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Cache-Control", "private, no-cache")
 			if cookie, err := r.Cookie(cookieName); err == nil {
-				user, expiresAt, err := sessionUser(r.Context(), db, cookie.Value)
+				session, err := loadSession(r.Context(), db, cookie.Value)
 				switch {
 				case err == nil:
-					r = r.WithContext(context.WithValue(r.Context(), userKey{}, user))
-					if time.Until(expiresAt) < sessionLifetime-renewInterval {
+					r = r.WithContext(context.WithValue(r.Context(), userKey{}, session.user))
+					if time.Until(session.expiresAt) < sessionLifetime-renewInterval {
 						if err := renewSession(r.Context(), db, cookie.Value); err != nil {
 							log.ErrorContext(r.Context(), "renew session", "error", err)
 						} else {
 							setCookie(w, r, cookie.Value, int(sessionLifetime.Seconds()))
+						}
+					}
+					if r.Method == http.MethodGet && !session.visitedToday {
+						if err := recordVisit(r.Context(), db, session.user.ID); err != nil {
+							log.ErrorContext(r.Context(), "record visit", "error", err)
 						}
 					}
 				case !errors.Is(err, pgx.ErrNoRows):
@@ -148,6 +153,9 @@ func (h handler) startSession(w http.ResponseWriter, r *http.Request, userID int
 	if err != nil {
 		h.fail(w, r, "start session", err)
 		return
+	}
+	if err := recordVisit(r.Context(), h.db, userID); err != nil {
+		h.log.ErrorContext(r.Context(), "record visit", "error", err)
 	}
 	setCookie(w, r, token, int(sessionLifetime.Seconds()))
 	w.WriteHeader(http.StatusNoContent)

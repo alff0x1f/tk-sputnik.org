@@ -7,17 +7,16 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/go-pkgz/routegroup"
-)
 
-// A fixed zone does not need the time zone database, which the production image does not have.
-var clubZone = time.FixedZone("Asia/Yekaterinburg", 5*60*60)
+	"github.com/alff0x1f/tk-sputnik.org/internal/clubtime"
+)
 
 func Routes(router *routegroup.Bundle) {
 	router.HandleFunc("GET /{$}", show)
 }
 
 func show(w http.ResponseWriter, r *http.Request) {
-	today := time.Now().In(clubZone)
+	today := clubtime.Now()
 	month := today
 	if value := r.URL.Query().Get("month"); value != "" {
 		var err error

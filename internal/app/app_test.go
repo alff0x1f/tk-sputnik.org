@@ -8,12 +8,10 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-
-	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
 )
 
 type fakeDB struct {
-	auth.DB
+	DB
 	err error
 }
 

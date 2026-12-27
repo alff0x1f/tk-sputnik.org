@@ -9,17 +9,18 @@ import (
 templ page(c calendar) {
 	@ui.Layout("Турклуб «Спутник»") {
 		<div class="shell">
-			<div class="side">
-				<a class="brand" href="/">
-					<img src="/static/img/sputnik.png" width="158" height="79" alt="Спутник — клуб туристов"/>
+			@ui.Side() {
+				<a href="/" aria-current="page">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 9.5V20h5v-6h4v6h5V9.5"></path></svg>
+					Главная
 				</a>
-				<nav class="menu" aria-label="Разделы">
-					<a href="/" aria-current="page">
-						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 9.5V20h5v-6h4v6h5V9.5"></path></svg>
-						Главная
+				if user, ok := auth.CurrentUser(ctx); ok && user.IsAdmin() {
+					<a href="/admin/">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"></path><circle cx="16" cy="7" r="3"></circle><circle cx="8" cy="17" r="3"></circle></svg>
+						Управление
 					</a>
-				</nav>
-			</div>
+				}
+			}
 			<main class="content">
 				<header class="page-header">
 					<h1>Главная</h1>
