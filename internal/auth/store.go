@@ -45,10 +45,20 @@ const (
 )
 
 type User struct {
-	ID       int64
-	Username string
-	Role     Role
+	ID        int64
+	Username  string
+	Role      Role
+	CreatedAt time.Time
 }
+
+var roleNames = map[Role]string{
+	RoleOwner:  "Владелец",
+	RoleAdmin:  "Админ",
+	RoleMember: "Участник",
+}
+
+// Name returns the role as people see it.
+func (r Role) Name() string { return roleNames[r] }
 
 // IsAdmin tells if the user can open the admin section. The owner can too.
 func (u User) IsAdmin() bool { return u.Role == RoleOwner || u.Role == RoleAdmin }
@@ -121,10 +131,10 @@ func createSession(ctx context.Context, db DB, userID int64) (string, error) {
 }
 
 func loadSession(ctx context.Context, db DB, token string) (s session, err error) {
-	err = db.QueryRow(ctx, `SELECT u.id, u.username, u.role, s.expires_at, coalesce(u.visited_on >= $2::date, false)
+	err = db.QueryRow(ctx, `SELECT u.id, u.username, u.role, u.created_at, s.expires_at, coalesce(u.visited_on >= $2::date, false)
 		FROM sessions s JOIN users u ON u.id = s.user_id
 		WHERE s.token_hash = $1 AND s.expires_at > now()`, hashToken(token), clubtime.Now()).
-		Scan(&s.user.ID, &s.user.Username, &s.user.Role, &s.expiresAt, &s.visitedToday)
+		Scan(&s.user.ID, &s.user.Username, &s.user.Role, &s.user.CreatedAt, &s.expiresAt, &s.visitedToday)
 	return s, err
 }
 

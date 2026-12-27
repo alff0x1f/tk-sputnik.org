@@ -13,6 +13,7 @@ import (
 	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
 	"github.com/alff0x1f/tk-sputnik.org/internal/demo"
 	"github.com/alff0x1f/tk-sputnik.org/internal/home"
+	"github.com/alff0x1f/tk-sputnik.org/internal/profile"
 	"github.com/alff0x1f/tk-sputnik.org/static"
 )
 
@@ -35,6 +36,7 @@ func New(log *slog.Logger, db DB) http.Handler {
 	loadUser := auth.LoadUser(log, db)
 	pages := router.With(http.NewCrossOriginProtection().Handler, loadUser)
 	home.Routes(pages)
+	profile.Routes(pages)
 	auth.Routes(pages, log, db)
 	admin.Routes(router.With(loadUser), log, db)
 	// The closed admin section answers in the same way. A different header or cookie would show that it exists.

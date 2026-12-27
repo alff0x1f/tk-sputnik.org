@@ -20,7 +20,7 @@ templ usersPage(list userList) {
 			<main class="content content-wide">
 				<header class="page-header">
 					<h1>Пользователи <span class="count">{ strconv.Itoa(list.count) }</span></h1>
-					@auth.Account()
+					@auth.Account(usersPath)
 				</header>
 				<form class="search" role="search" action={ templ.URL(usersPath) }>
 					<input type="search" name="q" value={ list.search } placeholder="Никнейм" aria-label="Поиск по никнейму" autocomplete="off" autocapitalize="none" spellcheck="false"/>
@@ -64,11 +64,11 @@ templ usersTable(list userList) {
 			for _, m := range list.members {
 				<tr>
 					<td class="users-name">{ m.Username }</td>
-					<td data-label="Регистрация">{ formatDate(m.CreatedAt.In(clubtime.Zone)) }</td>
+					<td data-label="Регистрация">{ clubtime.FormatDate(m.CreatedAt.In(clubtime.Zone)) }</td>
 					<td data-label="Был на сайте">{ formatVisit(m.VisitedOn, list.today) }</td>
 					<td data-label="Роль">
 						<div class="users-role">
-							{ roleNames[m.Role] }
+							{ m.Role.Name() }
 							if list.canSetRoles && m.Role != auth.RoleOwner {
 								@roleForm(list, m)
 							}

@@ -20,14 +20,6 @@ const (
 	maxFormSize = 8 << 10
 )
 
-var monthNames = [...]string{"янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"}
-
-var roleNames = map[auth.Role]string{
-	auth.RoleOwner:  "Владелец",
-	auth.RoleAdmin:  "Админ",
-	auth.RoleMember: "Участник",
-}
-
 type handler struct {
 	log *slog.Logger
 	db  DB
@@ -138,10 +130,6 @@ func usersURL(search string, page int) string {
 	return usersPath + "?" + query.Encode()
 }
 
-func formatDate(t time.Time) string {
-	return fmt.Sprintf("%d %s %d", t.Day(), monthNames[t.Month()-1], t.Year())
-}
-
 // formatVisit compares calendar days, so the time zones of the arguments do not matter.
 func formatVisit(visit *time.Time, today time.Time) string {
 	if visit == nil {
@@ -153,5 +141,5 @@ func formatVisit(visit *time.Time, today time.Time) string {
 	case today.AddDate(0, 0, -1).Format(time.DateOnly):
 		return "вчера"
 	}
-	return formatDate(*visit)
+	return clubtime.FormatDate(*visit)
 }

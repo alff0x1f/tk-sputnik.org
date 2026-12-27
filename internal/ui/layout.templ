@@ -1,6 +1,8 @@
 // Package ui holds the page layout and the shared components.
 package ui
 
+import "github.com/alff0x1f/tk-sputnik.org/internal/auth"
+
 templ Layout(title string) {
 	<!DOCTYPE html>
 	<html lang="ru">
@@ -30,4 +32,25 @@ templ Side() {
 			{ children... }
 		</nav>
 	</div>
+}
+
+// SiteSide shows the menu of the public pages. The current argument is the path of the open page.
+templ SiteSide(current string) {
+	@Side() {
+		<a
+			href="/"
+			if current == "/" {
+				aria-current="page"
+			}
+		>
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 9.5V20h5v-6h4v6h5V9.5"></path></svg>
+			Главная
+		</a>
+		if user, ok := auth.CurrentUser(ctx); ok && user.IsAdmin() {
+			<a href="/admin/">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"></path><circle cx="16" cy="7" r="3"></circle><circle cx="8" cy="17" r="3"></circle></svg>
+				Управление
+			</a>
+		}
+	}
 }

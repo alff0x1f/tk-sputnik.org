@@ -1,23 +1,31 @@
 package auth
 
-// Account shows the login button to a guest, and an avatar that opens the account dialog to a member.
-templ Account() {
+// ProfilePath is the address of the page that the account menu opens.
+const ProfilePath = "/profile/"
+
+// Account shows the login button to a guest, and an avatar that opens the account menu to a member.
+// The current argument is the path of the open page.
+templ Account(current string) {
 	if user, ok := CurrentUser(ctx); ok {
-		<button type="button" class="avatar" id="account-open" aria-haspopup="dialog" aria-label={ "Аккаунт " + user.Username } title={ user.Username }>{ initials(user.Username) }</button>
-		<dialog id="account-dialog" aria-labelledby="account-title">
-			<button type="button" class="icon-button dialog-close" data-close aria-label="Закрыть">
-				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
-			</button>
-			<h2 id="account-title">Аккаунт</h2>
-			<div class="account">
-				<span class="avatar" aria-hidden="true">{ initials(user.Username) }</span>
-				<span class="account-name">{ user.Username }</span>
-			</div>
+		<button type="button" class="avatar" popovertarget="account-menu" aria-label={ "Аккаунт " + user.Username } title={ user.Username }>{ Initials(user.Username) }</button>
+		<div class="account-menu" id="account-menu" popover>
+			<p class="account-name">{ user.Username }</p>
+			<a
+				href={ templ.URL(ProfilePath) }
+				if current == ProfilePath {
+					aria-current="page"
+				}
+			>
+				<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"></path></svg>
+				Профиль
+			</a>
 			<form method="post" action="/logout/">
-				<button class="button">Выйти</button>
+				<button>
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"></path></svg>
+					Выйти
+				</button>
 			</form>
-		</dialog>
-		<script defer src="/static/js/account.js"></script>
+		</div>
 	} else {
 		<button type="button" class="button" id="login-open" aria-haspopup="dialog">Войти</button>
 		<dialog id="auth-dialog" aria-label="Вход и регистрация">

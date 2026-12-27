@@ -19,7 +19,7 @@ func expectHome(t *testing.T, b apptest.Browser, want string) {
 
 func TestAccount(t *testing.T) {
 	pool, address := apptest.Start(t)
-	const guest, member = `id="login-open"`, `<span class="account-name">Горный Турист</span>`
+	const guest, member = `id="login-open"`, `<p class="account-name">Горный Турист</p>`
 
 	first := apptest.NewBrowser(t, address)
 	expectHome(t, first, guest)
@@ -172,5 +172,5 @@ func TestVisits(t *testing.T) {
 	if _, err := pool.Exec(t.Context(), "ALTER TABLE users ADD CONSTRAINT no_visits CHECK (visited_on IS NULL)"); err != nil {
 		t.Fatal(err)
 	}
-	expectHome(t, b, `<span class="account-name">tourist</span>`)
+	expectHome(t, b, `<p class="account-name">tourist</p>`)
 }
