@@ -1,67 +1,67 @@
-# Главная страница, вход и раздел администратора
+# Home page, login and admin section
 
 ## Overview
 
-Первая рабочая версия сайта турклуба: главная страница, регистрация и вход, раздел `/admin/` со списком пользователей. Раздел нужен владельцу и админам, чтобы видеть, кто зарегистрирован. Владелец также назначает админов.
+The first working version of the tourism club site: a home page, registration and login, and an `/admin/` section with a list of users. The owner and the admins use the section to see who is registered. The owner also gives the admin role to other users.
 
-Готово, когда первый зарегистрированный пользователь видит «Управление», находит в списке другого пользователя и делает его админом, а обычный участник не может узнать, что раздел существует.
+The work is done when the first registered user sees «Управление», finds a different user in the list and makes that user an admin, and a usual member cannot find out that the section exists.
 
 ## Context
 
-- Главная страница и вход уже написаны и проверены в браузере, но не закоммичены: они лежат в рабочем дереве ветки `feat/home-page`. Не переписывать их заново и не откатывать.
-- Миграция `001_users.sql` уже применена к локальной базе, и в ней есть два пользователя. Поэтому изменения схемы идут только новым файлом миграции, `001` не менять.
-- Образец стиля: `http://127.0.0.1:8010/demo/`, исходники в `internal/demo` и `static/demo`. Это только образец, не менять его.
-- Для проверки в браузере подходит отдельная схема PostgreSQL через `search_path` в `DATABASE_URL`: так данные разработчика не меняются. После проверки схему удалить.
+- The home page and the login are already written and checked in a browser, but they are not committed. They are in the working tree of the branch `feat/home-page`. Do not write them again and do not revert them.
+- The migration `001_users.sql` is already applied to the local database, which has two users. Thus, put schema changes only in a new migration file. Do not change `001`.
+- The style reference is `http://127.0.0.1:8010/demo/`. Its sources are in `internal/demo` and `static/demo`. It is only a reference. Do not change it.
+- For a check in a browser, use a separate PostgreSQL schema through `search_path` in `DATABASE_URL`. This keeps the data of the developer unchanged. Delete the schema after the check.
 
 ## Rules
 
-### Главная страница и вход (уже сделано, сохранить это поведение)
+### Home page and login (already done, keep this behaviour)
 
-- Слева логотип и меню, в центре заголовок «Главная» и кнопка «Войти», справа календарь, как в демо. Основная часть пока пустая, событий в календаре нет.
-- На телефоне календарь стоит под заголовком. Меню и логотип стоят сверху.
-- Тема только светлая: тёмно-синий логотип не виден на тёмном фоне.
-- Вход и регистрация открываются в диалоге на главной странице и требуют JavaScript. Поля: никнейм и пароль. Почты нет.
-- После входа вместо «Войти» видны никнейм и «Выйти».
-- Сессия длится год и продлевается при посещении. Человек не должен разлогиниваться, пока он заходит на сайт хотя бы раз в год.
+- The logo and the menu are on the left. The heading «Главная» and the button «Войти» are in the center. The calendar is on the right, as in the demo. The main part is empty for now, and the calendar has no events.
+- On a phone, the calendar is below the heading. The menu and the logo are at the top.
+- There is only a light theme, because the dark blue logo is not visible on a dark background.
+- Login and registration open in a dialog on the home page and need JavaScript. The fields are nickname and password. There is no email.
+- After login, the nickname and «Выйти» replace «Войти».
+- A session lasts one year, and a visit extends it. A person must stay logged in while they open the site at least once a year.
 
-### Роли
+### Roles
 
-- Три роли: «Владелец», «Админ», «Участник».
-- Владелец — первый зарегистрированный пользователь. Он всегда не больше чем один, и это гарантирует база, даже если два человека регистрируются одновременно в пустой базе. В этом случае обе регистрации успешны, а владельцем становится один.
-- Если пользователи уже есть, владельцем становится самый старый аккаунт (наименьший id).
-- Только владелец даёт и снимает роль админа. Роль владельца нельзя снять, передать или изменить через интерфейс.
-- Новая роль действует со следующего запроса, без повторного входа.
+- There are three roles: «Владелец» (owner), «Админ» (admin), «Участник» (member).
+- The owner is the first registered user. There is never more than one owner. The database guarantees this, even if two people register at the same time in an empty database. In that case, both registrations are successful, and one of the two people becomes the owner.
+- If there are users already, the oldest account (the smallest id) becomes the owner.
+- Only the owner gives and removes the admin role. The interface cannot remove, transfer or change the owner role.
+- A new role is effective from the next request, without a new login.
 
-### Доступ
+### Access
 
-- Раздел `/admin/` видят только владелец и админы. Гость и участник получают 404 на любой адрес внутри `/admin/`, включая несуществующие и POST-запросы.
-- Одна общая проверка закрывает весь раздел, чтобы новую страницу нельзя было случайно оставить открытой.
-- Если роль не удалось прочитать из базы, доступа нет.
-- Запрос админа (не владельца) на смену роли получает 404 и ничего не меняет (my choice).
+- Only the owner and the admins see the `/admin/` section. A guest and a member get 404 for each address in `/admin/`, including addresses that do not exist and POST requests.
+- One common check protects the full section, so that a new page cannot stay open by mistake.
+- If the role cannot be read from the database, there is no access.
+- If an admin who is not the owner sends a request to change a role, the answer is 404 and nothing changes (my choice).
 
-### Меню
+### Menu
 
-- Меню сайта: «Главная». Владелец и админы видят ещё «Управление», ссылка на `/admin/`.
-- Меню раздела: «‹ На сайт» и «Пользователи». Меню сайта внутри раздела не показывать. Логотип ведёт на главную.
-- `/admin/` перенаправляет на `/admin/users/`.
-- Колонка слева, цвета и шапка с никнеймом и «Выйти» такие же, как на главной. Календаря в разделе нет, таблица занимает всю ширину.
-- На телефоне меню стоит в одной строке с логотипом. Если места мало, пункты идут без иконок.
+- Site menu: «Главная». The owner and the admins also see «Управление», a link to `/admin/`.
+- Section menu: «‹ На сайт» and «Пользователи». Do not show the site menu in the section. The logo opens the home page.
+- `/admin/` redirects to `/admin/users/`.
+- The left column, the colors and the header with the nickname and «Выйти» are the same as on the home page. The section has no calendar, and the table uses the full width.
+- On a phone, the menu is in one row with the logo. If there is not sufficient space, the items have no icons.
 
-### Страница «Пользователи»
+### Page «Пользователи»
 
-- Колонки: «Никнейм», «Регистрация», «Был на сайте», «Роль». Рядом с заголовком число найденных пользователей.
-- Новые пользователи сверху, 50 на странице. Неверный номер страницы или номер после последней даёт 404 (my choice).
-- Поиск по части никнейма, без учёта регистра, в том числе для кириллицы. Символы `%` и `_` ищутся как обычные. Поиск работает без JavaScript, запрос сохраняется в адресе и при переходе между страницами.
-- Если никого не нашли, страница говорит об этом и даёт ссылку, чтобы сбросить поиск.
-- Даты по времени Уфы, в виде «28 дек 2026». «Был на сайте» показывает «сегодня», «вчера» или дату. Если визита ещё не было после обновления, показывать прочерк (my choice).
-- Визит — любое открытие страницы сайта после входа, а также сам вход и регистрация. Записывать первый визит за календарный день по времени Уфы, не чаще одного раза в день на пользователя. Ошибка записи не мешает открыть страницу.
-- Кнопки «Сделать админом» и «Убрать из админов» видит только владелец. У его собственной строки кнопки нет. Подтверждение не нужно, потому что действие легко отменить (my choice).
-- После нажатия владелец возвращается на ту же страницу списка с тем же поиском. Повторное нажатие или устаревшая страница не дают ошибку.
-- На телефоне каждый пользователь — короткий блок, а не строка широкой таблицы. Горизонтальной прокрутки нет.
+- Columns: «Никнейм», «Регистрация», «Был на сайте», «Роль». The number of found users is next to the heading.
+- New users are at the top, with 50 users on a page. An incorrect page number, or a number after the last page, gives 404 (my choice).
+- The search finds a part of a nickname and ignores case, also for Cyrillic. It treats `%` and `_` as usual characters. The search works without JavaScript. The query stays in the address, also when the user goes to a different page of the list.
+- If the search finds no users, the page says this and gives a link to clear the search.
+- Dates use Ufa time, in the format «28 дек 2026». «Был на сайте» shows «сегодня», «вчера» or a date. If there was no visit after the update, show a dash (my choice).
+- A visit is each opening of a site page after login, and also the login and the registration. Record the first visit of each calendar day in Ufa time, not more than once a day for each user. A write error does not prevent the opening of the page.
+- Only the owner sees the buttons «Сделать админом» and «Убрать из админов». The row of the owner has no button. A confirmation is not necessary, because the action is easy to undo (my choice).
+- After a click, the owner goes back to the same page of the list with the same search. A second click or an out-of-date page does not give an error.
+- On a phone, each user is a short block and not a row of a wide table. There is no horizontal scroll.
 
-### Вне этой версии
+### Out of scope
 
-Блокировка, сброс и смена пароля, завершение чужих сессий, передача роли владельца, журнал действий, ограничение числа попыток входа.
+Blocking of users, password reset and password change, ending the sessions of other users, transfer of the owner role, an action log, a limit on login attempts.
 
 ## Validation Commands
 
@@ -72,37 +72,37 @@ Every task includes tests for its behaviour, and all these commands pass before 
 
 ## Tasks
 
-### Task 1: Главная страница и вход
+### Task 1: Home page and login
 
-Код готов и лежит в рабочем дереве. Осталось проверить его и закоммитить отдельно от раздела администратора: `feat: add home page and login`.
+The code is ready in the working tree. Check it and commit it separately from the admin section: `feat: add home page and login`.
 
-- [x] главная страница показывает логотип, меню, заголовок и календарь справа
-- [x] регистрация, вход и выход работают в диалоге
-- [x] посещение продлевает сессию на год
-- [x] вся эта работа закоммичена одним коммитом, рабочее дерево чистое
+- [x] the home page shows the logo, the menu, the heading and the calendar on the right
+- [x] registration, login and logout work in the dialog
+- [x] a visit extends the session for one year
+- [x] all this work is in one commit, and the working tree is clean
 
-### Task 2: Роли и закрытый раздел
+### Task 2: Roles and the closed section
 
-Появляются роли, владелец, раздел `/admin/` со своим меню и запись последнего визита. Действуют правила «Роли», «Доступ» и «Меню». Страница «Пользователи» пока может показывать только заголовок.
+This task adds the roles, the owner, the `/admin/` section with its own menu, and the record of the last visit. The rules "Roles", "Access" and "Menu" apply. For now, the page «Пользователи» can show only the heading.
 
-- [x] первый пользователь пустой базы становится владельцем, а при одновременной регистрации владелец ровно один
-- [x] в базе с пользователями владельцем становится самый старый аккаунт
-- [x] гость и участник получают 404 на все адреса `/admin/` и не видят «Управление»
-- [x] владелец и админ проходят с главной в раздел и обратно
-- [x] первый визит за день записан в базу, следующие визиты в тот же день не пишут в неё
+- [x] the first user of an empty database becomes the owner, and registrations at the same time give exactly one owner
+- [x] in a database with users, the oldest account becomes the owner
+- [x] a guest and a member get 404 for all `/admin/` addresses and do not see «Управление»
+- [x] the owner and an admin can go from the home page to the section and back
+- [x] the first visit of a day is recorded in the database, and the next visits on the same day do not write to it
 
-### Task 3: Список пользователей и назначение админов
+### Task 3: List of users and the admin role
 
-Появляется полная страница «Пользователи» по правилам выше. README говорит, что на новом сайте владелец должен зарегистрироваться сразу после запуска.
+This task adds the full page «Пользователи», as the rules above specify. The README says that on a new site the owner must register immediately after the launch.
 
-- [x] админ видит список, ищет по никнейму и листает страницы, но не видит кнопок ролей
-- [x] владелец даёт и снимает роль админа, и она действует со следующего запроса
-- [x] запрос не от владельца или попытка изменить роль владельца ничего не меняет
-- [x] страница проверена в браузере на ширине 375, 800 и 1440 пикселей, с длинным никнеймом (30 символов) и пустым поиском
+- [x] an admin sees the list, searches by nickname and goes through the pages, but does not see the role buttons
+- [x] the owner gives and removes the admin role, and the change is effective from the next request
+- [x] a request from a person who is not the owner, or an attempt to change the owner role, changes nothing
+- [x] the page is checked in a browser at widths of 375, 800 and 1440 pixels, with a long nickname (30 characters) and an empty search
 
 ## Post-Completion
 
-- На новом сайте сразу после запуска зарегистрировать аккаунт владельца, до того как адрес узнают другие. Иначе владельцем станет посторонний.
-- Проверить, что в локальной базе владельцем стал нужный аккаунт.
-- Убедиться, что прокси передаёт `X-Forwarded-Proto: https`, иначе cookie сессии не получит флаг `Secure`.
-- До публичного запуска добавить ограничение попыток входа и регистрации.
+- On a new site, register the owner account immediately after the launch, before other people know the address. If not, a stranger becomes the owner.
+- Make sure that the correct account is the owner in the local database.
+- Make sure that the proxy sends `X-Forwarded-Proto: https`. Without it, the session cookie does not get the `Secure` flag.
+- Before the public launch, add a limit on login and registration attempts.
