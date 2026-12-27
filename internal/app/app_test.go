@@ -23,6 +23,12 @@ func TestRoutes(t *testing.T) {
 		contains string
 	}{
 		{"home", "/", nil, http.StatusOK, "Привет, Спутник"},
+		{"demo", "/demo/", nil, http.StatusOK, `data-topic-url="/demo/forum/t/1294/"`},
+		{"demo script", "/static/demo/home.js", nil, http.StatusOK, "demoTopic"},
+		{"demo topic", "/demo/forum/t/1294/", nil, http.StatusOK, `data-page="1"`},
+		{"demo last page", "/demo/forum/t/1294/?page=6", nil, http.StatusOK, `data-page="6"`},
+		{"missing demo page", "/demo/forum/t/1294/?page=7", nil, http.StatusNotFound, ""},
+		{"unknown demo route", "/demo/other", nil, http.StatusNotFound, ""},
 		{"static file", "/static/css/base.css", nil, http.StatusOK, "body"},
 		{"health", "/healthz", nil, http.StatusOK, "ok"},
 		{"health without database", "/healthz", errors.New("down"), http.StatusServiceUnavailable, "database unavailable"},
