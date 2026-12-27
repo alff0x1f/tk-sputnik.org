@@ -3,11 +3,14 @@ package auth
 // ProfilePath is the address of the page that the account menu opens.
 const ProfilePath = "/profile/"
 
-// Account shows the login button to a guest, and an avatar that opens the account menu to a member.
+// Account shows the login button to a guest, and a button that opens the account menu to a member.
 // The current argument is the path of the open page.
 templ Account(current string) {
 	if user, ok := CurrentUser(ctx); ok {
-		<button type="button" class="avatar" popovertarget="account-menu" aria-label={ "Аккаунт " + user.Username } title={ user.Username }>{ Initials(user.Username) }</button>
+		<button type="button" class="account-button" popovertarget="account-menu" aria-label={ "Аккаунт " + user.Username } title={ user.Username }>
+			<span class="avatar">{ Initials(user.Username) }</span>
+			<span class="account-label">{ user.Username }</span>
+		</button>
 		<div class="account-menu" id="account-menu" popover>
 			<p class="account-name">{ user.Username }</p>
 			<a

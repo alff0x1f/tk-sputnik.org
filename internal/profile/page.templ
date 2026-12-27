@@ -13,7 +13,6 @@ templ page(user auth.User) {
 			<main class="content">
 				<header class="page-header">
 					<h1>Профиль</h1>
-					@auth.Account(auth.ProfilePath)
 				</header>
 				<div class="profile">
 					<span class="avatar" aria-hidden="true">{ auth.Initials(user.Username) }</span>

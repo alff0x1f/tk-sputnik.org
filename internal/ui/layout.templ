@@ -22,8 +22,9 @@ templ Layout(title string) {
 	</html>
 }
 
-// Side shows the logo and the menu. The children are the menu links.
-templ Side() {
+// Side shows the logo, the menu and the account. The children are the menu links.
+// The current argument is the path of the open page.
+templ Side(current string) {
 	<div class="side">
 		<a class="brand" href="/">
 			<img src="/static/img/sputnik.png" width="158" height="79" alt="Спутник — клуб туристов"/>
@@ -31,12 +32,15 @@ templ Side() {
 		<nav class="menu" aria-label="Разделы">
 			{ children... }
 		</nav>
+		<div class="account">
+			@auth.Account(current)
+		</div>
 	</div>
 }
 
-// SiteSide shows the menu of the public pages. The current argument is the path of the open page.
+// SiteSide is the Side of the public pages.
 templ SiteSide(current string) {
-	@Side() {
+	@Side(current) {
 		<a
 			href="/"
 			if current == "/" {

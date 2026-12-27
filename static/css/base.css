@@ -76,8 +76,15 @@ svg {
 }
 
 .side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
   grid-column: 1;
+  align-self: start;
+  height: 100vh;
   padding-inline: var(--space-4);
+  overflow-y: auto;
 }
 
 .content {
@@ -95,6 +102,7 @@ svg {
 
 .brand {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   height: var(--header-height);
@@ -133,24 +141,14 @@ svg {
 .page-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
   height: var(--header-height);
-}
-
-/* The header covers the right column too, so the account button has the same position on every page. */
-.content:not(.content-wide) > .page-header {
-  position: relative;
-  z-index: 1;
-  margin-right: calc(-1 * (var(--rail-width) + var(--space-8) + 1px));
-  background: var(--background);
 }
 
 /* Calendar */
 
 .calendar {
   grid-column: 4;
-  padding: var(--header-height) 0 var(--space-8) var(--space-8);
+  padding: 1.75rem 0 var(--space-8) var(--space-8);
 }
 
 .calendar-header {
@@ -277,15 +275,43 @@ svg {
   font-weight: 600;
 }
 
-button.avatar {
+.account {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding-block: var(--space-3) var(--space-4);
+  background: var(--background);
+}
+
+.account > .button {
+  width: 100%;
+}
+
+.account-button {
   anchor-name: --account;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  text-align: left;
   cursor: pointer;
 }
 
-button.avatar:hover,
-button.avatar:has(+ :popover-open) {
-  background: var(--accent-tint);
-  color: var(--accent);
+.account-button:hover,
+.account-button:has(+ :popover-open) {
+  background: var(--hover);
+}
+
+.account-label {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .account-menu {
@@ -303,9 +329,9 @@ button.avatar:has(+ :popover-open) {
 @supports (position-area: bottom) {
   .account-menu {
     position-anchor: --account;
-    position-area: bottom span-left;
+    position-area: top span-right;
     inset: auto;
-    margin: var(--space-2) 0 0;
+    margin: 0 0 var(--space-2);
   }
 }
 
@@ -317,7 +343,9 @@ button.avatar:has(+ :popover-open) {
   cursor: pointer;
 }
 
+/* On a wide screen the button already shows the name. */
 .account-name {
+  display: none;
   margin: 0 0 var(--space-2);
   padding: var(--space-1) var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--line);
@@ -528,10 +556,14 @@ dialog h2 {
   }
 
   .side {
-    display: flex;
+    position: static;
+    flex-direction: row;
     grid-column: 1 / -1;
     align-items: center;
-    justify-content: space-between;
+    align-self: auto;
+    gap: var(--space-2);
+    height: auto;
+    overflow: visible;
     margin-inline: calc(-1 * var(--space-4));
     border-bottom: 1px solid var(--line);
   }
@@ -548,6 +580,33 @@ dialog h2 {
   .menu {
     display: flex;
     gap: var(--space-1);
+    margin-left: auto;
+  }
+
+  .account {
+    position: static;
+    margin-top: 0;
+    padding: 0;
+  }
+
+  .account-button {
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .account-label {
+    display: none;
+  }
+
+  @supports (position-area: bottom) {
+    .account-menu {
+      position-area: bottom span-left;
+      margin: var(--space-2) 0 0;
+    }
+  }
+
+  .account-name {
+    display: block;
   }
 
   .content {
@@ -584,10 +643,6 @@ dialog h2 {
 
   .page-header {
     height: 4.25rem;
-  }
-
-  .content:not(.content-wide) > .page-header {
-    margin-right: 0;
   }
 
   .calendar {
@@ -643,5 +698,24 @@ dialog h2 {
 
   .users-role {
     flex: 1;
+  }
+}
+
+/* The logo, two links and the account do not fit in one row. */
+@media (max-width: 30rem) {
+  .side {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .menu {
+    order: 1;
+    width: 100%;
+    margin-left: 0;
+    padding-bottom: var(--space-2);
+  }
+
+  .account {
+    margin-left: auto;
   }
 }

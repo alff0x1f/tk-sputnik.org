@@ -1,7 +1,6 @@
 package home
 
 import (
-	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
 	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
 	"strconv"
 )
@@ -13,7 +12,6 @@ templ page(c calendar) {
 			<main class="content">
 				<header class="page-header">
 					<h1>Главная</h1>
-					@auth.Account("/")
 				</header>
 			</main>
 			@calendarView(c)
