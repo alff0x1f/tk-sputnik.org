@@ -51,6 +51,7 @@ func run(log *slog.Logger) error {
 		Addr:              cfg.Addr,
 		Handler:           app.New(log, pool),
 		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 		ErrorLog:          slog.NewLogLogger(log.Handler(), slog.LevelError),
 	}
