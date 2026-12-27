@@ -24,7 +24,7 @@ const errorPage = `<!doctype html>
 <link rel="stylesheet" href="/static/css/base.css">
 </head>
 <body>
-<main>
+<main class="message">
 <h1>Что-то сломалось</h1>
 <p>Ошибка на нашей стороне. Попробуйте обновить страницу чуть позже.</p>
 <p><a href="/">На главную</a></p>

@@ -8,13 +8,14 @@ templ Layout(title string) {
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<title>{ title }</title>
+			<link rel="icon" href="/static/img/favicon.ico" sizes="16x16 32x32 48x48 64x64"/>
+			<link rel="icon" href="/static/img/favicon.png" type="image/png" sizes="192x192"/>
+			<link rel="apple-touch-icon" href="/static/img/favicon.png"/>
 			<link rel="stylesheet" href="/static/css/tokens.css"/>
 			<link rel="stylesheet" href="/static/css/base.css"/>
 		</head>
 		<body>
-			<main>
-				{ children... }
-			</main>
+			{ children... }
 		</body>
 	</html>
 }

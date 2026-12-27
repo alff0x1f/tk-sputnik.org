@@ -1,0 +1,64 @@
+package auth
+
+// Account shows the login button to a guest, and the username with the logout button to a member.
+templ Account() {
+	if user, ok := CurrentUser(ctx); ok {
+		<div class="account">
+			<span class="account-name">{ user.Username }</span>
+			<form method="post" action="/logout/">
+				<button class="button">Выйти</button>
+			</form>
+		</div>
+	} else {
+		<button type="button" class="button" id="login-open" aria-haspopup="dialog">Войти</button>
+		<dialog id="auth-dialog" aria-label="Вход и регистрация">
+			<button type="button" class="icon-button dialog-close" data-close aria-label="Закрыть">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+			</button>
+			<div data-panel="login">
+				@loginForm("", "")
+			</div>
+			<div data-panel="register" hidden>
+				@registerForm("", "")
+			</div>
+		</dialog>
+		<script defer src="/static/js/auth.js"></script>
+	}
+}
+
+templ loginForm(username, message string) {
+	<form class="auth-form" method="post" action="/login/">
+		<h2>Вход</h2>
+		<p class="form-error" role="alert">{ message }</p>
+		<label for="login-username">Никнейм</label>
+		<input id="login-username" name="username" value={ username } required autocomplete="username" autocapitalize="none" spellcheck="false"/>
+		<label for="login-password">Пароль</label>
+		<input id="login-password" name="password" type="password" required autocomplete="current-password"/>
+		<button class="button button-primary">Войти</button>
+		<p class="form-switch">
+			Нет аккаунта?
+			<button type="button" class="link-button" data-show="register">Зарегистрироваться</button>
+		</p>
+	</form>
+}
+
+templ registerForm(username, message string) {
+	<form class="auth-form" method="post" action="/register/">
+		<h2>Регистрация</h2>
+		<p class="form-error" role="alert">{ message }</p>
+		<label for="register-username">Никнейм</label>
+		<input id="register-username" name="username" value={ username } required maxlength={ maxUsernameLength } autocomplete="username" autocapitalize="none" spellcheck="false"/>
+		<label for="register-password">Пароль</label>
+		<input id="register-password" name="password" type="password" required minlength={ minPasswordLength } maxlength={ maxPasswordLength } autocomplete="new-password" aria-describedby="register-password-hint"/>
+		<p class="form-hint" id="register-password-hint">Не меньше 8 символов</p>
+		<div class="form-trap" aria-hidden="true">
+			<label for="register-website">Не заполняйте это поле</label>
+			<input id="register-website" name="website" tabindex="-1" autocomplete="off"/>
+		</div>
+		<button class="button button-primary">Зарегистрироваться</button>
+		<p class="form-switch">
+			Уже есть аккаунт?
+			<button type="button" class="link-button" data-show="login">Войти</button>
+		</p>
+	</form>
+}

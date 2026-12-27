@@ -3,5 +3,5 @@ package static
 
 import "embed"
 
-//go:embed css demo
+//go:embed css demo img js
 var Files embed.FS

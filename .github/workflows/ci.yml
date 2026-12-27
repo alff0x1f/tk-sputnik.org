@@ -11,6 +11,20 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_DB: sputnik_server
+          POSTGRES_USER: sputnik
+          POSTGRES_PASSWORD: sputnik
+        ports:
+          - "5433:5432"
+        options: >-
+          --health-cmd "pg_isready -U sputnik -d sputnik_server"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5

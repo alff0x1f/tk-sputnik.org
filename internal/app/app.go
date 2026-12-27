@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-pkgz/routegroup"
 
+	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
 	"github.com/alff0x1f/tk-sputnik.org/internal/demo"
 	"github.com/alff0x1f/tk-sputnik.org/internal/home"
 	"github.com/alff0x1f/tk-sputnik.org/static"
@@ -16,23 +17,28 @@ import (
 
 const healthTimeout = 2 * time.Second
 
-type Pinger interface {
+type DB interface {
+	auth.DB
 	Ping(ctx context.Context) error
 }
 
-func New(log *slog.Logger, db Pinger) http.Handler {
+func New(log *slog.Logger, db DB) http.Handler {
 	router := routegroup.New(http.NewServeMux())
 	router.Use(securityHeaders, handleRequests(log))
 
 	router.HandleFunc("GET /healthz", healthz(log, db))
 	router.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static.Files)))
-	home.Routes(router)
 	demo.Routes(router)
+
+	pages := router.Group()
+	pages.Use(http.NewCrossOriginProtection().Handler, auth.LoadUser(log, db))
+	home.Routes(pages)
+	auth.Routes(pages, log, db)
 
 	return router
 }
 
-func healthz(log *slog.Logger, db Pinger) http.HandlerFunc {
+func healthz(log *slog.Logger, db DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), healthTimeout)
 		defer cancel()
