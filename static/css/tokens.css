@@ -1,0 +1,8 @@
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#f8fafc, #0f172a);
+  --text: light-dark(#172033, #e2e8f0);
+  --space-4: 1rem;
+  --space-8: 2rem;
+  --content-width: 45rem;
+}

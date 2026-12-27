@@ -1,0 +1,22 @@
+# PostgreSQL for local development. Port 5433 keeps 5432 free for other projects.
+name: sputnik-server
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: sputnik_server
+      POSTGRES_USER: sputnik
+      POSTGRES_PASSWORD: sputnik
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sputnik -d sputnik_server"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  postgres_data:

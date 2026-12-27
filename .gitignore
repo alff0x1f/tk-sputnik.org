@@ -1,0 +1,5 @@
+.env
+/bin/
+.idea/
+.openidea/
+.DS_Store

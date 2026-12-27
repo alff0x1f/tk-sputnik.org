@@ -1,0 +1,43 @@
+# AGENTS.md
+
+Instructions for coding agents. `CLAUDE.md` imports this file.
+
+Write here only what the code does not show: decisions, limits and traps. Remove a rule when it is out of date.
+
+## Answers
+
+Always use ASD-STE100 (Simplified Technical English) to answer the user.
+
+## Project
+
+Website of the «Спутник» tourism club. Go, PostgreSQL, server-rendered HTML. The interface is in Russian.
+
+## Commands
+
+- `make db` starts a local PostgreSQL on port 5433. `make run` starts the site.
+- Before a commit: `make generate format lint test`.
+
+## Architecture
+
+- `cmd/sputnik`: start and graceful shutdown.
+- `internal/app`: builds the router, middleware and `/healthz`. Dependencies are passed here by hand.
+- `internal/<feature>`: one package per feature, with its handlers and templates. It exposes `Routes`. See `internal/home`.
+- `internal/ui`: layout and shared templ components.
+- `static`: assets, embedded into the binary.
+
+## Rules
+
+- Prefer the standard library. Routes use `net/http` patterns; `routegroup` adds groups and middleware.
+- No ORM, no SPA, no npm.
+- No extra layers: add a service or an interface only when there is a real need.
+- Edit `.templ` files, never `*_templ.go`. Commit the generated files.
+- CSS is plain. Take colors and spacing from `static/css/tokens.css`.
+- Pages load nothing from other servers. Keep fonts, scripts and styles in `static`; no CDN links.
+- Tests wait for a condition, not for a time. Do not put `time.Sleep` before a check. Use `testing/synctest` for code that
+  depends on time.
+
+## Pull requests
+
+Merge with squash: `gh pr merge <N> --squash`. Do not wait for CI if `make generate lint test` passed locally on the
+same commit, on top of the current `main`, and left no changes in the working tree. For Dependabot pull requests, wait
+for green CI. After the merge, check that CI on `main` is green.
