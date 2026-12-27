@@ -8,6 +8,10 @@
   display: none !important;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   background: var(--background);
@@ -134,11 +138,19 @@ svg {
   height: var(--header-height);
 }
 
+/* The header covers the right column too, so the account button has the same position on every page. */
+.content:not(.content-wide) > .page-header {
+  position: relative;
+  z-index: 1;
+  margin-right: calc(-1 * (var(--rail-width) + var(--space-8) + 1px));
+  background: var(--background);
+}
+
 /* Calendar */
 
 .calendar {
   grid-column: 4;
-  padding: 1.75rem 0 var(--space-8) var(--space-8);
+  padding: var(--header-height) 0 var(--space-8) var(--space-8);
 }
 
 .calendar-header {
@@ -572,6 +584,10 @@ dialog h2 {
 
   .page-header {
     height: 4.25rem;
+  }
+
+  .content:not(.content-wide) > .page-header {
+    margin-right: 0;
   }
 
   .calendar {
