@@ -18,6 +18,11 @@ dialog.addEventListener('click', event => {
   if (link) showPanel(link.dataset.show);
 });
 
+// The next person at a shared computer must not find a typed password.
+dialog.addEventListener('close', () => {
+  for (const input of dialog.querySelectorAll('[type=password]')) input.value = '';
+});
+
 dialog.addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.target;
