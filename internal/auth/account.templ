@@ -1,14 +1,23 @@
 package auth
 
-// Account shows the login button to a guest, and the username with the logout button to a member.
+// Account shows the login button to a guest, and an avatar that opens the account dialog to a member.
 templ Account() {
 	if user, ok := CurrentUser(ctx); ok {
-		<div class="account">
-			<span class="account-name">{ user.Username }</span>
+		<button type="button" class="avatar" id="account-open" aria-haspopup="dialog" aria-label={ "Аккаунт " + user.Username } title={ user.Username }>{ initials(user.Username) }</button>
+		<dialog id="account-dialog" aria-labelledby="account-title">
+			<button type="button" class="icon-button dialog-close" data-close aria-label="Закрыть">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+			</button>
+			<h2 id="account-title">Аккаунт</h2>
+			<div class="account">
+				<span class="avatar" aria-hidden="true">{ initials(user.Username) }</span>
+				<span class="account-name">{ user.Username }</span>
+			</div>
 			<form method="post" action="/logout/">
 				<button class="button">Выйти</button>
 			</form>
-		</div>
+		</dialog>
+		<script defer src="/static/js/account.js"></script>
 	} else {
 		<button type="button" class="button" id="login-open" aria-haspopup="dialog">Войти</button>
 		<dialog id="auth-dialog" aria-label="Вход и регистрация">
