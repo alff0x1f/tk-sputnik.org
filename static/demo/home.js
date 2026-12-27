@@ -292,7 +292,10 @@ function render() {
   updateChannelCounts();
   const forum = filter === 'channels' || filter === 'chat' || typeof filter === 'number';
   $('.layout').classList.toggle('forum', forum);
-  $('#new span').textContent = forum ? 'Новая тема' : 'Создать';
+  const schedule = filter === 'calendar';
+  $('.layout').classList.toggle('schedule', schedule);
+  $('#new span').textContent = schedule ? 'Добавить событие' : forum ? 'Новая тема' : 'Создать';
+  $('#new').setAttribute('aria-label', schedule ? 'Добавить событие' : 'Создать тему');
   const media = filter === 'photo' || filter === 'video';
   const directory = filter === 'members';
   $('.layout').classList.toggle('media', media || directory);
@@ -300,6 +303,10 @@ function render() {
   if (directory) {
     query.placeholder = query.ariaLabel = 'Поиск по имени, роли или школе';
     renderMembers();
+    return;
+  }
+  if (schedule) {
+    renderMonth();
     return;
   }
   query.placeholder = query.ariaLabel = media ? 'Поиск по названию, теме или году' : 'Поиск по ленте';
@@ -400,34 +407,73 @@ const today = new Date();
 function offset(days) {
   return new Date(today.getFullYear(),today.getMonth(),today.getDate()+days);
 }
+const eventTypes = {hike:'Поход', training:'Тренировка', lecture:'Лекция', meeting:'Встреча', other:'Другое'};
+const typeMark = type => `<span class="event-type" data-type="${type}">${eventTypes[type]}</span>`;
+function weekDay(week, day) {
+  return offset(week * 7 + day - 1 - (today.getDay() + 6) % 7);
+}
 const events = [
-  {date:offset(2), title:'Вечерняя лекция о лавинах', where:'19:00 · Лекторий клуба', info:'Разберём фотографии склонов и обсудим выбор маршрута зимой.'},
-  {date:offset(4), title:'Тренировка по узлам', where:'18:30 · Зал клуба', info:'Практикуемся в парах. Репшнуры выдадим на месте.'},
-  {date:offset(6), title:'Выход на Таганай', where:'07:00 · Центральная усадьба', info:'Идём на Двуглавую сопку и возвращаемся к вечеру. Длина маршрута 14 км.'},
-  {date:offset(10), title:'Разбор походов сезона', where:'19:00 · Лекторий клуба', info:'Посмотрим фотографии и выберем маршруты на следующий сезон.'}
+  {type:'hike', date:weekDay(-2,6), end:weekDay(-2,7), title:'Выход на Зюраткуль', time:'06:30', place:'Парковка у клуба', author:'Марина Белова', going:['Павел Котов','Антон Орлов','Елена Миронова'], info:'Поднимаемся на хребет и ночуем в приюте.'},
+  {type:'training', date:weekDay(-1,2), title:'Тренировка на скалодроме', time:'19:00', place:'Скалодром', author:'Илья Волков', going:['Ольга Ларина','Сергей Новиков'], info:'Повторяем страховку и работу в связке.'},
+  {type:'lecture', date:weekDay(-1,4), title:'Первая помощь в походе', time:'19:00', place:'Лекторий клуба', author:'Ирина Зорина', going:['Павел Котов','Елена Миронова'], info:'Разберём состав аптечки и частые травмы.'},
+  {type:'training', date:weekDay(0,2), title:'Тренировка на скалодроме', time:'19:00', place:'Скалодром', author:'Илья Волков', going:['Ольга Ларина','Сергей Новиков'], info:'Повторяем страховку и работу в связке.'},
+  {type:'other', date:weekDay(0,6), title:'Разбор склада', time:'11:00', place:'Склад клуба', author:'Алексей Климов', going:['Антон Орлов'], info:'Сверяем списки и подписываем чехлы.'},
+  {type:'training', date:weekDay(1,2), title:'Тренировка по узлам', time:'18:30', place:'Зал клуба', author:'Ольга Ларина', going:['Сергей Новиков','Елена Миронова'], info:'Практикуемся в парах. Репшнуры выдадим на месте.'},
+  {type:'lecture', date:weekDay(1,3), title:'Вечерняя лекция о лавинах', time:'19:00', place:'Лекторий клуба', author:'Елена Миронова', going:['Илья Волков','Марина Белова','Павел Котов'], info:'Разберём фотографии склонов и обсудим выбор маршрута зимой.'},
+  {type:'hike', date:weekDay(1,6), title:'Выход на Таганай', time:'07:00', place:'Центральная усадьба', author:'Марина Белова', going:['Павел Котов','Антон Орлов','Илья Волков','Ирина Зорина'], info:'Идём на Двуглавую сопку и возвращаемся к вечеру. Длина маршрута 14 км.'},
+  {type:'meeting', date:weekDay(1,6), title:'Встреча новичков', time:'12:00', place:'Лекторий клуба', author:'Ольга Ларина', going:['Елена Миронова'], info:'Расскажем о клубе и ответим на вопросы.'},
+  {type:'other', date:weekDay(1,6), title:'Ремонт снаряжения', time:'15:00', place:'Склад клуба', author:'Алексей Климов', going:[], info:'Чиним палатки и горелки.'},
+  {type:'meeting', date:weekDay(1,6), title:'Вечер песен', time:'19:00', place:'Зал клуба', author:'Антон Орлов', going:['Ирина Зорина','Сергей Новиков'], info:'Берите гитары и чай.'},
+  {type:'hike', date:weekDay(2,5), end:weekDay(3,2), title:'Поход по хребту Нургуш', time:'20:00', place:'Железнодорожный вокзал', author:'Илья Волков', going:['Андрей Соколов','Марина Белова'], info:'Пять дней с палатками. Нужен опыт хотя бы одного похода с ночёвкой.'},
+  {type:'training', date:weekDay(2,2), title:'Тренировка на скалодроме', time:'19:00', place:'Скалодром', author:'Илья Волков', going:['Ольга Ларина'], info:'Повторяем страховку и работу в связке.'},
+  {type:'meeting', date:weekDay(3,4), title:'Разбор походов сезона', time:'19:00', place:'Лекторий клуба', author:'Андрей Соколов', going:['Ирина Зорина','Ольга Ларина'], info:'Посмотрим фотографии и выберем маршруты на следующий сезон.'}
 ];
+const lastDay = event => event.end || event.date;
+const covers = (event, date) => event.date <= date && lastDay(event) >= date;
+const byDate = (a, b) => a.date - b.date || lastDay(b) - lastDay(a) || (a.time || '').localeCompare(b.time || '');
+const upcomingEvents = () => events.filter(event => lastDay(event) >= offset(0)).sort(byDate);
+const eventWhere = event => [event.time, event.place].filter(Boolean).join(' · ');
 const format = (date, options) => date.toLocaleDateString('ru-RU', options);
 const dayMonth = date => format(date,{day:'numeric', month:'long'});
+const eventDates = event => dayMonth(event.date) + (event.end ? ' – ' + dayMonth(event.end) : '');
+function refreshEvents() {
+  fillEvents();
+  calendar();
+  if (feed && filter === 'calendar') render();
+}
+function toggleGoing(event) {
+  event.joined = !event.joined;
+  refreshEvents();
+}
 function eventDetails(event) {
-  show(event.title, `<strong>${dayMonth(event.date)} · ${event.where}</strong><p>${event.info}</p><p class="note">Демо-запись действует до обновления страницы.</p><button class="primary">${event.joined ? 'Отменить запись' : 'Записаться'}</button>`);
-  $('#content button').onclick = () => {
-    event.joined = !event.joined;
-    fillEvents();
-    dialog.close();
+  const past = lastDay(event) < offset(0);
+  const going = [...(event.joined ? [profile?.displayName || 'Вы'] : []), ...event.going];
+  show(event.title, `${typeMark(event.type)}<br><strong>${eventDates(event)}</strong><br>${escapeText(eventWhere(event))}
+    ${event.info ? `<p>${escapeText(event.info)}</p>` : ''}
+    <p class="note">Организатор: ${escapeText(authorName(event))}</p>
+    <div class="going"><strong>${past ? 'Участвовали' : 'Идут'} · ${going.length}</strong>
+      ${going.map((name, i) => `<span class="identity"><span class="avatar tone${i % 4}">${escapeText(initials(name))}</span>${escapeText(name)}</span>`).join('')}
+    </div>
+    ${past ? '' : `<div class="row">${event.joined ? '<strong>Вы идёте</strong><button id="going">Отменить</button>' : '<button class="primary" id="going">Пойду</button>'}</div>`}`);
+  if (past) return;
+  $('#going').onclick = () => {
+    toggleGoing(event);
+    eventDetails(event);
+    $('#going').focus();
   };
 }
-const hike = events[2];
+const hike = events.find(event => event.title === 'Выход на Таганай');
 function fillEvents() {
   if (feed) {
-    $('#feature').innerHTML = `<div>${icon('calendar')}${dayMonth(hike.date)} · ${hike.where}</div>
-      <h2>${hike.title}</h2><button>${hike.joined ? 'Вы записаны' : 'О походе'} ${icon('right')}</button>`;
+    $('#feature').innerHTML = `<div>${icon('calendar')}${dayMonth(hike.date)} · ${eventWhere(hike)}</div>
+      <h2>${hike.title}</h2><button>${hike.joined ? 'Вы идёте' : 'О походе'} ${icon('right')}</button>`;
     $('#feature button').onclick = () => eventDetails(hike);
   }
   $('#events').replaceChildren();
   $('#mobileEvents')?.replaceChildren();
-  for (const event of events.slice(0,3)) {
+  for (const event of upcomingEvents().slice(0,3)) {
     const label = `<span class="date">${event.date.getDate()}<small>${format(event.date,{month:'short'}).replace('.','')}</small></span>
-      <span>${event.title}<small>${event.joined ? 'Вы записаны · ' : ''}${event.where}</small></span>`;
+      <span>${escapeText(event.title)}<small>${event.joined ? 'Вы идёте · ' : ''}${escapeText(eventWhere(event))}</small></span>`;
     $('#events').append(button(label, () => eventDetails(event)));
     if (event !== hike) $('#mobileEvents')?.append(button(label, () => eventDetails(event)));
   }
@@ -440,7 +486,7 @@ function calendar() {
   days.innerHTML = 'Пн Вт Ср Чт Пт Сб Вс'.split(' ').map(d => '<small>'+d+'</small>').join('');
   for (let i=0; i<(start.getDay()+6)%7; i++) days.append(document.createElement('span'));
   for (let d = new Date(start); d.getMonth() === start.getMonth(); d.setDate(d.getDate()+1)) {
-    const event = events.find(e => e.date.getTime() === d.getTime());
+    const event = events.find(e => covers(e, d));
     const cell = event ? button(d.getDate(), () => eventDetails(event)) : document.createElement('span');
     cell.textContent = d.getDate();
     if (event) cell.title = event.title;
@@ -465,8 +511,8 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape') closeMenu(); 
 document.addEventListener('click', e => { if(!e.target.closest('#side,#menu')) closeMenu(); });
 function select(key) {
   closeMenu();
-  if (key === 'calendar' || key === 'check') {
-    const section = $(key === 'calendar' ? '#calendar' : '#tasks');
+  if (key === 'check') {
+    const section = $('#tasks');
     const parent = section.parentNode;
     const after = section.nextSibling;
     show(sections[key], '');
@@ -480,7 +526,7 @@ function select(key) {
   }
   const forum = key === 'chat' || typeof key === 'number';
   const hash = forum ? (key === 'chat' ? '#forum' : '#forum-' + key) :
-    ['channels','photo','video','members','saved'].includes(key) ? '#' + key : '';
+    ['channels','calendar','photo','video','members','saved'].includes(key) ? '#' + key : '';
   if (!feed) {
     location.assign($('.brand').href + hash);
     return;
@@ -493,7 +539,7 @@ function select(key) {
     tab = 'Все';
     $('#school').value = '';
   }
-  query.hidden = !hash || key === 'saved';
+  query.hidden = !hash || key === 'saved' || key === 'calendar';
   $('#feature').hidden = $('#mobileEvents').hidden = key !== 'home';
   document.querySelectorAll('#side button').forEach(b => b.setAttribute('aria-current', b.dataset.key === String(key)));
   render();
@@ -522,6 +568,7 @@ function initFeed() {
   };
   query.oninput = render;
   $('#new').onclick = () => {
+    if (filter === 'calendar') return eventForm();
     show('Новая тема', `<form>
       <select aria-label="Канал">${channels.map(c => '<option>'+c+'</option>').join('')}</select>
       <input required placeholder="Заголовок" aria-label="Заголовок">
@@ -552,7 +599,7 @@ function restoreSection() {
   if (section === 'forum') return select('chat');
   const category = channels.findIndex((_, i) => section === 'forum-' + i);
   if (category >= 0) return select(category);
-  select(['channels','photo','video','members','saved'].includes(section) ? section : history.state?.key ?? 'home');
+  select(['channels','calendar','photo','video','members','saved'].includes(section) ? section : history.state?.key ?? 'home');
 }
 if (feed) {
   initFeed();

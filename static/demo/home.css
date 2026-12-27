@@ -271,3 +271,70 @@ dialog:has(.screen,.viewer) {width:min(94vw,940px)}
   .member-row,.school-name {font-size:13px}
   .payments .member-row {grid-template-columns:168px repeat(5,64px);min-width:0;width:max-content;gap:6px}
 }
+
+[data-type] {--type:#66717f}
+[data-type=hike] {--type:#237253}
+[data-type=training] {--type:#9c5a05}
+[data-type=lecture] {--type:#3c66b5}
+[data-type=meeting] {--type:#7e4dac}
+.event-type {display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--type)}
+.event-type::before {content:"";width:9px;height:9px;border-radius:3px;background:var(--type)}
+.schedule #find,.schedule #rail {display:none}
+.schedule main {grid-column:1/-1;border:0;padding-right:0}
+.month-bar {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0 14px}
+.month-bar h2 {font-size:20px}
+.month-bar h2::first-letter {text-transform:uppercase}
+.month-bar button {padding:7px;border-radius:9px}
+.month-bar button:hover {background:var(--tint)}
+.month-bar .now {border:1px solid var(--line);padding:6px 12px;font-size:14px;margin-left:6px}
+.legend {display:flex;flex-wrap:wrap;gap:4px 14px;margin-left:auto}
+.month-grid {border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.week-days,.week {display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.week-days small {padding:8px 10px}
+.week {grid-template-rows:34px repeat(3,25px) 24px;row-gap:2px;border-top:1px solid var(--line);padding-bottom:4px}
+.day {grid-row:1/-1;display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:-4px;padding:5px 7px;border-left:1px solid var(--line)}
+.day:first-child {border-left:0}
+.day b {display:grid;place-items:center;min-width:26px;height:26px;border-radius:50%;font-size:14px;font-weight:500}
+.day svg {width:16px;margin-top:3px;opacity:0}
+button.day:hover {background:#f8faff}
+button.day:is(:hover,:focus-visible) svg {opacity:1}
+button.day:focus-visible {outline-offset:-3px}
+.day.outside {background:#fafbfc;color:var(--muted)}
+.day.today b {background:var(--blue);color:white}
+.event-bar {z-index:1;min-width:0;margin:0 4px;padding:0 7px;gap:5px;border-radius:6px;font-size:13px;color:var(--type);background:color-mix(in srgb,var(--type) 13%,white)}
+.event-bar:hover {color:white;background:var(--type)}
+.event-bar time {color:inherit;font-size:12px}
+.event-bar span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:500}
+.event-bar.past:not(:hover) {background:#f3f5f8;color:var(--muted)}
+.continues-left {margin-left:0;border-top-left-radius:0;border-bottom-left-radius:0}
+.continues-right {margin-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
+.more {z-index:1;margin:0 4px;padding:0 7px;font-size:12px;color:var(--muted);justify-self:start}
+.month-list {display:none}
+.agenda-day {display:grid;grid-template-columns:46px minmax(0,1fr);gap:16px;align-items:start;padding:16px 0;border-bottom:1px solid var(--line)}
+.agenda-day>div {display:grid;gap:14px}
+.date small {display:block}
+.agenda-event {display:flex;align-items:center;gap:12px;border-left:3px solid var(--type);padding-left:13px}
+.agenda-event.past strong {color:var(--muted)}
+.open-event {flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+.open-event strong,.open-event small {display:block;margin-top:2px}
+.open-event strong {font-size:16px;font-weight:600}
+.join {flex:none;border:1px solid var(--line);border-radius:10px;padding:8px 13px;font-size:14px;font-weight:600;color:var(--blue)}
+.join:hover,.join[aria-pressed=true] {background:var(--tint)}
+.join[aria-pressed=true] svg {fill:none;width:16px}
+.going {display:grid;gap:9px;margin:16px 0 20px}
+.going .avatar {width:30px;height:30px;font-size:11px}
+#event-form>label,.fields label {margin:0 0 5px;font-weight:500}
+#event-form fieldset {display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:0 0 14px}
+#event-form legend {padding:0;font-size:14px;font-weight:500;margin-bottom:6px}
+#event-form fieldset label {position:relative;margin:0;padding:6px 11px;border:1px solid var(--line);border-radius:9px;text-decoration:none}
+#event-form fieldset label:has(:checked) {border-color:var(--blue);background:var(--tint)}
+#event-form fieldset label:has(:focus-visible) {outline:3px solid #88aaff;outline-offset:2px}
+#event-form fieldset input {position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-items:end}
+.fields input {min-width:0}
+@media(max-width:760px) {
+  .month-grid,.legend {display:none}
+  .month-list {display:block}
+  .agenda-day {gap:12px}
+}
+#content .row .primary {padding:10px 16px}
