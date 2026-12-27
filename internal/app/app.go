@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-pkgz/routegroup"
 
+	"github.com/alff0x1f/tk-sputnik.org/internal/demo"
 	"github.com/alff0x1f/tk-sputnik.org/internal/home"
 	"github.com/alff0x1f/tk-sputnik.org/static"
 )
@@ -26,6 +27,7 @@ func New(log *slog.Logger, db Pinger) http.Handler {
 	router.HandleFunc("GET /healthz", healthz(log, db))
 	router.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static.Files)))
 	home.Routes(router)
+	demo.Routes(router)
 
 	return router
 }
