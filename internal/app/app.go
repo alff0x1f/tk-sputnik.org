@@ -20,6 +20,7 @@ const healthTimeout = 2 * time.Second
 
 type DB interface {
 	auth.DB
+	admin.DB
 	Ping(ctx context.Context) error
 }
 
@@ -35,7 +36,7 @@ func New(log *slog.Logger, db DB) http.Handler {
 	pages := router.With(http.NewCrossOriginProtection().Handler, loadUser)
 	home.Routes(pages)
 	auth.Routes(pages, log, db)
-	admin.Routes(router.With(loadUser))
+	admin.Routes(router.With(loadUser), log, db)
 	// The closed admin section answers in the same way. A different header or cookie would show that it exists.
 	router.NotFoundHandler(loadUser(http.HandlerFunc(http.NotFound)).ServeHTTP)
 

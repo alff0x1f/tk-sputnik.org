@@ -2,24 +2,24 @@
 package admin
 
 import (
+	"log/slog"
 	"net/http"
 
-	"github.com/a-h/templ"
 	"github.com/go-pkgz/routegroup"
 
 	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
 )
 
-const usersPath = "/admin/users/"
-
 // Routes puts the whole section behind onlyAdmins. Register new pages on mux, not on router.
 // The router must load the user, but must not check the origin: a guest gets 404 for any request.
-func Routes(router *routegroup.Bundle) {
+func Routes(router *routegroup.Bundle, log *slog.Logger, db DB) {
+	h := handler{log, db}
 	mux := http.NewServeMux()
 	toUsers := http.RedirectHandler(usersPath, http.StatusSeeOther)
 	mux.Handle("GET /admin", toUsers)
 	mux.Handle("GET /admin/{$}", toUsers)
-	mux.Handle("GET "+usersPath+"{$}", templ.Handler(usersPage()))
+	mux.HandleFunc("GET "+usersPath+"{$}", h.users)
+	mux.HandleFunc("POST "+usersPath+"{id}/role/{$}", h.setRole)
 
 	section := onlyAdmins(http.NewCrossOriginProtection().Handler(mux))
 	router.Handle("/admin", section)

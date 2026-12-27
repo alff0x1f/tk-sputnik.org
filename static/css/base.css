@@ -330,6 +330,88 @@ dialog::backdrop {
   left: -100vw;
 }
 
+/* Users */
+
+.count {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.search {
+  display: flex;
+  gap: var(--space-2);
+  max-width: 24rem;
+  margin-bottom: var(--space-4);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius);
+  background: var(--background);
+  font-size: 1rem;
+}
+
+.nobody {
+  overflow-wrap: anywhere;
+}
+
+.nobody a,
+.pages a {
+  color: var(--accent);
+}
+
+.users {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.users th {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  text-align: left;
+}
+
+.users th,
+.users td {
+  padding: var(--space-2) var(--space-4) var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.users th,
+.users td[data-label] {
+  white-space: nowrap;
+}
+
+.users th:last-child,
+.users td:last-child {
+  padding-right: 0;
+}
+
+.users-name {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.users-role {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+}
+
+.pages {
+  display: flex;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
 @media (max-width: 61.25rem) {
   .shell {
     grid-template-columns: minmax(0, 1fr) var(--rail-width);
@@ -400,5 +482,54 @@ dialog::backdrop {
     max-width: 24rem;
     margin-inline: auto;
     padding: var(--space-2) 0 var(--space-8);
+  }
+
+  .content-wide {
+    padding-bottom: var(--space-8);
+  }
+
+  .content-wide h1 {
+    font-size: 1.25rem;
+    white-space: nowrap;
+  }
+
+  .search {
+    max-width: none;
+  }
+
+  .users,
+  .users tbody,
+  .users tr,
+  .users td {
+    display: block;
+  }
+
+  .users thead {
+    display: none;
+  }
+
+  .users tr {
+    padding-block: var(--space-3);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .users td {
+    display: flex;
+    gap: var(--space-2);
+    padding: 0;
+    border: 0;
+  }
+
+  .users td[data-label]::before {
+    content: attr(data-label) ":";
+    color: var(--muted);
+  }
+
+  .users td:last-child {
+    align-items: center;
+  }
+
+  .users-role {
+    flex: 1;
   }
 }
