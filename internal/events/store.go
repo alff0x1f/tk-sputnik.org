@@ -27,6 +27,25 @@ const selectEvents = `SELECT e.id, e.type, e.title, e.place, e.description, e.st
 	FROM events e JOIN users a ON a.id = e.author_id
 	WHERE ` + visible
 
+const eventOrder = " ORDER BY e.starts_on, e.ends_on DESC, e.start_time NULLS FIRST, e.id"
+
+// Between returns the events that have at least one day in the period. The userID is 0 for a guest.
+func Between(ctx context.Context, db DB, userID int64, first, last time.Time) ([]Event, error) {
+	return listEvents(ctx, db, " AND e.starts_on <= $3 AND e.ends_on >= $2"+eventOrder, userID, first, last)
+}
+
+func listEvents(ctx context.Context, db DB, condition string, args ...any) ([]Event, error) {
+	rows, err := db.Query(ctx, selectEvents+condition, args...)
+	if err != nil {
+		return nil, fmt.Errorf("select events: %w", err)
+	}
+	events, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Event])
+	if err != nil {
+		return nil, fmt.Errorf("read events: %w", err)
+	}
+	return events, nil
+}
+
 // findEvent returns pgx.ErrNoRows if the person cannot see the event.
 func findEvent(ctx context.Context, db DB, userID, id int64) (Event, error) {
 	rows, err := db.Query(ctx, selectEvents+" AND e.id = $2", userID, id)

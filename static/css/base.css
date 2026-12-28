@@ -220,12 +220,15 @@ svg {
 /* Buttons */
 
 .button {
+  display: inline-block;
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--background);
+  color: inherit;
   font-size: 0.875rem;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -674,6 +677,322 @@ dialog h2 {
   font-size: 0.75rem;
 }
 
+.month-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.month-bar h2 {
+  font-size: 1.25rem;
+}
+
+.month-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin-inline: auto var(--space-2);
+}
+
+.month-grid {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-large);
+  overflow: hidden;
+}
+
+.week-days,
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.week-days span {
+  padding: var(--space-2) var(--space-3);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* The rows are for the numbers of the days, three bars and «Ещё». */
+.week {
+  grid-template-rows: 2.125rem repeat(3, 1.5625rem) 1.5rem;
+  row-gap: 2px;
+  border-top: 1px solid var(--line);
+}
+
+.column-1 {
+  grid-column-start: 1;
+}
+
+.column-2 {
+  grid-column-start: 2;
+}
+
+.column-3 {
+  grid-column-start: 3;
+}
+
+.column-4 {
+  grid-column-start: 4;
+}
+
+.column-5 {
+  grid-column-start: 5;
+}
+
+.column-6 {
+  grid-column-start: 6;
+}
+
+.column-7 {
+  grid-column-start: 7;
+}
+
+.days-1 {
+  grid-column-end: span 1;
+}
+
+.days-2 {
+  grid-column-end: span 2;
+}
+
+.days-3 {
+  grid-column-end: span 3;
+}
+
+.days-4 {
+  grid-column-end: span 4;
+}
+
+.days-5 {
+  grid-column-end: span 5;
+}
+
+.days-6 {
+  grid-column-end: span 6;
+}
+
+.days-7 {
+  grid-column-end: span 7;
+}
+
+.lane-1 {
+  grid-row: 2;
+}
+
+.lane-2 {
+  grid-row: 3;
+}
+
+.lane-3 {
+  grid-row: 4;
+}
+
+.day {
+  position: relative;
+  grid-row: 1 / -1;
+  padding: var(--space-1) var(--space-2);
+  border-left: 1px solid var(--line);
+}
+
+.day:first-child {
+  border-left: 0;
+}
+
+.day-outside {
+  background: var(--outside);
+  color: var(--muted);
+}
+
+.day-number {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.625rem;
+  height: 1.625rem;
+  border-radius: 50%;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.day[aria-current="date"] .day-number {
+  background: var(--accent);
+  color: var(--background);
+  font-weight: 600;
+}
+
+.day-new,
+.day-list {
+  position: absolute;
+  inset: 0;
+}
+
+.day-new:focus-visible,
+.day-list:focus-visible {
+  outline-offset: -3px;
+}
+
+.day-new {
+  padding: var(--space-2);
+  color: var(--accent);
+  text-align: right;
+}
+
+.day-new svg {
+  opacity: 0;
+}
+
+.day-new:is(:hover, :focus-visible) svg {
+  opacity: 1;
+}
+
+.day:has(.day-new:hover) {
+  background: var(--hover);
+}
+
+/* On a wide screen the bars open the events. */
+.day-list {
+  display: none;
+}
+
+.bar {
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin-inline: var(--space-1);
+  padding-inline: var(--space-2);
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--type) 13%, var(--background));
+  color: var(--type);
+  font-size: 0.8125rem;
+  text-decoration: none;
+}
+
+.bar-ended {
+  background: var(--ended);
+  color: var(--muted);
+}
+
+.bar:hover {
+  background: var(--type);
+  color: var(--background);
+}
+
+.bar-before {
+  margin-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.bar-after {
+  margin-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.bar-time {
+  font-size: 0.75rem;
+}
+
+.bar-title {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.more {
+  z-index: 1;
+  grid-row: 5;
+  justify-self: start;
+  margin-inline: var(--space-1);
+  padding-inline: var(--space-2);
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.more:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.month-list {
+  margin-top: var(--space-4);
+}
+
+.agenda-day {
+  display: grid;
+  grid-template-columns: 2.875rem minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.agenda-date {
+  padding-block: var(--space-1);
+  border-radius: var(--radius);
+  background: var(--ended);
+  font-size: 1.0625rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.agenda-date span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.agenda-events {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.agenda-event {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--type);
+  scroll-margin-top: var(--space-4);
+}
+
+.agenda-event:target {
+  background: var(--accent-tint);
+}
+
+.agenda-data {
+  flex: 1 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.agenda-event h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.agenda-event h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.agenda-event h3 a:hover {
+  color: var(--accent);
+}
+
+.agenda-event p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
 .participation {
   display: flex;
   flex: none;
@@ -911,6 +1230,68 @@ dialog h2 {
 
   .event-fields {
     display: block;
+  }
+
+  .month-legend {
+    order: 1;
+    width: 100%;
+    margin: 0;
+  }
+
+  .month-bar h2 {
+    margin-right: auto;
+  }
+
+  /* The small grid shows only the numbers of the days and thin color marks. */
+  .week {
+    grid-template-rows: 1.875rem repeat(4, 0.25rem);
+    padding-bottom: var(--space-1);
+  }
+
+  .week-days span {
+    padding-inline: 0;
+    text-align: center;
+  }
+
+  .day {
+    margin-bottom: calc(-1 * var(--space-1));
+    padding: 2px;
+    text-align: center;
+  }
+
+  .day-list {
+    display: block;
+  }
+
+  .day-new svg,
+  .day-new:has(+ .day-list) {
+    display: none;
+  }
+
+  .bar,
+  .more {
+    padding: 0;
+    overflow: hidden;
+    font-size: 0;
+    pointer-events: none;
+  }
+
+  .bar {
+    background: var(--type);
+  }
+
+  .bar-ended,
+  .more {
+    background: var(--field-line);
+  }
+
+  .bar span {
+    display: none;
+  }
+
+  .more {
+    justify-self: stretch;
+    border-radius: 0.375rem;
   }
 
   .search {

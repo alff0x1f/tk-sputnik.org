@@ -42,3 +42,16 @@ func FormatDay(t time.Time) string {
 func FormatMonth(t time.Time) string {
 	return fmt.Sprintf("%s %d", monthTitles[t.Month()-1], t.Year())
 }
+
+// ParseMonth reads a month from a page address and returns its first day. An empty value means the current month.
+func ParseMonth(value string, today time.Time) (time.Time, error) {
+	if value == "" {
+		return today.AddDate(0, 0, 1-today.Day()), nil
+	}
+	return time.Parse(MonthFormat, value)
+}
+
+// WeekStart returns the Monday of the week.
+func WeekStart(day time.Time) time.Time {
+	return day.AddDate(0, 0, -(int(day.Weekday())+6)%7)
+}

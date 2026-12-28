@@ -63,10 +63,6 @@ func (h handler) guard(next http.Handler) http.Handler {
 	})
 }
 
-func (h handler) month(w http.ResponseWriter, r *http.Request) {
-	templ.Handler(monthPage()).ServeHTTP(w, r)
-}
-
 func (h handler) show(w http.ResponseWriter, r *http.Request) {
 	event, ok := h.load(w, r)
 	if !ok {

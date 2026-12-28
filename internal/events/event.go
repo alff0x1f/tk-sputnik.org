@@ -47,6 +47,11 @@ func typeName(key string) string {
 
 func (e Event) ended(today time.Time) bool { return e.LastDay.Before(today) }
 
+// covers tells if the event has at least one day in the period.
+func (e Event) covers(first, last time.Time) bool {
+	return !e.FirstDay.After(last) && !e.LastDay.Before(first)
+}
+
 func (e Event) canEdit(user auth.User) bool { return user.ID == e.AuthorID || user.IsAdmin() }
 
 // When returns the dates and the time, for example «16–18 января 2027, 07:30».

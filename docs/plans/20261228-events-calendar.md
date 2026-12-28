@@ -137,10 +137,10 @@ This task adds all the actions on an event page. The rules "Participation", "Del
 
 This task adds the grid, the list and the menu item. The rules "Month page" apply.
 
-- [ ] events across weeks and months, and more than three events in a day, are shown correctly in the grid
-- [ ] hidden and deleted events are not in the grid, in the list or in the number of «Ещё N»
-- [ ] «Ещё N», a click on a free day and «Пойду» in the list open the correct page and month
-- [ ] the page is checked in a browser as a guest and as a member at widths of 375, 800 and 1440 pixels, with titles of 80 characters and without horizontal scroll
+- [x] events across weeks and months, and more than three events in a day, are shown correctly in the grid
+- [x] hidden and deleted events are not in the grid, in the list or in the number of «Ещё N»
+- [x] «Ещё N», a click on a free day and «Пойду» in the list open the correct page and month
+- [x] the page is checked in a browser as a guest and as a member at widths of 375, 800 and 1440 pixels, with titles of 80 characters and without horizontal scroll
 
 ### Task 4: Events on the home page
 
