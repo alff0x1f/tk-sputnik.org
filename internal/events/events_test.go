@@ -100,12 +100,12 @@ func TestCreateWithErrors(t *testing.T) {
 	pool, address := apptest.Start(t)
 	member := apptest.Register(t, address, "member")
 	typed := form("title", strings.Repeat("я", 81), "place", "Дом & сад", "description", "Строка\nещё",
-		"first_day", inDays(-1), "last_day", inDays(-2), "start_time", "07:15", "type", "meeting", "visibility", "members")
+		"first_day", inDays(-1), "last_day", inDays(-2), "start_time", "07:15", "type", "competition", "visibility", "members")
 	resp, body := member.Post("/events/new", address, typed)
 	expectStatus(t, "wrong form", resp, http.StatusUnprocessableEntity)
 	expectText(t, "wrong form", body, `id="title-error"`, `id="first_day-error"`, `id="last_day-error"`,
 		strings.Repeat("я", 81), "Дом &amp; сад", ">Строка\nещё</textarea>", `value="`+inDays(-1)+`"`, `value="`+inDays(-2)+`"`,
-		`value="07:15"`, `value="meeting" checked`, `value="members" checked`)
+		`value="07:15"`, `value="competition" checked`, `value="members" checked`)
 	expectNoText(t, "wrong form", body, `id="place-error"`)
 
 	resp, body = member.Post("/events/new", address, form("last_day", inDays(60)))

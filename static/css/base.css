@@ -640,8 +640,8 @@ dialog h2 {
   --type: var(--type-lecture);
 }
 
-.type-meeting {
-  --type: var(--type-meeting);
+.type-competition {
+  --type: var(--type-competition);
 }
 
 .type-other {

@@ -28,10 +28,10 @@ type Event struct {
 }
 
 var eventTypes = []struct{ key, name string }{
-	{"hike", "Поход"},
-	{"training", "Тренировка"},
 	{"lecture", "Лекция"},
-	{"meeting", "Встреча"},
+	{"training", "Тренировка"},
+	{"competition", "Соревнование"},
+	{"hike", "Поход"},
 	{"other", "Другое"},
 }
 

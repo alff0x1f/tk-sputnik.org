@@ -1,7 +1,7 @@
 CREATE TABLE events (
     id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     author_id    bigint NOT NULL REFERENCES users,
-    type         text NOT NULL CHECK (type IN ('hike', 'training', 'lecture', 'meeting', 'other')),
+    type         text NOT NULL CHECK (type IN ('lecture', 'training', 'competition', 'hike', 'other')),
     title        text NOT NULL,
     place        text NOT NULL,
     description  text NOT NULL,

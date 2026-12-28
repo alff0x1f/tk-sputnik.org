@@ -2,7 +2,7 @@
 
 ## Overview
 
-A calendar of club events: hikes, training, lectures and meetings. Each logged-in member can add an event and mark «Пойду». Guests can look at the events, so new people can find the club and come.
+A calendar of club events: lectures, training, competitions and hikes. Each logged-in member can add an event and mark «Пойду». Guests can look at the events, so new people can find the club and come.
 
 The work is done when a member adds an event of some days, a different member finds it in the month and clicks «Пойду», a guest sees it without the nicknames of the people who go, and the home page shows it in the small calendar and in «Ближайшие события».
 
@@ -43,7 +43,7 @@ The work is done when a member adds an event of some days, a different member fi
 
 ### Event fields
 
-- «Тип»: «Поход», «Тренировка», «Лекция», «Встреча», «Другое».
+- «Тип»: «Лекция», «Тренировка», «Соревнование», «Поход», «Другое», in this order. The first type is the default.
 - «Название» and «Место встречи» are required, with a maximum of 80 characters each. A value of spaces only is empty.
 - «Описание» is optional, with a maximum of 1000 characters. It is plain text and keeps line breaks. A line break is one character, although browsers send two.
 - The first day is required. The last day and the start time are optional.
