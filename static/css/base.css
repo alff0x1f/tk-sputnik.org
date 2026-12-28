@@ -1541,6 +1541,63 @@ dialog h2 {
   vertical-align: middle;
 }
 
+.post-body :is(blockquote, details, pre) {
+  margin: var(--space-3) 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--quote);
+  background: var(--ended);
+  font-size: 0.875rem;
+}
+
+.post-body :is(cite, summary) {
+  font-style: normal;
+  font-weight: 600;
+}
+
+.post-body cite {
+  display: block;
+}
+
+.post-body summary {
+  cursor: pointer;
+}
+
+.post-body details[open] > summary {
+  margin-bottom: var(--space-2);
+}
+
+.post-body pre {
+  max-height: 30rem;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.post-body :is(ul, ol) {
+  margin: var(--space-2) 0;
+  padding-left: var(--space-6);
+}
+
+.post-no-mark {
+  list-style: none;
+}
+
+.post-center {
+  text-align: center;
+}
+
+.post-small {
+  font-size: 0.8125rem;
+}
+
+.post-large {
+  font-size: 1.25rem;
+  line-height: 1.35;
+}
+
+.post-attachment {
+  color: var(--muted);
+}
+
 .topic-closed {
   display: flex;
   align-items: center;

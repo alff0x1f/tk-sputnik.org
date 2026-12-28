@@ -185,9 +185,9 @@ This task adds the command that makes the `phpbb` schema from MySQL. The rules "
 
 This task adds the converter from a phpBB post to HTML and the smilies. The rules "Text of the old posts" apply. The converter gets the targets of the internal links from its caller.
 
-- [ ] each tag, marker and type of internal link in the rules has a test, broken and nested tags included
-- [ ] text with HTML, `javascript:` links and quotes in attributes cannot add a tag or an attribute
-- [ ] the converter handles all posts of the real copy without a failure, and no UID or phpBB marker stays in the result
+- [x] each tag, marker and type of internal link in the rules has a test, broken and nested tags included
+- [x] text with HTML, `javascript:` links and quotes in attributes cannot add a tag or an attribute
+- [x] the converter handles all posts of the real copy without a failure, and no UID or phpBB marker stays in the result
 
 ### Task 5: Import and old addresses
 
