@@ -1,0 +1,53 @@
+package admin
+
+import "github.com/alff0x1f/tk-sputnik.org/internal/ui"
+
+// section is the frame of all pages here. The current argument is the path of the menu link to mark.
+templ section(title, current string) {
+	@ui.Layout(title + " — Турклуб «Спутник»") {
+		<div class="shell">
+			@ui.Side() {
+				<a href="/"><span class="menu-arrow" aria-hidden="true">‹</span> На сайт</a>
+				@menuLink(usersPath, current) {
+					<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 4.3a4 4 0 0 1 0 7.4M22 21v-1a6 6 0 0 0-4-5.6"></path></svg>
+					Пользователи
+				}
+				@menuLink(channelsPath, current) {
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></path></svg>
+					Каналы
+				}
+				@menuLink(groupsPath, current) {
+					<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="3"></circle><circle cx="5" cy="17" r="3"></circle><circle cx="19" cy="17" r="3"></circle><path d="m10.5 8.6-4 5.8M13.5 8.6l4 5.8M8 17h8"></path></svg>
+					Группы
+				}
+			}
+			<main class="content content-wide">
+				{ children... }
+			</main>
+		</div>
+	}
+}
+
+templ menuLink(path, current string) {
+	<a
+		href={ templ.URL(path) }
+		if path == current {
+			aria-current="page"
+		}
+	>
+		{ children... }
+	</a>
+}
+
+// subPage is a page with a link back to its list.
+templ subPage(title, listPath, listName string) {
+	@section(title, listPath) {
+		@ui.PageHeader(listPath) {
+			<a class="back" href={ templ.URL(listPath) }><span aria-hidden="true">‹</span> { listName }</a>
+		}
+		<div class="narrow">
+			<h1>{ title }</h1>
+			{ children... }
+		</div>
+	}
+}

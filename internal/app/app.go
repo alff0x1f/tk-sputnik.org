@@ -11,6 +11,7 @@ import (
 
 	"github.com/alff0x1f/tk-sputnik.org/internal/admin"
 	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
+	"github.com/alff0x1f/tk-sputnik.org/internal/channels"
 	"github.com/alff0x1f/tk-sputnik.org/internal/demo"
 	"github.com/alff0x1f/tk-sputnik.org/internal/events"
 	"github.com/alff0x1f/tk-sputnik.org/internal/home"
@@ -23,6 +24,7 @@ const healthTimeout = 2 * time.Second
 type DB interface {
 	auth.DB
 	admin.DB
+	channels.DB
 	events.DB
 	Ping(ctx context.Context) error
 }
@@ -36,11 +38,13 @@ func New(log *slog.Logger, db DB) http.Handler {
 	demo.Routes(router)
 
 	loadUser := auth.LoadUser(log, db)
-	pages := router.With(http.NewCrossOriginProtection().Handler, loadUser)
+	loadMenu := channels.LoadMenu(log, db)
+	pages := router.With(http.NewCrossOriginProtection().Handler, loadUser, loadMenu)
 	home.Routes(pages, log, db)
 	profile.Routes(pages)
 	auth.Routes(pages, log, db)
-	events.Routes(router.With(loadUser), log, db)
+	events.Routes(router.With(loadUser, loadMenu), log, db)
+	channels.Routes(router.With(loadUser, loadMenu), log, db)
 	admin.Routes(router.With(loadUser), log, db)
 	// The closed admin section answers in the same way. A different header or cookie would show that it exists.
 	router.NotFoundHandler(loadUser(http.HandlerFunc(http.NotFound)).ServeHTTP)

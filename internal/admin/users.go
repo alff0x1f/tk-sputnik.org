@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
 	"github.com/alff0x1f/tk-sputnik.org/internal/clubtime"
@@ -17,8 +19,9 @@ import (
 )
 
 const (
-	usersPath   = "/admin/users/"
-	maxFormSize = 8 << 10
+	usersPath = "/admin/users/"
+	// maxFormSize is much more than the limits of the fields, so a long text gets a message and not an error page.
+	maxFormSize = 64 << 10
 )
 
 type handler struct {
@@ -45,7 +48,7 @@ func (h handler) users(w http.ResponseWriter, r *http.Request) {
 	}
 	user, _ := auth.CurrentUser(r.Context())
 	list := userList{
-		search:      cleanSearch(query.Get("q")),
+		search:      cleanLine(query.Get("q")),
 		page:        page,
 		today:       clubtime.Now(),
 		canSetRoles: user.Role == auth.RoleOwner,
@@ -77,9 +80,7 @@ func (h handler) setRole(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, maxFormSize)
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Не удалось прочитать форму.", http.StatusBadRequest)
+	if !parseForm(w, r) {
 		return
 	}
 	role := auth.Role(r.PostForm.Get("role"))
@@ -95,12 +96,33 @@ func (h handler) setRole(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		page = 1
 	}
-	http.Redirect(w, r, usersURL(cleanSearch(r.PostForm.Get("q")), page), http.StatusSeeOther)
+	http.Redirect(w, r, usersURL(cleanLine(r.PostForm.Get("q")), page), http.StatusSeeOther)
+}
+
+// finish answers after a change. Another person can delete the object at the same moment, then the error is pgx.ErrNoRows.
+func (h handler) finish(w http.ResponseWriter, r *http.Request, next string, err error) {
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		http.NotFound(w, r)
+	case err != nil:
+		h.fail(w, r, err)
+	default:
+		http.Redirect(w, r, next, http.StatusSeeOther)
+	}
 }
 
 func (h handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 	h.log.ErrorContext(r.Context(), "admin failed", "error", err)
 	http.Error(w, "Ошибка сервера. Попробуйте позже.", http.StatusInternalServerError)
+}
+
+func parseForm(w http.ResponseWriter, r *http.Request) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, maxFormSize)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Не удалось прочитать форму.", http.StatusBadRequest)
+		return false
+	}
+	return true
 }
 
 func parsePage(value string) (int, bool) {
@@ -111,7 +133,7 @@ func parsePage(value string) (int, bool) {
 	return page, err == nil && page > 0
 }
 
-func cleanSearch(value string) string { return strings.TrimSpace(db.CleanText(value)) }
+func cleanLine(value string) string { return strings.TrimSpace(db.CleanText(value)) }
 
 func usersURL(search string, page int) string {
 	query := url.Values{}

@@ -1,0 +1,117 @@
+package channels
+
+import (
+	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
+	"strconv"
+)
+
+templ listPage(v listView) {
+	@ui.Layout("Все каналы — Турклуб «Спутник»") {
+		<div class="shell">
+			@ui.SiteSide(path)
+			<main class="content content-wide">
+				@ui.PageHeader(path) {
+					<h1>Все каналы</h1>
+				}
+				<form class="search" role="search" action={ templ.URL(path) }>
+					if v.inMenu {
+						<input type="hidden" name="tab" value={ menuTab }/>
+					}
+					<input type="search" name="q" value={ v.search } placeholder="Название или описание" aria-label="Поиск по каналам" autocomplete="off"/>
+					<button class="button">Найти</button>
+				</form>
+				if v.member {
+					<nav class="tabs" aria-label="Списки каналов">
+						@tab("Все", listURL(false, v.search), v.all, !v.inMenu)
+						@tab("В меню", listURL(true, v.search), v.menu, v.inMenu)
+					</nav>
+				}
+				if len(v.channels) == 0 {
+					<p>{ v.emptyMessage() }</p>
+				}
+				for _, c := range v.channels {
+					<section class="channel-row">
+						@ui.ChannelMark(c.ID)
+						<div class="channel-data">
+							<h2><a href={ templ.URL(ui.ChannelURL(c.ID)) }>{ c.Name }</a></h2>
+							if c.Description != "" {
+								<p>{ c.Description }</p>
+							}
+							if c.Audience != "" {
+								<p class="channel-audience">{ c.Audience }</p>
+							}
+						</div>
+						if v.member {
+							@menuButton(c) {
+								<input type="hidden" name="from" value={ fromList }/>
+								<input type="hidden" name="q" value={ v.search }/>
+								if v.inMenu {
+									<input type="hidden" name="tab" value={ menuTab }/>
+								}
+							}
+						}
+					</section>
+				}
+			</main>
+		</div>
+	}
+}
+
+templ tab(name, address string, count int, open bool) {
+	<a
+		href={ templ.URL(address) }
+		if open {
+			aria-current="page"
+		}
+	>{ name } <span class="count">{ strconv.Itoa(count) }</span></a>
+}
+
+// menuButton sends the state that the person wants. The children are the fields that lead back to the list.
+templ menuButton(c channel) {
+	<form class="menu-toggle" method="post" action={ templ.URL(ui.ChannelURL(c.ID) + "menu") }>
+		{ children... }
+		if c.InMenu {
+			<button class="button button-in-menu" name="action" value="remove" aria-label={ "Убрать из меню · " + c.Name }>
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 6"></path></svg>
+				В меню
+			</button>
+		} else {
+			<button class="button" name="action" value="add" aria-label={ "Добавить в меню · " + c.Name }>
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"></path></svg>
+				В меню
+			</button>
+		}
+	</form>
+}
+
+templ channelPage(c channel, member bool) {
+	@ui.Layout(c.Name + " — Турклуб «Спутник»") {
+		<div class="shell">
+			@ui.SiteSide(ui.ChannelURL(c.ID))
+			<main class="content content-wide">
+				@ui.PageHeader(ui.ChannelURL(c.ID)) {
+					<a class="back" href={ templ.URL(path) }><span aria-hidden="true">‹</span> Все каналы</a>
+				}
+				<div class="channel">
+					@ui.ChannelMark(c.ID)
+					<h1>{ c.Name }</h1>
+					if c.Description != "" {
+						<p class="channel-description">{ c.Description }</p>
+					}
+					<p class="channel-audience">
+						Кто видит:
+						if c.Audience == "" {
+							Все
+						} else {
+							{ c.Audience }
+						}
+					</p>
+					if member {
+						@menuButton(c)
+					}
+					<p>Тем пока нет.</p>
+				</div>
+			</main>
+		</div>
+	}
+}

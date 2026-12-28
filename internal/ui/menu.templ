@@ -1,0 +1,71 @@
+package ui
+
+import (
+	"context"
+	"strconv"
+	"strings"
+)
+
+const (
+	channelsPath  = "/channels/"
+	channelColors = 5
+)
+
+// MenuChannel is a link to a channel in the side menu of the public pages.
+type MenuChannel struct {
+	ID   int64
+	Name string
+}
+
+type menuKey struct{}
+
+// WithMenu puts the channels into the context for SiteSide.
+func WithMenu(ctx context.Context, channels []MenuChannel) context.Context {
+	return context.WithValue(ctx, menuKey{}, channels)
+}
+
+// ChannelURL returns the address of the channel page.
+func ChannelURL(id int64) string { return channelsPath + strconv.FormatInt(id, 10) + "/" }
+
+// listIsCurrent is true also for a channel that is not in the menu.
+func listIsCurrent(channels []MenuChannel, current string) bool {
+	for _, c := range channels {
+		if ChannelURL(c.ID) == current {
+			return false
+		}
+	}
+	return strings.HasPrefix(current, channelsPath)
+}
+
+// ChannelMark has a color that depends only on the ID, so it does not change with the order of the channels.
+templ ChannelMark(id int64) {
+	<span class={ "channel-mark", "channel-" + strconv.FormatInt((id-1)%channelColors+1, 10) } aria-hidden="true">
+		<svg viewBox="0 0 24 24"><path d="M10 4 6 20M18 4l-4 16M4 9h17M3 15h17"></path></svg>
+	</span>
+}
+
+templ menuChannels(current string) {
+	{{ channels, _ := ctx.Value(menuKey{}).([]MenuChannel) }}
+	<div class="menu-channels">
+		<a
+			href={ templ.URL(channelsPath) }
+			if listIsCurrent(channels, current) {
+				aria-current="page"
+			}
+		>
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></path></svg>
+			Все каналы
+		</a>
+		for _, c := range channels {
+			<a
+				href={ templ.URL(ChannelURL(c.ID)) }
+				if ChannelURL(c.ID) == current {
+					aria-current="page"
+				}
+			>
+				@ChannelMark(c.ID)
+				<span>{ c.Name }</span>
+			</a>
+		}
+	</div>
+}

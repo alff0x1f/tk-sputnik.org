@@ -39,6 +39,7 @@ h2 {
 
 button,
 input,
+select,
 textarea {
   color: inherit;
   font: inherit;
@@ -152,6 +153,21 @@ svg {
   background: var(--accent-tint);
   color: var(--accent);
   font-weight: 500;
+}
+
+.menu {
+  overflow-wrap: anywhere;
+}
+
+.menu-channels {
+  margin-block: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.menu-channels:not(:last-child) {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
 }
 
 .page-header {
@@ -1058,26 +1074,26 @@ dialog h2 {
   color: var(--accent);
 }
 
-.event-delete {
+.delete {
   margin-top: var(--space-8);
   padding-top: var(--space-4);
   border-top: 1px solid var(--line);
 }
 
-.event-delete summary {
+.delete summary {
   width: max-content;
   list-style: none;
 }
 
-.event-delete summary::-webkit-details-marker {
+.delete summary::-webkit-details-marker {
   display: none;
 }
 
-.event-delete .button {
+.delete .button {
   color: var(--error);
 }
 
-.event-form fieldset {
+.form fieldset {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -1086,41 +1102,41 @@ dialog h2 {
   border: 0;
 }
 
-.event-form legend,
-.event-field label {
+.form legend,
+.field label {
   margin-bottom: var(--space-1);
   padding: 0;
   font-size: 0.875rem;
   font-weight: 500;
 }
 
-.event-field label {
+.field label {
   display: block;
 }
 
-.event-field label span {
+.field label span {
   color: var(--muted);
   font-weight: 400;
 }
 
-.event-form fieldset label {
+.form fieldset label {
   position: relative;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--field-line);
   border-radius: var(--radius);
 }
 
-.event-form fieldset label:has(:checked) {
+.form fieldset label:has(:checked) {
   border-color: var(--accent);
   background: var(--accent-tint);
 }
 
-.event-form fieldset label:has(:focus-visible) {
+.form fieldset label:has(:focus-visible) {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
-.event-form fieldset input {
+.form fieldset input {
   position: absolute;
   inset: 0;
   margin: 0;
@@ -1128,13 +1144,12 @@ dialog h2 {
   cursor: pointer;
 }
 
-.event-field {
+.field {
   min-width: 0;
   margin-bottom: var(--space-4);
 }
 
-.event-field input,
-.event-field textarea {
+.field :is(input, select, textarea) {
   display: block;
   width: 100%;
   min-width: 0;
@@ -1145,23 +1160,227 @@ dialog h2 {
   font-size: 1rem;
 }
 
-.event-field textarea {
+.field textarea {
   resize: vertical;
 }
 
-.event-form [aria-invalid] {
+.form [aria-invalid] {
   border-color: var(--error);
 }
 
-.event-form .form-error {
+.form .form-error {
   flex-basis: 100%;
   margin: var(--space-1) 0 0;
 }
 
-.event-fields {
+.fields {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0 var(--space-3);
+}
+
+.field-note {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.field-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.field-row input {
+  flex: 1;
+}
+
+.field-row .button {
+  flex: none;
+}
+
+/* Channels */
+
+.channel-1 {
+  --channel: var(--channel-1);
+}
+
+.channel-2 {
+  --channel: var(--channel-2);
+}
+
+.channel-3 {
+  --channel: var(--channel-3);
+}
+
+.channel-4 {
+  --channel: var(--channel-4);
+}
+
+.channel-5 {
+  --channel: var(--channel-5);
+}
+
+.channel-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--channel);
+}
+
+.tabs {
+  display: flex;
+  gap: var(--space-6);
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs a {
+  padding-block: var(--space-2);
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.tabs a:hover {
+  color: var(--accent);
+}
+
+.tabs a[aria-current] {
+  box-shadow: inset 0 -2px var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.channel-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.channel-row > .channel-mark,
+.channel > .channel-mark {
+  align-self: start;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--channel) 12%, var(--background));
+}
+
+.channel-data {
+  flex: 1;
+  min-width: 0;
+}
+
+.channel-data h2 {
+  font-size: 1rem;
+}
+
+.channel-data a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.channel-data a:hover {
+  color: var(--accent);
+}
+
+.channel-data p,
+.channel-audience,
+.channel-description {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  white-space: pre-line;
+}
+
+.channel {
+  max-width: var(--content-width);
+  overflow-wrap: anywhere;
+}
+
+.channel h1 {
+  margin-top: var(--space-3);
+}
+
+.channel .menu-toggle {
+  margin-block: var(--space-4);
+}
+
+.menu-toggle {
+  flex: none;
+}
+
+.menu-toggle .button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+  color: var(--accent);
+}
+
+.menu-toggle .button-in-menu:not(:hover) {
+  color: var(--muted);
+}
+
+/* Admin pages */
+
+.narrow {
+  max-width: var(--content-width);
+  overflow-wrap: anywhere;
+}
+
+.narrow h1 {
+  margin-bottom: var(--space-4);
+}
+
+.narrow h2 {
+  margin-block: var(--space-6) var(--space-3);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.row-name {
+  flex: 1 1 12rem;
+  min-width: 0;
+  color: inherit;
+  font-weight: 500;
+}
+
+a.row-name,
+.row-name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.row-name:hover,
+.row-name a:hover {
+  color: var(--accent);
+}
+
+.row-note {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 /* The side columns get narrower, so the center stays the main one. */
@@ -1287,7 +1506,7 @@ dialog h2 {
     white-space: nowrap;
   }
 
-  .event-fields {
+  .fields {
     display: block;
   }
 

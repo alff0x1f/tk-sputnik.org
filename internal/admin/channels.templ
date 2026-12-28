@@ -1,0 +1,90 @@
+package admin
+
+import "github.com/alff0x1f/tk-sputnik.org/internal/ui"
+
+templ channelsPage(channels []channel) {
+	@section("Каналы", channelsPath) {
+		@ui.PageHeader(channelsPath) {
+			<h1>Каналы</h1>
+		}
+		<div class="narrow">
+			<p><a class="button button-primary" href={ templ.URL(channelsPath + "new") }>Добавить канал</a></p>
+			if len(channels) == 0 {
+				<p>Каналов пока нет.</p>
+			} else {
+				<ul class="rows">
+					for i, c := range channels {
+						<li>
+							<div class="row-name">
+								<a href={ templ.URL(channelURL(c.ID) + "edit") }>{ c.Name }</a>
+								<div class="row-note">
+									{ c.audienceName() }
+									if c.Hidden {
+										· <strong>Скрыт</strong>
+									}
+								</div>
+							</div>
+							<div class="row-actions">
+								if i > 0 {
+									@channelAction(c, "up", "Выше")
+								}
+								if i < len(channels)-1 {
+									@channelAction(c, "down", "Ниже")
+								}
+								if c.Hidden {
+									@channelAction(c, "show", "Показать")
+								} else {
+									@channelAction(c, "hide", "Скрыть")
+								}
+							</div>
+						</li>
+					}
+				</ul>
+			}
+		</div>
+	}
+}
+
+templ channelAction(c channel, action, name string) {
+	<form method="post" action={ templ.URL(channelURL(c.ID) + action) }>
+		<button class="button" aria-label={ name + ": " + c.Name }>{ name }</button>
+	</form>
+}
+
+// channelFormPage sends the data to the address of the open page.
+templ channelFormPage(title string, f channelForm) {
+	@subPage(title, channelsPath, "Каналы") {
+		<form class="form" method="post">
+			if f.oldAudience != "" {
+				<input type="hidden" name="old_audience" value={ f.oldAudience }/>
+			}
+			<div class="field">
+				<label for="name">Название</label>
+				@nameInput(f.name, f.errors)
+				@f.errors.Message("name")
+			</div>
+			<div class="field">
+				<label for="description">Описание <span>необязательно</span></label>
+				<textarea id="description" name="description" rows="3" maxlength={ maxDescriptionLength } { f.errors.Describe("description")... }>{ f.description }</textarea>
+				@f.errors.Message("description")
+			</div>
+			<div class="field">
+				<label for="audience">Кто видит</label>
+				<select id="audience" name="audience" required { f.errors.Describe("audience")... }>
+					// Without this option the browser selects «Все», and the next click opens the channel to all people.
+					if !f.audienceKnown() {
+						<option value="" selected>Не выбрано</option>
+					}
+					<option value={ audienceAll } selected?={ f.audience == audienceAll }>Все</option>
+					<option value={ audienceMembers } selected?={ f.audience == audienceMembers }>Только участники</option>
+					for _, g := range f.groups {
+						<option value={ formatID(g.ID) } selected?={ f.audience == formatID(g.ID) }>{ g.Name }</option>
+					}
+				</select>
+				@f.errors.Message("audience")
+				<p class="field-note">Владелец и админы видят все каналы</p>
+			</div>
+			<button class="button button-primary">Сохранить</button>
+		</form>
+	}
+}

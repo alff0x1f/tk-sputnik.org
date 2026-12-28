@@ -4,27 +4,38 @@ import (
 	"os"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/alff0x1f/tk-sputnik.org/internal/apptest"
 	"github.com/alff0x1f/tk-sputnik.org/internal/db"
 )
 
-func TestOldestUserBecomesOwner(t *testing.T) {
-	pool := apptest.OpenEmptyDB(t)
-	const first = "migrations/001_users.sql"
-	schema, err := os.ReadFile(first)
-	if err != nil {
+func exec(t *testing.T, pool *pgxpool.Pool, query string, args ...any) {
+	t.Helper()
+	if _, err := pool.Exec(t.Context(), query, args...); err != nil {
 		t.Fatal(err)
 	}
-	for _, query := range []string{
-		string(schema),
-		"CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())",
-		"INSERT INTO schema_migrations (name) VALUES ('" + first + "')",
-		"INSERT INTO users (username, password_hash) VALUES ('first', ''), ('second', ''), ('third', '')",
-	} {
-		if _, err := pool.Exec(t.Context(), query); err != nil {
+}
+
+// apply runs only the given migrations on an empty database.
+func apply(t *testing.T, pool *pgxpool.Pool, files ...string) {
+	t.Helper()
+	exec(t, pool, "CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())")
+	for _, file := range files {
+		name := "migrations/" + file
+		query, err := os.ReadFile(name) //nolint:gosec // the names come from the tests
+		if err != nil {
 			t.Fatal(err)
 		}
+		exec(t, pool, string(query))
+		exec(t, pool, "INSERT INTO schema_migrations (name) VALUES ($1)", name)
 	}
+}
+
+func TestOldestUserBecomesOwner(t *testing.T) {
+	pool := apptest.OpenEmptyDB(t)
+	apply(t, pool, "001_users.sql")
+	exec(t, pool, "INSERT INTO users (username, password_hash) VALUES ('first', ''), ('second', ''), ('third', '')")
 	if err := db.Migrate(t.Context(), pool); err != nil {
 		t.Fatal(err)
 	}
@@ -37,5 +48,40 @@ func TestOldestUserBecomesOwner(t *testing.T) {
 	}
 	if _, err := pool.Exec(t.Context(), "UPDATE users SET role = 'owner'"); err == nil {
 		t.Error("the database accepted several owners")
+	}
+}
+
+func TestChannelsMigration(t *testing.T) {
+	pool := apptest.OpenEmptyDB(t)
+	apply(t, pool, "001_users.sql", "002_roles.sql", "003_events.sql")
+	exec(t, pool, "INSERT INTO users (username, password_hash) VALUES ('first', '')")
+	exec(t, pool, `INSERT INTO events (author_id, type, title, place, description, starts_on, ends_on, members_only)
+		SELECT id, 'hike', 'Таганай', 'Вокзал', '', '2027-01-01', '2027-01-02', false FROM users`)
+	if err := db.Migrate(t.Context(), pool); err != nil {
+		t.Fatal(err)
+	}
+	var channels, events int
+	if err := pool.QueryRow(t.Context(), "SELECT (SELECT count(*) FROM channels), (SELECT count(*) FROM events)").
+		Scan(&channels, &events); err != nil {
+		t.Fatal(err)
+	}
+	if channels != 0 || events != 1 {
+		t.Errorf("%d channels, %d events", channels, events)
+	}
+
+	exec(t, pool, `INSERT INTO channels (name, description, position, audience)
+		VALUES ('Походы', '', 1, 'all'), ('Снаряжение', '', 2, 'members')`)
+	exec(t, pool, "INSERT INTO groups (name) VALUES ('Инструкторы')")
+	for name, query := range map[string]string{
+		"a group audience without a group": "UPDATE channels SET audience = 'group' WHERE position = 1",
+		"a group with another audience":    "UPDATE channels SET group_id = (SELECT id FROM groups) WHERE position = 1",
+		"an unknown audience":              "UPDATE channels SET audience = 'guests' WHERE position = 1",
+		"a repeated channel":               "INSERT INTO channels (name, description, position, audience) VALUES ('пОХОДЫ', '', 3, 'all')",
+		"a repeated position":              "UPDATE channels SET position = 2 WHERE position = 1",
+		"a repeated group":                 "INSERT INTO groups (name) VALUES ('иНСТРУКТОРЫ')",
+	} {
+		if _, err := pool.Exec(t.Context(), query); err == nil {
+			t.Errorf("the database accepted %s", name)
+		}
 	}
 }

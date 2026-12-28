@@ -1,0 +1,203 @@
+// Package channels serves the list of the channels and the side menu of each person.
+package channels
+
+import (
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+
+	"github.com/a-h/templ"
+	"github.com/go-pkgz/routegroup"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
+	"github.com/alff0x1f/tk-sputnik.org/internal/db"
+	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
+)
+
+const (
+	path        = "/channels/"
+	menuTab     = "menu"
+	fromList    = "list"
+	maxFormSize = 64 << 10
+)
+
+type handler struct {
+	log *slog.Logger
+	db  DB
+}
+
+type listView struct {
+	// channels are the channels of the open tab.
+	channels       []channel
+	member, inMenu bool
+	search         string
+	// all and menu are the counts in the tabs.
+	all, menu int
+}
+
+// Routes registers the section. The router must load the user, but must not check the origin:
+// a guest gets 404 for any request that changes data.
+func Routes(router *routegroup.Bundle, log *slog.Logger, db DB) {
+	h := handler{log, db}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET "+path+"{$}", h.list)
+	mux.HandleFunc("GET "+path+"{id}/{$}", h.show)
+	mux.HandleFunc("POST "+path+"{id}/menu", h.changeMenu)
+
+	router.Handle(path, h.guard(http.NewCrossOriginProtection().Handler(mux)))
+}
+
+// LoadMenu reads the channels of the side menu. The router must load the user first.
+// The page still opens if the database fails.
+func LoadMenu(log *slog.Logger, db DB) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodGet {
+				user, _ := auth.CurrentUser(r.Context())
+				menu, err := listMenu(r.Context(), db, user.ID)
+				if err != nil {
+					log.ErrorContext(r.Context(), "load menu", "error", err)
+				} else {
+					r = r.WithContext(ui.WithMenu(r.Context(), menu))
+				}
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+func (h handler) guard(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if auth.LoadFailed(r.Context()) {
+			serverError(w)
+			return
+		}
+		_, member := auth.CurrentUser(r.Context())
+		if !member && r.Method != http.MethodGet && r.Method != http.MethodHead {
+			http.NotFound(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (h handler) list(w http.ResponseWriter, r *http.Request) {
+	user, member := auth.CurrentUser(r.Context())
+	query := r.URL.Query()
+	view := listView{member: member, inMenu: member && query.Get("tab") == menuTab, search: cleanSearch(query.Get("q"))}
+	found, err := listChannels(r.Context(), h.db, user.ID, view.search)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	view.all = len(found)
+	for _, c := range found {
+		if c.InMenu {
+			view.menu++
+		}
+		if c.InMenu || !view.inMenu {
+			view.channels = append(view.channels, c)
+		}
+	}
+	templ.Handler(listPage(view)).ServeHTTP(w, r)
+}
+
+func (h handler) show(w http.ResponseWriter, r *http.Request) {
+	c, ok := h.load(w, r)
+	if !ok {
+		return
+	}
+	_, member := auth.CurrentUser(r.Context())
+	templ.Handler(channelPage(c, member)).ServeHTTP(w, r)
+}
+
+func (h handler) changeMenu(w http.ResponseWriter, r *http.Request) {
+	c, ok := h.load(w, r)
+	if !ok {
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxFormSize)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Не удалось прочитать форму.", http.StatusBadRequest)
+		return
+	}
+	change := addToMenu
+	switch r.PostForm.Get("action") {
+	case "add":
+	case "remove":
+		change = removeFromMenu
+	default:
+		http.Error(w, "Не удалось прочитать форму.", http.StatusBadRequest)
+		return
+	}
+	user, _ := auth.CurrentUser(r.Context())
+	if err := change(r.Context(), h.db, user.ID, c.ID); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	next := ui.ChannelURL(c.ID)
+	if r.PostForm.Get("from") == fromList {
+		next = listURL(r.PostForm.Get("tab") == menuTab, cleanSearch(r.PostForm.Get("q")))
+	}
+	http.Redirect(w, r, next, http.StatusSeeOther) //nolint:gosec // next is always a page of this section
+}
+
+// load answers the request itself and returns false if the person cannot see the channel.
+func (h handler) load(w http.ResponseWriter, r *http.Request) (channel, bool) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		http.NotFound(w, r)
+		return channel{}, false
+	}
+	user, _ := auth.CurrentUser(r.Context())
+	c, err := findChannel(r.Context(), h.db, user.ID, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		http.NotFound(w, r)
+		return channel{}, false
+	}
+	if err != nil {
+		h.fail(w, r, fmt.Errorf("find channel: %w", err))
+		return channel{}, false
+	}
+	return c, true
+}
+
+func (h handler) fail(w http.ResponseWriter, r *http.Request, err error) {
+	h.log.ErrorContext(r.Context(), "channels failed", "error", err)
+	serverError(w)
+}
+
+func serverError(w http.ResponseWriter) {
+	http.Error(w, "Ошибка сервера. Попробуйте позже.", http.StatusInternalServerError)
+}
+
+func cleanSearch(value string) string { return strings.TrimSpace(db.CleanText(value)) }
+
+func listURL(inMenu bool, search string) string {
+	query := url.Values{}
+	if inMenu {
+		query.Set("tab", menuTab)
+	}
+	if search != "" {
+		query.Set("q", search)
+	}
+	if len(query) == 0 {
+		return path
+	}
+	return path + "?" + query.Encode()
+}
+
+func (v listView) emptyMessage() string {
+	switch {
+	case v.search != "":
+		return "Каналы не найдены."
+	case v.all > 0:
+		return "Выберите каналы на вкладке «Все», чтобы добавить их в меню."
+	}
+	return "Каналов пока нет."
+}
