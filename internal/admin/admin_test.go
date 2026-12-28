@@ -12,6 +12,7 @@ import (
 const adminLink = `href="/admin/"`
 
 func TestAccess(t *testing.T) {
+	t.Parallel()
 	pool, address := apptest.Start(t)
 	owner := apptest.Register(t, address, "owner")
 	admin := apptest.Register(t, address, "admin")

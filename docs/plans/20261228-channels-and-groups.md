@@ -131,10 +131,10 @@ This task adds the channel list and the channel form. The rules "Admin pages" an
 
 This task adds the public pages, the personal menu and the menu middleware. The rules "Access", "Public pages" and "Side menu" apply.
 
-- [ ] tests for a guest, a member, a group member and an admin show the correct channels in the list, the counts, the search, the menu and at the direct address
-- [ ] a member changes only their own menu, a double click is safe, and the same tab and search open again
-- [ ] the menu shows on the home, calendar, event, profile and channel pages, and these pages open when only the menu query fails
-- [ ] the public and admin pages are checked in a browser at widths of 375, 800 and 1440 pixels, with names of 40 characters and without horizontal scroll
+- [x] tests for a guest, a member, a group member and an admin show the correct channels in the list, the counts, the search, the menu and at the direct address
+- [x] a member changes only their own menu, a double click is safe, and the same tab and search open again
+- [x] the menu shows on the home, calendar, event, profile and channel pages, and these pages open when only the menu query fails
+- [x] the public and admin pages are checked in a browser at widths of 375, 800 and 1440 pixels, with names of 40 characters and without horizontal scroll
 
 ## Post-Completion
 

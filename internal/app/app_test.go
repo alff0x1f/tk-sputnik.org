@@ -57,3 +57,24 @@ func TestRoutes(t *testing.T) {
 		})
 	}
 }
+
+type countingDB struct {
+	fakeDB
+	queries *int
+}
+
+func (db countingDB) Query(context.Context, string, ...any) (pgx.Rows, error) {
+	*db.queries++
+	return nil, errors.New("down")
+}
+
+func TestPagesWithoutMenu(t *testing.T) {
+	var queries int
+	handler := New(slog.New(slog.DiscardHandler), countingDB{queries: &queries})
+	for _, path := range []string{"/admin/", "/admin/users/", "/static/css/base.css", "/healthz", "/demo/", "/unknown"} {
+		handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, path, nil))
+		if queries != 0 {
+			t.Fatalf("%s reads the menu", path)
+		}
+	}
+}

@@ -22,6 +22,7 @@ func names(body string) []string {
 }
 
 func TestUserList(t *testing.T) {
+	t.Parallel()
 	pool, address := apptest.Start(t)
 	owner := apptest.Register(t, address, "owner")
 	admin := apptest.Register(t, address, "admin")
@@ -94,6 +95,7 @@ func TestUserList(t *testing.T) {
 }
 
 func TestSetRole(t *testing.T) {
+	t.Parallel()
 	pool, address := apptest.Start(t)
 	owner := apptest.Register(t, address, "owner")
 	member := apptest.Register(t, address, "member")
