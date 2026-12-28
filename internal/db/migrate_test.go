@@ -85,3 +85,16 @@ func TestChannelsMigration(t *testing.T) {
 		}
 	}
 }
+
+// The import from the old forum changes the IDs of users and channels.
+func TestReferencesFollowID(t *testing.T) {
+	pool, _ := apptest.Start(t)
+	var broken string
+	if err := pool.QueryRow(t.Context(), `SELECT coalesce(string_agg(conname, ', '), '') FROM pg_constraint
+		WHERE contype = 'f' AND confupdtype <> 'c' AND confrelid IN ('users'::regclass, 'channels'::regclass)`).Scan(&broken); err != nil {
+		t.Fatal(err)
+	}
+	if broken != "" {
+		t.Errorf("add ON UPDATE CASCADE to %s", broken)
+	}
+}

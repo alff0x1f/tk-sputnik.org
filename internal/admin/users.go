@@ -16,6 +16,7 @@ import (
 	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
 	"github.com/alff0x1f/tk-sputnik.org/internal/clubtime"
 	"github.com/alff0x1f/tk-sputnik.org/internal/db"
+	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
 )
 
 const (
@@ -41,7 +42,7 @@ type userList struct {
 
 func (h handler) users(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
-	page, ok := parsePage(query.Get("page"))
+	page, ok := ui.ParsePage(query.Get("page"))
 	if !ok {
 		http.NotFound(w, r)
 		return
@@ -92,7 +93,7 @@ func (h handler) setRole(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, fmt.Errorf("set role: %w", err))
 		return
 	}
-	page, ok := parsePage(r.PostForm.Get("page"))
+	page, ok := ui.ParsePage(r.PostForm.Get("page"))
 	if !ok {
 		page = 1
 	}
@@ -123,14 +124,6 @@ func parseForm(w http.ResponseWriter, r *http.Request) bool {
 		return false
 	}
 	return true
-}
-
-func parsePage(value string) (int, bool) {
-	if value == "" {
-		return 1, true
-	}
-	page, err := strconv.Atoi(value)
-	return page, err == nil && page > 0
 }
 
 func cleanLine(value string) string { return strings.TrimSpace(db.CleanText(value)) }

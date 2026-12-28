@@ -159,11 +159,11 @@ Every task includes tests for its behaviour, and all these commands pass before 
 
 This task adds the tables, the topic list in the channel, the topic page and the post address, all without JavaScript. The rules "Data", "Users without a password", "Access" and "Pages" apply, without the automatic loading and the old addresses.
 
-- [ ] a channel shows its topics in the correct order, and a topic shows the leader on every page and the numbered comments
-- [ ] `/posts/…/` opens the correct page for the leader, for the comments 20 and 21 and for the last one
-- [ ] a guest, a member, a group member and an admin get the correct answer for a topic and a post of an open, closed and hidden channel
-- [ ] a user without a password cannot log in, and their nickname cannot be registered
-- [ ] the pages are checked in a browser at widths of 375, 800 and 1440 pixels, against the demo and without horizontal scroll
+- [x] a channel shows its topics in the correct order, and a topic shows the leader on every page and the numbered comments
+- [x] `/posts/…/` opens the correct page for the leader, for the comments 20 and 21 and for the last one
+- [x] a guest, a member, a group member and an admin get the correct answer for a topic and a post of an open, closed and hidden channel
+- [x] a user without a password cannot log in, and their nickname cannot be registered
+- [x] the pages are checked in a browser at widths of 375, 800 and 1440 pixels, against the demo and without horizontal scroll
 
 ### Task 2: Automatic loading
 
