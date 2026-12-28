@@ -19,14 +19,14 @@ templ topicList(v channelView) {
 		}
 		<div data-page={ strconv.Itoa(v.pages.current) }>
 			for _, t := range v.topics {
-				@topicItem(t)
+				@topicItem(v.channel, t)
 			}
 		</div>
 		@nextPage(v.pages)
 	}
 }
 
-templ topicItem(t topicRow) {
+templ topicItem(c channel, t topicRow) {
 	<section class="topic" id={ "topic-" + strconv.FormatInt(t.ID, 10) }>
 		<span class="avatar" title={ t.Author } aria-hidden="true">{ auth.Initials(t.Author) }</span>
 		<div class="topic-data">
@@ -45,7 +45,20 @@ templ topicItem(t topicRow) {
 				}
 				<a href={ templ.URL(topicURL(t.ID)) }>{ t.Title }</a>
 			</h2>
-			<p><span class="sr-only">Последнее сообщение:</span> { t.LastAuthor }</p>
+			<p>
+				if t.Comments > 0 {
+					<svg class="topic-reply" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 6 6v3"></path></svg>
+				}
+				<span class="sr-only">Последнее сообщение:</span>
+				<b>{ t.LastAuthor }</b>
+				if t.LastExcerpt != "" {
+					· { t.LastExcerpt }
+				}
+			</p>
+		</div>
+		<div class="topic-channel">
+			@ui.ChannelMark(c.ID)
+			<span>{ c.Name }</span>
 		</div>
 		<div class="topic-activity">
 			@moment(t.LastAt, clubtime.FormatDate(t.LastAt.In(clubtime.Zone)))

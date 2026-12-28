@@ -77,10 +77,11 @@ func TestTopicList(t *testing.T) {
 	exec(t, pool, "UPDATE topics SET pinned = true, closed = true WHERE id = 30")
 	exec(t, pool, "INSERT INTO posts (id, topic_id, guest_name, html, source) VALUES (900, 20, '', 'x', '')")
 	exec(t, pool, "INSERT INTO posts (id, topic_id, author_id, html, source, created_at) VALUES (901, 10, 1, 'x', '', '2010-12-31 19:30+00')")
+	exec(t, pool, "UPDATE posts SET excerpt = 'Соль & <b>спички</b>' WHERE id = 901")
 	_, body := p.guest.Get("/channels/1/")
 	expect(t, "order", texts(topicName, body), "Закреплённая, Старая, Новая &amp;lt;b&amp;gt;")
 	for text, count := range map[string]int{"Закреплена.": 1, "Закрыта.": 1, "Гость": 1, "1 янв 2011": 1, "13 июн 2010": 1,
-		"</span> owner": 1, `title="member"`: 3, "Тем пока нет.": 0, "Страницы тем": 0} {
+		"<b>owner</b>": 1, "· Соль &amp; &lt;b&gt;спички&lt;/b&gt;": 1, "· ": 1, `class="topic-reply"`: 3, `class="topic-channel"`: 3, `title="member"`: 3, "Тем пока нет.": 0, "Страницы тем": 0} {
 		if got := strings.Count(body, text); got != count {
 			t.Errorf("%q: %d times, want %d", text, got, count)
 		}
@@ -93,6 +94,9 @@ func TestTopicList(t *testing.T) {
 	names := strings.Split(texts(topicName, body), ", ")
 	if len(names) != 25 || names[0] != "Закреплённая" || names[1] != "Тема 23" || !strings.Contains(body, `href="/channels/1/?page=2">Дальше</a>`) {
 		t.Errorf("wrong first page: %q", names)
+	}
+	if got := strings.Count(body, `class="topic-reply"`); got != 1 {
+		t.Errorf("%d topics have the mark of a reply, want 1", got)
 	}
 	_, body = p.guest.Get("/channels/1/?page=2")
 	expect(t, "second page", texts(topicName, body), "Старая, Новая &amp;lt;b&amp;gt;")

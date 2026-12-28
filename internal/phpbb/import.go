@@ -10,6 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/alff0x1f/tk-sputnik.org/internal/excerpt"
 )
 
 // importLock is an arbitrary key. It stops two imports into the same schema from running at the same time.
@@ -288,11 +290,11 @@ func (im *importer) reserveIDs(ctx context.Context, table string, largest int64)
 // loadPosts converts the posts and puts them into a temporary table, which does not stop the site.
 func (im *importer) loadPosts(ctx context.Context) error {
 	if _, err := im.tx.Exec(ctx, `CREATE TEMP TABLE old_posts (id bigint PRIMARY KEY, topic_id bigint NOT NULL, author_id bigint, guest_name text,
-		html text NOT NULL, created_at timestamptz NOT NULL) ON COMMIT DROP`); err != nil {
+		html text NOT NULL, excerpt text NOT NULL, created_at timestamptz NOT NULL) ON COMMIT DROP`); err != nil {
 		return err
 	}
 	resolve := im.data.resolve(im.channels)
-	_, err := im.tx.CopyFrom(ctx, pgx.Identifier{"old_posts"}, []string{"id", "topic_id", "author_id", "guest_name", "html", "created_at"},
+	_, err := im.tx.CopyFrom(ctx, pgx.Identifier{"old_posts"}, []string{"id", "topic_id", "author_id", "guest_name", "html", "excerpt", "created_at"},
 		pgx.CopyFromSlice(len(im.data.posts), func(i int) ([]any, error) {
 			p := im.data.posts[i]
 			content, problems := Convert(p.text, resolve)
@@ -302,7 +304,7 @@ func (im *importer) loadPosts(ctx context.Context) error {
 			for _, link := range problems.Links {
 				im.report.lostLinks = append(im.report.lostLinks, record{p.id, link})
 			}
-			return []any{p.id, p.topicID, p.authorID, p.guestName, content, p.createdAt}, nil
+			return []any{p.id, p.topicID, p.authorID, p.guestName, content, excerpt.FromHTML(content), p.createdAt}, nil
 		}))
 	if err != nil {
 		return err
@@ -355,11 +357,13 @@ func (im *importer) importPosts(ctx context.Context) error {
 	}
 	var err error
 	im.report.posts, err = im.upsert(ctx, len(im.data.posts),
-		`UPDATE posts p SET author_id = o.author_id, guest_name = o.guest_name, html = o.html, created_at = o.created_at
+		`UPDATE posts p SET author_id = o.author_id, guest_name = o.guest_name, html = o.html, excerpt = o.excerpt,
+			created_at = o.created_at
 			FROM old_posts o WHERE p.phpbb_id = o.id
-			AND (p.author_id, p.guest_name, p.html, p.created_at) IS DISTINCT FROM (o.author_id, o.guest_name, o.html, o.created_at)`,
-		`INSERT INTO posts (id, phpbb_id, topic_id, author_id, guest_name, html, created_at)
-			SELECT id, id, topic_id, author_id, guest_name, html, created_at FROM old_posts o
+			AND (p.author_id, p.guest_name, p.html, p.excerpt, p.created_at)
+				IS DISTINCT FROM (o.author_id, o.guest_name, o.html, o.excerpt, o.created_at)`,
+		`INSERT INTO posts (id, phpbb_id, topic_id, author_id, guest_name, html, excerpt, created_at)
+			SELECT id, id, topic_id, author_id, guest_name, html, excerpt, created_at FROM old_posts o
 			WHERE NOT EXISTS (SELECT FROM posts WHERE phpbb_id = o.id) ORDER BY id`)
 	if err != nil {
 		return err

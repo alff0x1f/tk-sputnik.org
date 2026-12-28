@@ -137,6 +137,11 @@ svg {
   text-decoration: none;
 }
 
+.menu a {
+  min-height: 2rem;
+  padding-block: var(--space-1);
+}
+
 .menu a:hover,
 .account-menu a:hover,
 .account-menu button:hover {
@@ -1258,8 +1263,7 @@ dialog h2 {
   overflow-wrap: anywhere;
 }
 
-.channel-row > .channel-mark,
-.channel > .channel-mark {
+.channel-row > .channel-mark {
   align-self: start;
   width: 2.5rem;
   height: 2.5rem;
@@ -1286,8 +1290,7 @@ dialog h2 {
 }
 
 .channel-data p,
-.channel-audience,
-.channel-description {
+.channel-audience {
   margin: var(--space-1) 0 0;
   color: var(--muted);
   font-size: 0.875rem;
@@ -1295,16 +1298,18 @@ dialog h2 {
 }
 
 .channel {
-  max-width: var(--content-width);
   overflow-wrap: anywhere;
 }
 
-.channel h1 {
-  margin-top: var(--space-3);
+.channel-about {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
 }
 
-.channel .menu-toggle {
-  margin-block: var(--space-4);
+.channel-about p:first-child {
+  margin-top: 0;
 }
 
 .menu-toggle {
@@ -1363,8 +1368,37 @@ dialog h2 {
 
 .topic p {
   margin: var(--space-1) 0 0;
+  overflow: hidden;
   color: var(--muted);
   font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topic p b {
+  color: color-mix(in srgb, var(--text) 50%, var(--muted));
+  font-weight: 500;
+}
+
+.topic-reply {
+  width: 1rem;
+  height: 1rem;
+  vertical-align: -0.1875rem;
+}
+
+.topic-channel {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  width: 9.5rem;
+  font-size: 0.8125rem;
+}
+
+.topic-channel > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .topic-mark {
@@ -1379,6 +1413,7 @@ dialog h2 {
 
 .topic-activity {
   flex: none;
+  min-width: 5.5rem;
   color: var(--muted);
   font-size: 0.8125rem;
   text-align: right;
@@ -1899,7 +1934,8 @@ a.row-name:hover,
     flex: 1;
   }
 
-  .topic > .avatar {
+  .topic > .avatar,
+  .topic-channel {
     display: none;
   }
 

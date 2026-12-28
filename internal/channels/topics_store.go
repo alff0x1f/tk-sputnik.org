@@ -15,6 +15,7 @@ type topicRow struct {
 	Pinned, Closed bool
 	Author         string
 	LastAuthor     string
+	LastExcerpt    string
 	LastAt         time.Time
 	Comments       int
 }
@@ -62,9 +63,9 @@ func listTopics(ctx context.Context, db DB, channelID int64, page int) ([]topicR
 			FROM topics t WHERE t.channel_id = $1
 			ORDER BY t.pinned DESC, last_id DESC LIMIT $2 OFFSET $3
 		), names AS (
-			SELECT p.id, p.created_at, `+postAuthor+` AS author FROM posts p LEFT JOIN users u ON u.id = p.author_id
+			SELECT p.id, p.created_at, p.excerpt, `+postAuthor+` AS author FROM posts p LEFT JOIN users u ON u.id = p.author_id
 		)
-		SELECT t.id, t.title, t.pinned, t.closed, leader.author, last.author, last.created_at,
+		SELECT t.id, t.title, t.pinned, t.closed, leader.author, last.author, last.excerpt, last.created_at,
 			(SELECT count(*) - 1 FROM posts WHERE topic_id = t.id)
 		FROM t
 		JOIN names leader ON leader.id = (SELECT min(id) FROM posts WHERE topic_id = t.id)

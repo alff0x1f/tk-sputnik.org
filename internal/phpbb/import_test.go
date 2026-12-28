@@ -195,6 +195,9 @@ func TestImport(t *testing.T) {
 <a href="/channels/3/">тут</a> <a href="http://veloufa.ru/forum/viewtopic.php?t=16" rel="nofollow ugc">там</a> [foo][/foo]
 Привет<div class="post-attachment">Вложение: трек &amp; карта.gpx</div>`)
 
+	s.expectQuery("excerpts", "SELECT string_agg(excerpt, E'\\n' ORDER BY id) FROM posts WHERE id <= 102",
+		"Идём /posts/102/\nтут там [foo][/foo]\nПривет Вложение: трек & карта.gpx")
+
 	if resp, body := owner.Get("/admin/users/"); resp.StatusCode != http.StatusOK || strings.Contains(body, "example.com") {
 		t.Errorf("list of users: status %d, or it shows an email", resp.StatusCode)
 	}
@@ -224,6 +227,11 @@ func TestImport(t *testing.T) {
 Каналы: новых 0, обновлено 0, без изменений 4
 Темы: новых 0, обновлено 0, без изменений 3
 Посты: новых 0, обновлено 0, без изменений 6`)
+
+	s.exec("UPDATE posts SET excerpt = '' WHERE phpbb_id IS NOT NULL")
+	report = s.run(false)
+	expect(t, "an import does not restore the excerpts", s.state(), before)
+	expect(t, "report with excerpts", strings.Split(report, "\n")[3], "Посты: новых 0, обновлено 6, без изменений 0")
 
 	s.exec("UPDATE " + s.copy + ".topics SET topic_title = 'Новые правила' WHERE topic_id = 11")
 	s.exec("UPDATE " + s.copy + ".posts SET post_text = 'Правка', poster_id = 2, post_time = 1276284901 WHERE post_id = 103")
