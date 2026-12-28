@@ -125,6 +125,7 @@ templ lock() {
 }
 
 // pageNumbers shows the numbers only if there is more than one page. The end is the address of the last post.
+// The last page needs the script too, because the reader can return to a place that the script saved.
 templ pageNumbers(label string, p pages, end string) {
 	<nav class="page-numbers" aria-label={ label }>
 		if p.last > 1 {
@@ -145,6 +146,9 @@ templ pageNumbers(label string, p pages, end string) {
 			<a class="to-end" href={ templ.URL(end) }>В конец <span aria-hidden="true">›</span></a>
 		}
 	</nav>
+	if p.last > 1 {
+		<script type="module" src="/static/js/pages.js"></script>
+	}
 }
 
 templ nextPage(p pages) {

@@ -169,9 +169,9 @@ This task adds the tables, the topic list in the channel, the topic page and the
 
 This task adds the script for the topic page and the topic list. The rules "Automatic loading" apply.
 
-- [ ] in a browser, a topic of more than five pages loads to its end, and no post is missing or repeated
-- [ ] the marked page number and the address follow the scroll in both directions, and a reload opens the same page
-- [ ] with JavaScript off, and after a failed request, «Дальше» opens the next page
+- [x] in a browser, a topic of more than five pages loads to its end, and no post is missing or repeated
+- [x] the marked page number and the address follow the scroll in both directions, and a reload opens the same page
+- [x] with JavaScript off, and after a failed request, «Дальше» opens the next page
 
 ### Task 3: Raw copy
 

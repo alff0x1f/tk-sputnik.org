@@ -130,6 +130,9 @@ func TestTopicPages(t *testing.T) {
 				t.Errorf("page %q: no %q", tt.query, text)
 			}
 		}
+		if !strings.Contains(body, "/static/js/pages.js") {
+			t.Errorf("page %q: no script", tt.query)
+		}
 		if strings.Contains(body, "Дальше") != (tt.last != "41") {
 			t.Errorf("page %q: wrong link to the next page", tt.query)
 		}
