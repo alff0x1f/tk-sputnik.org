@@ -7,7 +7,7 @@ GOLANGCI_LINT = go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2
 
 FULL_IMAGE = $(REGISTRY)/$(IMAGE):$(TAG)
 
-.PHONY: db run generate format lint test build push build-push login
+.PHONY: db run generate format lint test build push build-push login phpbb-copy
 
 db:
 	docker compose up -d --wait db
@@ -41,3 +41,7 @@ build-push: build push
 
 login:
 	docker login $(REGISTRY)
+
+# Copies the old forum from its MySQL container into the schema «phpbb» of the local database.
+phpbb-copy:
+	set -a && . ./.env && go run ./cmd/phpbb-copy

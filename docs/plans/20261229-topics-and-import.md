@@ -177,9 +177,9 @@ This task adds the script for the topic page and the topic list. The rules "Auto
 
 This task adds the command that makes the `phpbb` schema from MySQL. The rules "Raw copy" apply. The README explains it.
 
-- [ ] the copy has 115,954 posts and 7,043 topics, and Russian text and line ends are the same as in the source
-- [ ] a second run replaces the copy
-- [ ] the copy has the emails, and no password, IP address or private message
+- [x] the copy has 115,954 posts and 7,043 topics, and Russian text and line ends are the same as in the source
+- [x] a second run replaces the copy
+- [x] the copy has the emails, and no password, IP address or private message
 
 ### Task 4: Conversion of the old text
 
