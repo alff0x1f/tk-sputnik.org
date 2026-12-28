@@ -112,7 +112,7 @@ function button(label, action, selected = false) {
   if (selected) el.setAttribute('aria-current','true');
   return el;
 }
-const account = $('#account');
+const accounts = document.querySelectorAll('.account');
 let profile = null;
 
 function initials(name) {
@@ -120,15 +120,19 @@ function initials(name) {
 }
 
 function updateAccount() {
-  account.textContent = profile ? initials(profile.displayName) : 'Войти';
-  account.classList.toggle('avatar', !!profile);
-  account.title = profile ? 'Настройки аккаунта · ' + profile.displayName : 'Войти';
-  account.setAttribute('aria-label', account.title);
+  for (const account of accounts) {
+    account.innerHTML = profile
+      ? `<span class="avatar">${escapeText(initials(profile.displayName))}</span><span class="account-name">${escapeText(profile.displayName)}</span>`
+      : 'Войти';
+    account.classList.toggle('member', !!profile);
+    account.title = profile ? 'Настройки аккаунта · ' + profile.displayName : 'Войти';
+    account.setAttribute('aria-label', account.title);
+  }
   dialog.close();
   if (feed) render();
 }
 
-account.onclick = () => {
+function openAccount() {
   if (!profile) {
     show('Вход в клуб', $('#sign-in').innerHTML);
     $('#enter').onclick = () => {
@@ -154,7 +158,8 @@ account.onclick = () => {
     profile = null;
     updateAccount();
   };
-};
+}
+for (const account of accounts) account.onclick = openAccount;
 
 let filter = 'home';
 let tab = 'Свежее';

@@ -1,10 +1,58 @@
 package home
 
-import "github.com/alff0x1f/tk-sputnik.org/internal/ui"
+import (
+	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
+	"strconv"
+)
 
-templ page() {
+templ page(c calendar) {
 	@ui.Layout("Турклуб «Спутник»") {
-		<h1>Привет, Спутник!</h1>
-		<p>Здесь будет новый сайт турклуба.</p>
+		<div class="shell">
+			@ui.SiteSide("/")
+			<main class="content">
+				@ui.PageHeader("/") {
+					<h1>Главная</h1>
+				}
+			</main>
+			@calendarView(c)
+		</div>
 	}
+}
+
+templ calendarView(c calendar) {
+	<section class="calendar" aria-labelledby="calendar-title">
+		<div class="calendar-header">
+			<h2 id="calendar-title">{ c.title }</h2>
+			<a class="icon-button" href={ templ.URL("/?month=" + c.prev) } rel="nofollow" aria-label="Предыдущий месяц">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg>
+			</a>
+			<a class="icon-button" href={ templ.URL("/?month=" + c.next) } rel="nofollow" aria-label="Следующий месяц">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg>
+			</a>
+		</div>
+		<table aria-labelledby="calendar-title">
+			<thead>
+				<tr>
+					for _, day := range []string{"Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"} {
+						<th scope="col">{ day }</th>
+					}
+				</tr>
+			</thead>
+			<tbody>
+				for _, week := range c.weeks {
+					<tr>
+						for _, day := range week {
+							if day == 0 {
+								<td></td>
+							} else if day == c.today {
+								<td aria-current="date"><span>{ strconv.Itoa(day) }</span></td>
+							} else {
+								<td><span>{ strconv.Itoa(day) }</span></td>
+							}
+						}
+					</tr>
+				}
+			</tbody>
+		</table>
+	</section>
 }

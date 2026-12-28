@@ -26,6 +26,8 @@ lint:
 	@test -z "$$(gofmt -l cmd internal static)" || { gofmt -l cmd internal static; exit 1; }
 	$(GOLANGCI_LINT) run
 
+# Tests create a temporary schema in this database and drop it.
+test: export TEST_DATABASE_URL ?= postgres://sputnik:sputnik@127.0.0.1:5433/sputnik_server?sslmode=disable
 test:
 	go test -race ./...
 

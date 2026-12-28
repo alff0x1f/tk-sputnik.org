@@ -1,8 +1,32 @@
+/* Light only: the dark blue logo is not readable on a dark background. */
 :root {
-  color-scheme: light dark;
-  --background: light-dark(#f8fafc, #0f172a);
-  --text: light-dark(#172033, #e2e8f0);
+  color-scheme: light;
+  --background: #fff;
+  --text: #19212a;
+  --muted: #66717f;
+  --line: #e6e9ed;
+  --field-line: #8791a0;
+  --accent: #2456c4;
+  --accent-strong: #1743a1;
+  --accent-tint: #edf3ff;
+  --avatar: #dce9ff;
+  --avatar-text: #315899;
+  --hover: #f6f7fa;
+  --focus: #88aaff;
+  --error: #b3261e;
+  --backdrop: #101a2b70;
+  --shadow: 0 0.5rem 1.5rem #101a2b24;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
   --space-4: 1rem;
+  --space-6: 1.5rem;
   --space-8: 2rem;
+  --radius: 0.625rem;
+  --radius-large: 1.125rem;
+  --header-height: 5.5rem;
+  --side-width: 15.625rem;
+  --account-height: 5.25rem;
+  --rail-width: 20.25rem;
   --content-width: 45rem;
 }

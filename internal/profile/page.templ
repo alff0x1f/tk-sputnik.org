@@ -1,0 +1,33 @@
+package profile
+
+import (
+	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
+	"github.com/alff0x1f/tk-sputnik.org/internal/clubtime"
+	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
+)
+
+templ page(user auth.User) {
+	@ui.Layout("Профиль — Турклуб «Спутник»") {
+		<div class="shell">
+			@ui.SiteSide(auth.ProfilePath)
+			<main class="content">
+				@ui.PageHeader(auth.ProfilePath) {
+					<h1>Профиль</h1>
+				}
+				<div class="profile">
+					<span class="avatar" aria-hidden="true">{ auth.Initials(user.Username) }</span>
+					<div>
+						<h2>{ user.Username }</h2>
+						if user.IsAdmin() {
+							<p>{ user.Role.Name() }</p>
+						}
+					</div>
+				</div>
+				<dl class="profile-data">
+					<dt>Регистрация</dt>
+					<dd>{ clubtime.FormatDate(user.CreatedAt.In(clubtime.Zone)) }</dd>
+				</dl>
+			</main>
+		</div>
+	}
+}

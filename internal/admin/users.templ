@@ -1,0 +1,92 @@
+package admin
+
+import (
+	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
+	"github.com/alff0x1f/tk-sputnik.org/internal/clubtime"
+	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
+	"strconv"
+)
+
+templ usersPage(list userList) {
+	@ui.Layout("Пользователи — Турклуб «Спутник»") {
+		<div class="shell">
+			@ui.Side() {
+				<a href="/"><span class="menu-arrow" aria-hidden="true">‹</span> На сайт</a>
+				<a href={ templ.URL(usersPath) } aria-current="page">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 4.3a4 4 0 0 1 0 7.4M22 21v-1a6 6 0 0 0-4-5.6"></path></svg>
+					Пользователи
+				</a>
+			}
+			<main class="content content-wide">
+				@ui.PageHeader(usersPath) {
+					<h1>Пользователи <span class="count">{ strconv.Itoa(list.count) }</span></h1>
+				}
+				<form class="search" role="search" action={ templ.URL(usersPath) }>
+					<input type="search" name="q" value={ list.search } placeholder="Никнейм" aria-label="Поиск по никнейму" autocomplete="off" autocapitalize="none" spellcheck="false"/>
+					<button class="button">Найти</button>
+				</form>
+				if list.count == 0 {
+					<p class="nobody">
+						Никого не нашли по запросу «{ list.search }».
+						<a href={ templ.URL(usersPath) }>Сбросить поиск</a>
+					</p>
+				} else {
+					@usersTable(list)
+				}
+				if list.pages > 1 {
+					<nav class="pages" aria-label="Страницы">
+						if list.page > 1 {
+							<a href={ templ.URL(usersURL(list.search, list.page-1)) } rel="prev">Назад</a>
+						}
+						<span>{ strconv.Itoa(list.page) } из { strconv.Itoa(list.pages) }</span>
+						if list.page < list.pages {
+							<a href={ templ.URL(usersURL(list.search, list.page+1)) } rel="next">Вперёд</a>
+						}
+					</nav>
+				}
+			</main>
+		</div>
+	}
+}
+
+templ usersTable(list userList) {
+	<table class="users">
+		<thead>
+			<tr>
+				<th scope="col">Никнейм</th>
+				<th scope="col">Регистрация</th>
+				<th scope="col">Был на сайте</th>
+				<th scope="col">Роль</th>
+			</tr>
+		</thead>
+		<tbody>
+			for _, m := range list.members {
+				<tr>
+					<td class="users-name">{ m.Username }</td>
+					<td data-label="Регистрация">{ clubtime.FormatDate(m.CreatedAt.In(clubtime.Zone)) }</td>
+					<td data-label="Был на сайте">{ formatVisit(m.VisitedOn, list.today) }</td>
+					<td data-label="Роль">
+						<div class="users-role">
+							{ m.Role.Name() }
+							if list.canSetRoles && m.Role != auth.RoleOwner {
+								@roleForm(list, m)
+							}
+						</div>
+					</td>
+				</tr>
+			}
+		</tbody>
+	</table>
+}
+
+templ roleForm(list userList, m member) {
+	<form method="post" action={ templ.URL(usersPath + strconv.FormatInt(m.ID, 10) + "/role/") }>
+		<input type="hidden" name="q" value={ list.search }/>
+		<input type="hidden" name="page" value={ strconv.Itoa(list.page) }/>
+		if m.Role == auth.RoleAdmin {
+			<button class="button" name="role" value={ string(auth.RoleMember) } aria-label={ "Убрать из админов: " + m.Username }>Убрать из админов</button>
+		} else {
+			<button class="button" name="role" value={ string(auth.RoleAdmin) } aria-label={ "Сделать админом: " + m.Username }>Сделать админом</button>
+		}
+	</form>
+}

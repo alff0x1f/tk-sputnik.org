@@ -20,7 +20,7 @@ make run    # http://127.0.0.1:8000
 make generate    # Go-код из файлов .templ
 make format
 make lint
-make test
+make test        # нужна база: make db
 make build-push  # образ в registry.lab.tk-sputnik.org
 ```
 
@@ -30,5 +30,12 @@ make build-push  # образ в registry.lab.tk-sputnik.org
 |---|---|
 | `DATABASE_URL` | адрес PostgreSQL, обязательна |
 | `ADDR` | адрес сервера, по умолчанию `:8000` |
+
+Первый зарегистрированный пользователь становится владельцем сайта и может назначать админов. На новом сайте
+зарегистрируйте аккаунт владельца сразу после запуска, пока адрес не узнали другие.
+
+Миграции из `internal/db/migrations` применяются при запуске сервера.
+
+Прокси должен передавать `X-Forwarded-Proto: https`, чтобы cookie сессии получала флаг `Secure`.
 
 `GET /healthz` отвечает 200, если база доступна, иначе 503.

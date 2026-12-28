@@ -1,0 +1,16 @@
+package auth
+
+import "testing"
+
+func TestInitials(t *testing.T) {
+	for username, want := range map[string]string{
+		"alff0x1f":           "A",
+		"горный турист":      "ГТ",
+		"ivan_petrov.sergey": "IP",
+		"7 вершин":           "7В",
+	} {
+		if got := Initials(username); got != want {
+			t.Errorf("Initials(%q) = %q, want %q", username, got, want)
+		}
+	}
+}

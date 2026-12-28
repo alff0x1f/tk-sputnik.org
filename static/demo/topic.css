@@ -33,14 +33,14 @@
 .composer blockquote,.post-body blockquote {margin:10px 0;padding:9px 14px;border-left:3px solid #90afea;background:#f5f8fc;font-size:14px;color:#425369}
 .post-body pre {white-space:pre-wrap}
 .thread-foot {padding:22px 0;justify-content:space-between}
-.thread-details {position:sticky;top:0;max-height:100dvh;overflow:auto;padding:0 0 32px;font-size:14px}
+.thread-details {position:sticky;top:0;max-height:100dvh;overflow:auto;padding:32px 0;font-size:14px}
 .thread-details h2 {margin-bottom:20px}
 .thread-details h2 small {margin-left:6px}
 .thread-details div {margin:14px 0;overflow-wrap:anywhere}
 .thread-details div small {margin-left:auto}
 .thread-details .avatar {width:32px;height:32px;flex:none}
 @media(max-width:760px) {
-  .thread-details {position:static;max-height:none}
+  .thread-details {position:static;max-height:none;padding-top:0}
   .thread {min-height:0;padding-bottom:0}
   .post-body {margin:10px 0 0}
   .thread .meta {gap:8px;flex-wrap:wrap}
