@@ -1,0 +1,16 @@
+package events
+
+import "github.com/alff0x1f/tk-sputnik.org/internal/ui"
+
+templ monthPage() {
+	@ui.Layout("Календарь — Турклуб «Спутник»") {
+		<div class="shell">
+			@ui.SiteSide(Path)
+			<main class="content content-wide">
+				@ui.PageHeader(Path) {
+					<h1>Календарь</h1>
+				}
+			</main>
+		</div>
+	}
+}

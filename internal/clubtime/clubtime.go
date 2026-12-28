@@ -1,4 +1,4 @@
-// Package clubtime gives the time in Ufa, where the club is.
+// Package clubtime gives the time in Ufa, where the club is, and writes dates in Russian.
 package clubtime
 
 import (
@@ -6,14 +6,39 @@ import (
 	"time"
 )
 
-var monthNames = [...]string{"янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"}
+// MonthFormat is the layout of a month in the page addresses.
+const MonthFormat = "2006-01"
+
+var (
+	shortMonths = [...]string{"янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"}
+	monthTitles = [...]string{"Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
+		"Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"}
+	dayMonths = [...]string{"января", "февраля", "марта", "апреля", "мая", "июня",
+		"июля", "августа", "сентября", "октября", "ноября", "декабря"}
+)
 
 // Zone is fixed, so it does not need the time zone database, which the production image does not have.
 var Zone = time.FixedZone("Asia/Yekaterinburg", 5*60*60)
 
 func Now() time.Time { return time.Now().In(Zone) }
 
+// Today returns the date in Ufa as midnight UTC, the same as dates from the database and from time.Parse.
+func Today() time.Time {
+	year, month, day := Now().Date()
+	return time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
+}
+
 // FormatDate does not change the time zone of the argument.
 func FormatDate(t time.Time) string {
-	return fmt.Sprintf("%d %s %d", t.Day(), monthNames[t.Month()-1], t.Year())
+	return fmt.Sprintf("%d %s %d", t.Day(), shortMonths[t.Month()-1], t.Year())
+}
+
+// FormatDay returns a date without the year, for example «16 января».
+func FormatDay(t time.Time) string {
+	return fmt.Sprintf("%d %s", t.Day(), dayMonths[t.Month()-1])
+}
+
+// FormatMonth returns the title of a month, for example «Январь 2027».
+func FormatMonth(t time.Time) string {
+	return fmt.Sprintf("%s %d", monthTitles[t.Month()-1], t.Year())
 }

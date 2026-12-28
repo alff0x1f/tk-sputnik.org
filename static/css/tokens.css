@@ -14,6 +14,13 @@
   --hover: #f6f7fa;
   --focus: #88aaff;
   --error: #b3261e;
+  --type-hike: #237253;
+  --type-training: #9c5a05;
+  --type-lecture: #3c66b5;
+  --type-meeting: #7e4dac;
+  --type-other: #66717f;
+  --ended: #f3f5f8;
+  --outside: #fafbfc;
   --backdrop: #101a2b70;
   --shadow: 0 0.5rem 1.5rem #101a2b24;
   --space-1: 0.25rem;

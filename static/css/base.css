@@ -38,7 +38,8 @@ h2 {
 }
 
 button,
-input {
+input,
+textarea {
   color: inherit;
   font: inherit;
 }
@@ -572,6 +573,194 @@ dialog h2 {
   margin-top: var(--space-4);
 }
 
+/* Events */
+
+.type-hike {
+  --type: var(--type-hike);
+}
+
+.type-training {
+  --type: var(--type-training);
+}
+
+.type-lecture {
+  --type: var(--type-lecture);
+}
+
+.type-meeting {
+  --type: var(--type-meeting);
+}
+
+.type-other {
+  --type: var(--type-other);
+}
+
+.event-type {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--type);
+  font-size: 0.8125rem;
+}
+
+.event-type::before {
+  content: "";
+  width: 0.5625rem;
+  height: 0.5625rem;
+  border-radius: 0.1875rem;
+  background: var(--type);
+}
+
+.back {
+  margin-right: auto;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.back:hover {
+  text-decoration: underline;
+}
+
+.event {
+  max-width: var(--content-width);
+  overflow-wrap: anywhere;
+}
+
+.event h1 {
+  margin-bottom: var(--space-4);
+}
+
+.event h2 {
+  margin-top: var(--space-6);
+}
+
+.event-data {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+}
+
+.event-data dt {
+  color: var(--muted);
+}
+
+.event-data dd {
+  margin: 0;
+}
+
+.event-description {
+  margin: var(--space-6) 0 0;
+  white-space: pre-wrap;
+}
+
+.event-people {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-people li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.event-people .avatar {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.75rem;
+}
+
+.event-form fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: 0;
+}
+
+.event-form legend,
+.event-field label {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.event-field label {
+  display: block;
+}
+
+.event-field label span {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.event-form fieldset label {
+  position: relative;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius);
+}
+
+.event-form fieldset label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.event-form fieldset label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.event-form fieldset input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.event-field {
+  min-width: 0;
+  margin-bottom: var(--space-4);
+}
+
+.event-field input,
+.event-field textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius);
+  background: var(--background);
+  font-size: 1rem;
+}
+
+.event-field textarea {
+  resize: vertical;
+}
+
+.event-form [aria-invalid] {
+  border-color: var(--error);
+}
+
+.event-form .form-error {
+  flex-basis: 100%;
+  margin: var(--space-1) 0 0;
+}
+
+.event-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 var(--space-3);
+}
+
 /* The side columns get narrower, so the center stays the main one. */
 @media (max-width: 70rem) {
   .shell {
@@ -684,6 +873,10 @@ dialog h2 {
     font-size: 1.3125rem;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .event-fields {
+    display: block;
   }
 
   .search {

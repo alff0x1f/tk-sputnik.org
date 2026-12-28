@@ -1,0 +1,86 @@
+package events
+
+import "time"
+
+templ newPage(f form, today time.Time) {
+	@section("Новое событие", Path, "Календарь") {
+		<h1>Новое событие</h1>
+		@eventForm(f, today.Format(time.DateOnly), "Добавить событие")
+	}
+}
+
+// eventForm sends the data to the address of the open page. An empty minDay means no limit.
+templ eventForm(f form, minDay, submit string) {
+	<form class="event-form" method="post">
+		<fieldset { f.describe("type")... }>
+			<legend>Тип</legend>
+			for _, t := range eventTypes {
+				<label><input type="radio" name="type" value={ t.key } checked?={ f.eventType == t.key } required/>@typeMark(t.key)</label>
+			}
+			@f.fieldError("type")
+		</fieldset>
+		<div class="event-field">
+			<label for="title">Название</label>
+			<input id="title" name="title" value={ f.title } required maxlength={ maxLineLength } autocomplete="off" { f.describe("title")... }/>
+			@f.fieldError("title")
+		</div>
+		<div class="event-fields">
+			<div class="event-field">
+				<label for="first_day">Первый день</label>
+				<input
+					id="first_day"
+					name="first_day"
+					type="date"
+					value={ f.firstDay }
+					if minDay != "" {
+						min={ minDay }
+					}
+					required
+					{ f.describe("first_day")... }
+				/>
+				@f.fieldError("first_day")
+			</div>
+			<div class="event-field">
+				<label for="last_day">Последний день <span>необязательно</span></label>
+				<input id="last_day" name="last_day" type="date" value={ f.lastDay } { f.describe("last_day")... }/>
+				@f.fieldError("last_day")
+			</div>
+			<div class="event-field">
+				<label for="start_time">Время начала <span>необязательно</span></label>
+				<input id="start_time" name="start_time" type="time" value={ f.startTime } { f.describe("start_time")... }/>
+				@f.fieldError("start_time")
+			</div>
+		</div>
+		<div class="event-field">
+			<label for="place">Место встречи</label>
+			<input id="place" name="place" value={ f.place } required maxlength={ maxLineLength } autocomplete="off" { f.describe("place")... }/>
+			@f.fieldError("place")
+		</div>
+		<div class="event-field">
+			<label for="description">Описание <span>необязательно</span></label>
+			<textarea id="description" name="description" rows="6" maxlength={ maxDescriptionLength } { f.describe("description")... }>{ f.description }</textarea>
+			@f.fieldError("description")
+		</div>
+		<fieldset { f.describe("visibility")... }>
+			<legend>Кто видит</legend>
+			<label><input type="radio" name="visibility" value={ visibleToAll } checked?={ f.visibility == visibleToAll } required/>Все</label>
+			<label><input type="radio" name="visibility" value={ visibleToMembers } checked?={ f.visibility == visibleToMembers } required/>Только участники</label>
+			@f.fieldError("visibility")
+		</fieldset>
+		<button class="button button-primary">{ submit }</button>
+	</form>
+}
+
+// describe connects a field with its message from fieldError.
+func (f form) describe(name string) templ.Attributes {
+	if f.errors[name] == "" {
+		return nil
+	}
+	return templ.Attributes{"aria-invalid": "true", "aria-describedby": name + "-error"}
+}
+
+templ (f form) fieldError(name string) {
+	if f.errors[name] != "" {
+		<p class="form-error" id={ name + "-error" }>{ f.errors[name] }</p>
+	}
+}

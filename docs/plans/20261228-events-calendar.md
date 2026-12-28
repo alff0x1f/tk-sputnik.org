@@ -120,10 +120,10 @@ Every task includes tests for its behaviour, and all these commands pass before 
 
 This task adds the tables, the form for a new event, the event page and the shared condition for access. The rules "Event fields" and "Access" apply. `/events/` can be a simple page for now.
 
-- [ ] a member creates an event, its page opens, and the author is in the list of people
-- [ ] each limit of the form gives 422 with a message and keeps the typed data, and the date limits are correct at midnight in Ufa
-- [ ] a guest opens an open event without nicknames in the page, and gets 404 for a members-only event
-- [ ] a guest at `/events/new` sees the request to log in and cannot create an event with a direct POST
+- [x] a member creates an event, its page opens, and the author is in the list of people
+- [x] each limit of the form gives 422 with a message and keeps the typed data, and the date limits are correct at midnight in Ufa
+- [x] a guest opens an open event without nicknames in the page, and gets 404 for a members-only event
+- [x] a guest at `/events/new` sees the request to log in and cannot create an event with a direct POST
 
 ### Task 2: Participation, edit and delete
 

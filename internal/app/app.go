@@ -12,6 +12,7 @@ import (
 	"github.com/alff0x1f/tk-sputnik.org/internal/admin"
 	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
 	"github.com/alff0x1f/tk-sputnik.org/internal/demo"
+	"github.com/alff0x1f/tk-sputnik.org/internal/events"
 	"github.com/alff0x1f/tk-sputnik.org/internal/home"
 	"github.com/alff0x1f/tk-sputnik.org/internal/profile"
 	"github.com/alff0x1f/tk-sputnik.org/static"
@@ -22,6 +23,7 @@ const healthTimeout = 2 * time.Second
 type DB interface {
 	auth.DB
 	admin.DB
+	events.DB
 	Ping(ctx context.Context) error
 }
 
@@ -38,6 +40,7 @@ func New(log *slog.Logger, db DB) http.Handler {
 	home.Routes(pages)
 	profile.Routes(pages)
 	auth.Routes(pages, log, db)
+	events.Routes(router.With(loadUser), log, db)
 	admin.Routes(router.With(loadUser), log, db)
 	// The closed admin section answers in the same way. A different header or cookie would show that it exists.
 	router.NotFoundHandler(loadUser(http.HandlerFunc(http.NotFound)).ServeHTTP)

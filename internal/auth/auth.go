@@ -26,7 +26,10 @@ const (
 
 var usernamePattern = regexp.MustCompile(`^[\p{L}\p{Nd}]+([ ._-][\p{L}\p{Nd}]+)*$`)
 
-type userKey struct{}
+type (
+	userKey       struct{}
+	loadFailedKey struct{}
+)
 
 type handler struct {
 	log *slog.Logger
@@ -45,6 +48,9 @@ func CurrentUser(ctx context.Context) (User, bool) {
 	user, ok := ctx.Value(userKey{}).(User)
 	return user, ok
 }
+
+// LoadFailed tells that LoadUser could not read the session, so a member looks like a guest in this request.
+func LoadFailed(ctx context.Context) bool { return ctx.Value(loadFailedKey{}) != nil }
 
 // LoadUser reads the session cookie. The page still opens for a guest if the database fails.
 func LoadUser(log *slog.Logger, db DB) func(http.Handler) http.Handler {
@@ -70,6 +76,7 @@ func LoadUser(log *slog.Logger, db DB) func(http.Handler) http.Handler {
 					}
 				case !errors.Is(err, pgx.ErrNoRows):
 					log.ErrorContext(r.Context(), "load session", "error", err)
+					r = r.WithContext(context.WithValue(r.Context(), loadFailedKey{}, true))
 				}
 			}
 			next.ServeHTTP(w, r)
