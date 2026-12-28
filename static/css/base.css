@@ -674,6 +674,40 @@ dialog h2 {
   font-size: 0.75rem;
 }
 
+.participation {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.event > .participation {
+  margin-top: var(--space-4);
+}
+
+.event-edit {
+  color: var(--accent);
+}
+
+.event-delete {
+  margin-top: var(--space-8);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.event-delete summary {
+  width: max-content;
+  list-style: none;
+}
+
+.event-delete summary::-webkit-details-marker {
+  display: none;
+}
+
+.event-delete .button {
+  color: var(--error);
+}
+
 .event-form fieldset {
   display: flex;
   flex-wrap: wrap;

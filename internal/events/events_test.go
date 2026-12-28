@@ -79,6 +79,7 @@ func expectNoText(t *testing.T, name, body string, texts ...string) {
 }
 
 func TestCreate(t *testing.T) {
+	t.Parallel()
 	pool, address := apptest.Start(t)
 	author := apptest.Register(t, address, "Автор")
 	path := create(t, author, "title", " Поход <b> ", "last_day", inDays(2), "start_time", "07:30",
@@ -95,6 +96,7 @@ func TestCreate(t *testing.T) {
 }
 
 func TestCreateWithErrors(t *testing.T) {
+	t.Parallel()
 	pool, address := apptest.Start(t)
 	member := apptest.Register(t, address, "member")
 	typed := form("title", strings.Repeat("я", 81), "place", "Дом & сад", "description", "Строка\nещё",
@@ -119,6 +121,7 @@ func TestCreateWithErrors(t *testing.T) {
 }
 
 func TestNewForm(t *testing.T) {
+	t.Parallel()
 	_, address := apptest.Start(t)
 	member := apptest.Register(t, address, "member")
 	for date, want := range map[string]string{
@@ -131,6 +134,7 @@ func TestNewForm(t *testing.T) {
 }
 
 func TestGuest(t *testing.T) {
+	t.Parallel()
 	pool, address := apptest.Start(t)
 	author := apptest.Register(t, address, "Организатор")
 	walker := apptest.Register(t, address, "Ходок")
@@ -181,6 +185,7 @@ func TestGuest(t *testing.T) {
 }
 
 func TestDatabaseFailure(t *testing.T) {
+	t.Parallel()
 	pool, address := apptest.Start(t)
 	member := apptest.Register(t, address, "member")
 	path := create(t, member)

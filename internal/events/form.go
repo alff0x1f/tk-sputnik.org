@@ -34,6 +34,18 @@ func emptyForm(first time.Time) form {
 	return form{eventType: eventTypes[0].key, firstDay: first.Format(time.DateOnly), visibility: visibleToAll}
 }
 
+func formOf(e Event) form {
+	f := form{eventType: e.Type, title: e.Title, place: e.Place, description: e.Description,
+		firstDay: e.FirstDay.Format(time.DateOnly), startTime: e.StartTime, visibility: visibleToAll}
+	if !e.LastDay.Equal(e.FirstDay) {
+		f.lastDay = e.LastDay.Format(time.DateOnly)
+	}
+	if e.MembersOnly {
+		f.visibility = visibleToMembers
+	}
+	return f
+}
+
 func readForm(values url.Values) form {
 	text := func(name string) string { return strings.TrimSpace(db.CleanText(values.Get(name))) }
 	return form{

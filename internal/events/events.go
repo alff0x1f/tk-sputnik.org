@@ -2,6 +2,7 @@
 package events
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -38,6 +39,11 @@ func Routes(router *routegroup.Bundle, log *slog.Logger, db DB) {
 	mux.HandleFunc("GET "+Path+"new", h.newForm)
 	mux.HandleFunc("POST "+Path+"new", h.create)
 	mux.HandleFunc("GET "+Path+"{id}/{$}", h.show)
+	mux.HandleFunc("GET "+Path+"{id}/edit", h.editForm)
+	mux.HandleFunc("POST "+Path+"{id}/edit", h.edit)
+	mux.HandleFunc("POST "+Path+"{id}/delete", h.delete)
+	mux.HandleFunc("POST "+Path+"{id}/join", h.participate(addPerson))
+	mux.HandleFunc("POST "+Path+"{id}/leave", h.participate(removePerson))
 
 	router.Handle(Path, h.guard(http.NewCrossOriginProtection().Handler(mux)))
 }
@@ -111,6 +117,86 @@ func (h handler) create(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, eventURL(id), http.StatusSeeOther)
 }
 
+func (h handler) editForm(w http.ResponseWriter, r *http.Request) {
+	event, ok := h.loadEditable(w, r)
+	if !ok {
+		return
+	}
+	templ.Handler(editPage(event, formOf(event))).ServeHTTP(w, r)
+}
+
+func (h handler) edit(w http.ResponseWriter, r *http.Request) {
+	old, ok := h.loadEditable(w, r)
+	if !ok || !parseForm(w, r) {
+		return
+	}
+	f := readForm(r.PostForm)
+	event := f.validate(time.Time{})
+	if len(f.errors) > 0 {
+		templ.Handler(editPage(old, f), templ.WithStatus(http.StatusUnprocessableEntity)).ServeHTTP(w, r)
+		return
+	}
+	event.ID = old.ID
+	user, _ := auth.CurrentUser(r.Context())
+	found, err := updateEvent(r.Context(), h.db, user.ID, event)
+	h.finish(w, r, eventURL(old.ID), found, err)
+}
+
+func (h handler) delete(w http.ResponseWriter, r *http.Request) {
+	event, ok := h.loadEditable(w, r)
+	if !ok {
+		return
+	}
+	user, _ := auth.CurrentUser(r.Context())
+	found, err := deleteEvent(r.Context(), h.db, user.ID, event.ID)
+	h.finish(w, r, monthURL(event.FirstDay), found, err)
+}
+
+// finish answers after a change. The event is not found if another person deleted it at the same moment.
+func (h handler) finish(w http.ResponseWriter, r *http.Request, next string, found bool, err error) {
+	switch {
+	case err != nil:
+		h.fail(w, r, err)
+	case !found:
+		http.NotFound(w, r)
+	default:
+		http.Redirect(w, r, next, http.StatusSeeOther)
+	}
+}
+
+func (h handler) participate(change func(ctx context.Context, db DB, userID, id int64, today time.Time) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		event, ok := h.load(w, r)
+		if !ok || !parseForm(w, r) {
+			return
+		}
+		next, today := eventURL(event.ID), clubtime.Today()
+		if !event.ended(today) {
+			user, _ := auth.CurrentUser(r.Context())
+			if err := change(r.Context(), h.db, user.ID, event.ID, today); err != nil {
+				h.fail(w, r, err)
+				return
+			}
+			if month, err := time.Parse(clubtime.MonthFormat, r.PostForm.Get("month")); err == nil {
+				next = monthURL(month) + "#" + anchor(event.ID)
+			}
+		}
+		http.Redirect(w, r, next, http.StatusSeeOther) //nolint:gosec // next is always a page of this section
+	}
+}
+
+func (h handler) loadEditable(w http.ResponseWriter, r *http.Request) (Event, bool) {
+	event, ok := h.load(w, r)
+	if !ok {
+		return Event{}, false
+	}
+	if user, member := auth.CurrentUser(r.Context()); !member || !event.canEdit(user) {
+		http.NotFound(w, r)
+		return Event{}, false
+	}
+	return event, true
+}
+
 // load answers the request itself and returns false if the person cannot see the event.
 func (h handler) load(w http.ResponseWriter, r *http.Request) (Event, bool) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
@@ -150,5 +236,8 @@ func parseForm(w http.ResponseWriter, r *http.Request) bool {
 }
 
 func eventURL(id int64) string { return Path + strconv.FormatInt(id, 10) + "/" }
+
+// anchor is the ID of the event in the list on the month page.
+func anchor(id int64) string { return "event-" + strconv.FormatInt(id, 10) }
 
 func monthURL(month time.Time) string { return Path + "?month=" + month.Format(clubtime.MonthFormat) }

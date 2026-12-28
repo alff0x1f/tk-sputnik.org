@@ -9,6 +9,20 @@ templ newPage(f form, today time.Time) {
 	}
 }
 
+templ editPage(event Event, f form) {
+	@section("Изменить событие", eventURL(event.ID), "К событию") {
+		<h1>Изменить событие</h1>
+		@eventForm(f, "", "Сохранить")
+		<details class="event-delete">
+			<summary class="button">Удалить</summary>
+			<form method="post" action={ templ.URL(eventURL(event.ID) + "delete") }>
+				<p>Удалить событие «{ event.Title }»? Его больше никто не увидит.</p>
+				<button class="button">Да, удалить</button>
+			</form>
+		</details>
+	}
+}
+
 // eventForm sends the data to the address of the open page. An empty minDay means no limit.
 templ eventForm(f form, minDay, submit string) {
 	<form class="event-form" method="post">

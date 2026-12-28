@@ -129,9 +129,9 @@ This task adds the tables, the form for a new event, the event page and the shar
 
 This task adds all the actions on an event page. The rules "Participation", "Delete" and "Access" apply.
 
-- [ ] a member can go and cancel, a double click adds one person, and an event that ended does not change
-- [ ] the author, the owner and an admin can edit and delete an event, and other people get 404 for each of these requests
-- [ ] a deleted event gives 404 to all people, and its row and its list of people are in the database
+- [x] a member can go and cancel, a double click adds one person, and an event that ended does not change
+- [x] the author, the owner and an admin can edit and delete an event, and other people get 404 for each of these requests
+- [x] a deleted event gives 404 to all people, and its row and its list of people are in the database
 
 ### Task 3: Month page
 

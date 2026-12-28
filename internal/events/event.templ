@@ -67,10 +67,39 @@ templ eventPage(v eventView) {
 				}
 			</ul>
 		}
-		if !v.member && !v.event.ended(v.today) {
-			<p>Войдите, чтобы отметиться</p>
+		if !v.event.ended(v.today) {
+			if v.member {
+				@participation(v.event, "")
+			} else {
+				<p>Войдите, чтобы отметиться</p>
+			}
+		}
+		if v.canEdit {
+			<p><a class="event-edit" href={ templ.URL(eventURL(v.event.ID) + "edit") }>Изменить событие</a></p>
 		}
 	}
+}
+
+// participation returns the person to the month, or to the event page if the month is empty.
+templ participation(e Event, month string) {
+	<form class="participation" method="post" action={ templ.URL(eventURL(e.ID) + participationAction(e)) }>
+		if month != "" {
+			<input type="hidden" name="month" value={ month }/>
+		}
+		if e.Joined {
+			<strong>Вы идёте</strong>
+			<button class="button" aria-label={ "Отменить: " + e.Title }>Отменить</button>
+		} else {
+			<button class="button button-primary" aria-label={ "Пойду: " + e.Title }>Пойду</button>
+		}
+	</form>
+}
+
+func participationAction(e Event) string {
+	if e.Joined {
+		return "leave"
+	}
+	return "join"
 }
 
 templ loginPage() {

@@ -3,6 +3,7 @@ package events
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -63,4 +64,44 @@ func insertEvent(ctx context.Context, db DB, authorID int64, e Event) (int64, er
 		return 0, fmt.Errorf("insert event: %w", err)
 	}
 	return id, nil
+}
+
+// updateEvent does not check who can edit. It returns false if the event is not visible any more.
+func updateEvent(ctx context.Context, db DB, userID int64, e Event) (bool, error) {
+	tag, err := db.Exec(ctx, `UPDATE events e SET type = $3, title = $4, place = $5, description = $6,
+			starts_on = $7, ends_on = $8, start_time = nullif($9::text, '')::time, members_only = $10
+		WHERE `+visible+" AND e.id = $2",
+		userID, e.ID, e.Type, e.Title, e.Place, e.Description, e.FirstDay, e.LastDay, e.StartTime, e.MembersOnly)
+	if err != nil {
+		return false, fmt.Errorf("update event: %w", err)
+	}
+	return tag.RowsAffected() > 0, nil
+}
+
+// deleteEvent hides the event from all people. It does not check who can delete.
+func deleteEvent(ctx context.Context, db DB, userID, id int64) (bool, error) {
+	tag, err := db.Exec(ctx, "UPDATE events e SET deleted_at = now() WHERE "+visible+" AND e.id = $2", userID, id)
+	if err != nil {
+		return false, fmt.Errorf("delete event: %w", err)
+	}
+	return tag.RowsAffected() > 0, nil
+}
+
+func addPerson(ctx context.Context, db DB, userID, id int64, today time.Time) error {
+	_, err := db.Exec(ctx, `INSERT INTO event_people (event_id, user_id)
+		SELECT e.id, $1 FROM events e WHERE `+visible+` AND e.id = $2 AND e.ends_on >= $3
+		ON CONFLICT DO NOTHING`, userID, id, today)
+	if err != nil {
+		return fmt.Errorf("add person: %w", err)
+	}
+	return nil
+}
+
+func removePerson(ctx context.Context, db DB, userID, id int64, today time.Time) error {
+	_, err := db.Exec(ctx, `DELETE FROM event_people p USING events e
+		WHERE p.event_id = e.id AND p.user_id = $1 AND `+visible+` AND e.id = $2 AND e.ends_on >= $3`, userID, id, today)
+	if err != nil {
+		return fmt.Errorf("remove person: %w", err)
+	}
+	return nil
 }
