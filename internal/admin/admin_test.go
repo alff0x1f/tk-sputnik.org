@@ -45,7 +45,12 @@ func TestAccess(t *testing.T) {
 		INSERT INTO group_members SELECT g.id, u.id FROM g, users u WHERE username = 'owner'`); err != nil {
 		t.Fatal(err)
 	}
-	paths := []string{"/admin", "/admin/", "/admin/users/", "/admin/users/1/role/", "/admin/unknown",
+	exec(t, pool, "INSERT INTO channels (name, description, position, audience) VALUES ('Походы', '', 1, 'all'), ('Снаряжение', '', 2, 'all')")
+	const channels = "SELECT string_agg(name || audience || position || (hidden_at IS NULL), ' ' ORDER BY id) FROM channels"
+	channelsBefore := queryText(t, pool, channels)
+	paths := []string{"/admin/channels/", "/admin/channels/new", "/admin/channels/1/edit", "/admin/channels/2/up",
+		"/admin/channels/1/down", "/admin/channels/1/hide", "/admin/channels/1/show",
+		"/admin", "/admin/", "/admin/users/", "/admin/users/1/role/", "/admin/unknown",
 		"/admin/groups/", "/admin/groups/1/", "/admin/groups/1/members", "/admin/groups/1/members/1/remove", "/admin/groups/1/delete"}
 	closed := map[string]apptest.Browser{"guest": apptest.NewBrowser(t, address), "member": member}
 	for name, b := range closed {
@@ -56,12 +61,15 @@ func TestAccess(t *testing.T) {
 			resp, body := b.Get(path)
 			expectUnknown(t, b, name+" GET "+path, path, resp, body)
 			for _, origin := range []string{address, "https://evil.example"} {
-				resp, body := b.Post(path, origin, url.Values{"role": {"admin"}, "name": {"Чужое"}, "username": {"member"}})
+				resp, body := b.Post(path, origin, url.Values{"role": {"admin"}, "name": {"Чужое"}, "username": {"member"}, "audience": {"members"}})
 				expectUnknown(t, b, name+" POST "+path+" from "+origin, path, resp, body)
 			}
 		}
 	}
 
+	if got := queryText(t, pool, channels); got != channelsBefore {
+		t.Errorf("a person without the right changed the channels: %q", got)
+	}
 	var groups string
 	if err := pool.QueryRow(t.Context(), `SELECT string_agg(g.name || ' ' || u.username, ', ')
 		FROM groups g LEFT JOIN group_members m ON m.group_id = g.id LEFT JOIN users u ON u.id = m.user_id`).Scan(&groups); err != nil {

@@ -187,4 +187,4 @@ func checkLength(value string, limit int) string {
 	return ""
 }
 
-func groupURL(id int64) string { return groupsPath + strconv.FormatInt(id, 10) + "/" }
+func groupURL(id int64) string { return groupsPath + formatID(id) + "/" }

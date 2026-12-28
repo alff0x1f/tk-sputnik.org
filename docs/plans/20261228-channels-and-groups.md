@@ -122,10 +122,10 @@ This task adds the migration with all the tables of the plan, the group pages an
 
 This task adds the channel list and the channel form. The rules "Admin pages" and "Errors" apply.
 
-- [ ] an admin can add and edit a channel with each type of audience
-- [ ] «Выше», «Ниже», «Скрыть» and «Показать» work, and the order stays correct after moves at the same time
-- [ ] each limit, a repeated name and a deleted group give 422 and keep the typed data
-- [ ] a guest and a member get 404 for each address and each action
+- [x] an admin can add and edit a channel with each type of audience
+- [x] «Выше», «Ниже», «Скрыть» and «Показать» work, and the order stays correct after moves at the same time
+- [x] each limit, a repeated name and a deleted group give 422 and keep the typed data
+- [x] a guest and a member get 404 for each address and each action
 
 ### Task 3: Public channels and the side menu
 

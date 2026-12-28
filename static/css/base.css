@@ -39,6 +39,7 @@ h2 {
 
 button,
 input,
+select,
 textarea {
   color: inherit;
   font: inherit;
@@ -1133,8 +1134,7 @@ dialog h2 {
   margin-bottom: var(--space-4);
 }
 
-.field input,
-.field textarea {
+.field :is(input, select, textarea) {
   display: block;
   width: 100%;
   min-width: 0;
@@ -1162,6 +1162,12 @@ dialog h2 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0 var(--space-3);
+}
+
+.field-note {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
 }
 
 .field-row {
@@ -1214,17 +1220,27 @@ dialog h2 {
   font-weight: 500;
 }
 
-a.row-name {
+a.row-name,
+.row-name a {
+  color: inherit;
   text-decoration: none;
 }
 
-a.row-name:hover {
+a.row-name:hover,
+.row-name a:hover {
   color: var(--accent);
 }
 
 .row-note {
   color: var(--muted);
   font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 /* The side columns get narrower, so the center stays the main one. */

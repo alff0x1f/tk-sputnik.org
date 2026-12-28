@@ -67,7 +67,7 @@ templ groupPage(v groupView) {
 				for _, m := range v.members {
 					<li>
 						<span class="row-name">{ m.Username }</span>
-						<form method="post" action={ templ.URL(groupURL(v.group.ID) + "members/" + strconv.FormatInt(m.ID, 10) + "/remove") }>
+						<form method="post" action={ templ.URL(groupURL(v.group.ID) + "members/" + formatID(m.ID) + "/remove") }>
 							<button class="button" aria-label={ "Убрать: " + m.Username }>Убрать</button>
 						</form>
 					</li>

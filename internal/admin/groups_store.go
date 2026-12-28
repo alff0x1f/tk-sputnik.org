@@ -18,9 +18,10 @@ const (
 )
 
 var (
-	errNameTaken   = errors.New("name is taken")
-	errUnknownUser = errors.New("unknown user")
-	errGroupInUse  = errors.New("a channel uses the group")
+	errNameTaken    = errors.New("name is taken")
+	errUnknownUser  = errors.New("unknown user")
+	errUnknownGroup = errors.New("unknown group")
+	errGroupInUse   = errors.New("a channel uses the group")
 )
 
 type group struct {
