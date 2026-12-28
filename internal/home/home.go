@@ -31,6 +31,10 @@ func (h handler) show(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if auth.LoadFailed(r.Context()) {
+		serverError(w)
+		return
+	}
 	user, _ := auth.CurrentUser(r.Context())
 	inMonth, err := events.Between(r.Context(), h.db, user.ID, month, month.AddDate(0, 1, -1))
 	if err != nil {
@@ -47,5 +51,9 @@ func (h handler) show(w http.ResponseWriter, r *http.Request) {
 
 func (h handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 	h.log.ErrorContext(r.Context(), "home failed", "error", err)
+	serverError(w)
+}
+
+func serverError(w http.ResponseWriter) {
 	http.Error(w, "Ошибка сервера. Попробуйте позже.", http.StatusInternalServerError)
 }

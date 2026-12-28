@@ -37,50 +37,50 @@ func TestMonthPage(t *testing.T) {
 	member := apptest.Register(t, address, "member")
 	guest := apptest.NewBrowser(t, address)
 
-	resp, body := guest.Get("/events/?month=2030-06")
+	resp, body := guest.Get("/events/?month=2086-06")
 	expectStatus(t, "empty month", resp, http.StatusOK)
-	expectText(t, "empty month", body, "Июнь 2030", "В этом месяце событий нет.", "?month=2030-05", "?month=2030-07",
+	expectText(t, "empty month", body, "Июнь 2086", "В этом месяце событий нет.", "?month=2086-05", "?month=2086-07",
 		`href="/events/" aria-current="page"`)
-	for _, month := range []string{"2030-13", "2030-6", "x", "10000-01"} {
+	for _, month := range []string{"2086-13", "2086-6", "x", "10000-01"} {
 		resp, _ = guest.Get("/events/?month=" + month)
 		expectStatus(t, month, resp, http.StatusNotFound)
 	}
 	_, body = guest.Get("/events/")
 	expectText(t, "current month", body, clubtime.FormatMonth(clubtime.Today()), `aria-current="date"`)
 
-	// The first day of June 2030 is a Saturday, so the grid starts on 27 May.
-	late := insert(t, pool, "Поздно", "2030-06-15", "2030-06-15", "19:00")
-	early := insert(t, pool, "Рано", "2030-06-15", "2030-06-15", "07:00")
-	noTime := insert(t, pool, "Без времени", "2030-06-15", "2030-06-15", "")
-	long := insert(t, pool, "Долго", "2030-06-15", "2030-06-16", "23:00")
-	started := insert(t, pool, "С мая", "2030-05-20", "2030-06-02", "")
+	// The first day of June 2086 is a Saturday, so the grid starts on 27 May.
+	late := insert(t, pool, "Поздно", "2086-06-15", "2086-06-15", "19:00")
+	early := insert(t, pool, "Рано", "2086-06-15", "2086-06-15", "07:00")
+	noTime := insert(t, pool, "Без времени", "2086-06-15", "2086-06-15", "")
+	long := insert(t, pool, "Долго", "2086-06-15", "2086-06-16", "23:00")
+	started := insert(t, pool, "С мая", "2086-05-20", "2086-06-02", "")
 	var may []string
 	for range 5 {
-		may = append(may, insert(t, pool, "Только май", "2030-05-28", "2030-05-28", ""))
+		may = append(may, insert(t, pool, "Только май", "2086-05-28", "2086-05-28", ""))
 	}
-	secret := insert(t, pool, "Тайна", "2030-06-15", "2030-06-15", "20:00")
-	deleted := insert(t, pool, "Удалено", "2030-06-15", "2030-06-15", "")
+	secret := insert(t, pool, "Тайна", "2086-06-15", "2086-06-15", "20:00")
+	deleted := insert(t, pool, "Удалено", "2086-06-15", "2086-06-15", "")
 	exec(t, pool, "UPDATE events SET members_only = true WHERE title = 'Тайна'")
 	exec(t, pool, "UPDATE events SET deleted_at = now() WHERE title = 'Удалено'")
 
-	_, body = guest.Get("/events/?month=2030-06")
+	_, body = guest.Get("/events/?month=2086-06")
 	_, list, _ := strings.Cut(body, "month-list")
-	expectOrder(t, list, `id="event-`+started, "20 мая – 2 июня 2030", `id="event-`+long, `id="event-`+noTime, `id="event-`+early, `id="event-`+late)
-	expectText(t, "guest", body, `href="/events/?month=2030-06#event-`+late+`" aria-label="Ещё 1, 15 июня"`,
-		`href="/events/?month=2030-05#event-`+may[2]+`" aria-label="Ещё 3, 28 мая"`,
-		`href="/events/?month=2030-06#event-`+long+`" aria-label="События, 15 июня"`, "Идут:")
+	expectOrder(t, list, `id="event-`+started, "20 мая – 2 июня 2086", `id="event-`+long, `id="event-`+noTime, `id="event-`+early, `id="event-`+late)
+	expectText(t, "guest", body, `href="/events/?month=2086-06#event-`+late+`" aria-label="Ещё 1, 15 июня"`,
+		`href="/events/?month=2086-05#event-`+may[2]+`" aria-label="Ещё 3, 28 мая"`,
+		`href="/events/?month=2086-06#event-`+long+`" aria-label="События, 15 июня"`, "Идут:")
 	expectNoText(t, "guest", body, "Тайна", "Удалено", "event-"+secret, "event-"+deleted, "/events/new", "Добавить", "Пойду")
 	expectNoText(t, "list of June", list, "Только май")
 
-	_, body = member.Get("/events/?month=2030-06")
-	expectText(t, "member", body, `aria-label="Ещё 2, 15 июня"`, "Тайна", `href="/events/new?date=2030-06-20"`, `href="/events/new"`)
+	_, body = member.Get("/events/?month=2086-06")
+	expectText(t, "member", body, `aria-label="Ещё 2, 15 июня"`, "Тайна", `href="/events/new?date=2086-06-20"`, `href="/events/new"`)
 	expectNoText(t, "member", body, "Удалено")
-	_, form := member.Get("/events/new?date=2030-06-20")
-	expectText(t, "form from a free day", form, `value="2030-06-20"`)
+	_, form := member.Get("/events/new?date=2086-06-20")
+	expectText(t, "form from a free day", form, `value="2086-06-20"`)
 
-	inMonth := map[string][]string{"month": {"2030-06"}}
+	inMonth := map[string][]string{"month": {"2086-06"}}
 	resp, body = member.Post("/events/"+late+"/join", address, inMonth)
-	if resp.URL.RequestURI() != "/events/?month=2030-06" || resp.URL.Fragment != "event-"+late {
+	if resp.URL.RequestURI() != "/events/?month=2086-06" || resp.URL.Fragment != "event-"+late {
 		t.Errorf("join opens %s", resp.URL)
 	}
 	expectText(t, "joined", body, "Вы идёте", "/events/"+late+"/leave", "/events/"+early+"/join")

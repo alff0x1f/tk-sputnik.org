@@ -79,4 +79,10 @@ func TestHome(t *testing.T) {
 	if _, body := member.Get("/"); upcoming(body) != "" || strings.Contains(body, "#event-") {
 		t.Error("a member sees a deleted event")
 	}
+	if _, err := pool.Exec(t.Context(), "ALTER TABLE sessions RENAME TO broken"); err != nil {
+		t.Fatal(err)
+	}
+	if resp, _ := member.Get("/"); resp.StatusCode != http.StatusInternalServerError {
+		t.Errorf("no sessions: status %d", resp.StatusCode)
+	}
 }
