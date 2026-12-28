@@ -27,9 +27,15 @@ func TestParseArgs(t *testing.T) {
 	}
 }
 
+// fullDisk has space for the title of a trial, but not for the report.
 type fullDisk struct{}
 
-func (fullDisk) Write([]byte) (int, error) { return 0, errors.New("no space left") }
+func (fullDisk) Write(p []byte) (int, error) {
+	if strings.Contains(string(p), "Пользователи") {
+		return 0, errors.New("no space left")
+	}
+	return len(p), nil
+}
 
 func TestPrintReportFails(t *testing.T) {
 	t.Parallel()

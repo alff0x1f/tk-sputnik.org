@@ -17,6 +17,9 @@ import (
 
 func main() {
 	trial, err := parseArgs(os.Args[1:])
+	if errors.Is(err, flag.ErrHelp) {
+		return
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "phpbb-import:", err)
 		os.Exit(2)
