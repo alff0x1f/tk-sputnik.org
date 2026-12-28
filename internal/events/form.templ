@@ -13,7 +13,7 @@ templ editPage(event Event, f form) {
 	@section("Изменить событие", eventURL(event.ID), "К событию") {
 		<h1>Изменить событие</h1>
 		@eventForm(f, "", "Сохранить")
-		<details class="event-delete">
+		<details class="delete">
 			<summary class="button">Удалить</summary>
 			<form method="post" action={ templ.URL(eventURL(event.ID) + "delete") }>
 				<p>Удалить событие «{ event.Title }»? Его больше никто не увидит.</p>
@@ -25,21 +25,21 @@ templ editPage(event Event, f form) {
 
 // eventForm sends the data to the address of the open page. An empty minDay means no limit.
 templ eventForm(f form, minDay, submit string) {
-	<form class="event-form" method="post">
-		<fieldset { f.describe("type")... }>
+	<form class="form" method="post">
+		<fieldset { f.errors.Describe("type")... }>
 			<legend>Тип</legend>
 			for _, t := range eventTypes {
 				<label><input type="radio" name="type" value={ t.key } checked?={ f.eventType == t.key } required/>@typeMark(t.key)</label>
 			}
-			@f.fieldError("type")
+			@f.errors.Message("type")
 		</fieldset>
-		<div class="event-field">
+		<div class="field">
 			<label for="title">Название</label>
-			<input id="title" name="title" value={ f.title } required maxlength={ maxLineLength } autocomplete="off" { f.describe("title")... }/>
-			@f.fieldError("title")
+			<input id="title" name="title" value={ f.title } required maxlength={ maxLineLength } autocomplete="off" { f.errors.Describe("title")... }/>
+			@f.errors.Message("title")
 		</div>
-		<div class="event-fields">
-			<div class="event-field">
+		<div class="fields">
+			<div class="field">
 				<label for="first_day">Первый день</label>
 				<input
 					id="first_day"
@@ -50,51 +50,37 @@ templ eventForm(f form, minDay, submit string) {
 						min={ minDay }
 					}
 					required
-					{ f.describe("first_day")... }
+					{ f.errors.Describe("first_day")... }
 				/>
-				@f.fieldError("first_day")
+				@f.errors.Message("first_day")
 			</div>
-			<div class="event-field">
+			<div class="field">
 				<label for="last_day">Последний день <span>необязательно</span></label>
-				<input id="last_day" name="last_day" type="date" value={ f.lastDay } { f.describe("last_day")... }/>
-				@f.fieldError("last_day")
+				<input id="last_day" name="last_day" type="date" value={ f.lastDay } { f.errors.Describe("last_day")... }/>
+				@f.errors.Message("last_day")
 			</div>
-			<div class="event-field">
+			<div class="field">
 				<label for="start_time">Время начала <span>необязательно</span></label>
-				<input id="start_time" name="start_time" type="time" value={ f.startTime } { f.describe("start_time")... }/>
-				@f.fieldError("start_time")
+				<input id="start_time" name="start_time" type="time" value={ f.startTime } { f.errors.Describe("start_time")... }/>
+				@f.errors.Message("start_time")
 			</div>
 		</div>
-		<div class="event-field">
+		<div class="field">
 			<label for="place">Место встречи</label>
-			<input id="place" name="place" value={ f.place } required maxlength={ maxLineLength } autocomplete="off" { f.describe("place")... }/>
-			@f.fieldError("place")
+			<input id="place" name="place" value={ f.place } required maxlength={ maxLineLength } autocomplete="off" { f.errors.Describe("place")... }/>
+			@f.errors.Message("place")
 		</div>
-		<div class="event-field">
+		<div class="field">
 			<label for="description">Описание <span>необязательно</span></label>
-			<textarea id="description" name="description" rows="6" maxlength={ maxDescriptionLength } { f.describe("description")... }>{ f.description }</textarea>
-			@f.fieldError("description")
+			<textarea id="description" name="description" rows="6" maxlength={ maxDescriptionLength } { f.errors.Describe("description")... }>{ f.description }</textarea>
+			@f.errors.Message("description")
 		</div>
-		<fieldset { f.describe("visibility")... }>
+		<fieldset { f.errors.Describe("visibility")... }>
 			<legend>Кто видит</legend>
 			<label><input type="radio" name="visibility" value={ visibleToAll } checked?={ f.visibility == visibleToAll } required/>Все</label>
 			<label><input type="radio" name="visibility" value={ visibleToMembers } checked?={ f.visibility == visibleToMembers } required/>Только участники</label>
-			@f.fieldError("visibility")
+			@f.errors.Message("visibility")
 		</fieldset>
 		<button class="button button-primary">{ submit }</button>
 	</form>
-}
-
-// describe connects a field with its message from fieldError.
-func (f form) describe(name string) templ.Attributes {
-	if f.errors[name] == "" {
-		return nil
-	}
-	return templ.Attributes{"aria-invalid": "true", "aria-describedby": name + "-error"}
-}
-
-templ (f form) fieldError(name string) {
-	if f.errors[name] != "" {
-		<p class="form-error" id={ name + "-error" }>{ f.errors[name] }</p>
-	}
 }

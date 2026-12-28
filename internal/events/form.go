@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/alff0x1f/tk-sputnik.org/internal/db"
+	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
 )
 
 const (
@@ -26,8 +27,7 @@ type form struct {
 	eventType, title, place, description string
 	firstDay, lastDay, startTime         string
 	visibility                           string
-	// errors has the names of the form fields as keys.
-	errors map[string]string
+	errors                               ui.FormErrors
 }
 
 func emptyForm(first time.Time) form {
@@ -63,7 +63,7 @@ func readForm(values url.Values) form {
 // validate fills the errors. The event is correct only if there are none.
 // The first day cannot be before notBefore. A zero notBefore means no limit.
 func (f *form) validate(notBefore time.Time) Event {
-	f.errors = map[string]string{}
+	f.errors = ui.FormErrors{}
 	event := Event{Type: f.eventType, Title: f.title, Place: f.place, Description: f.description,
 		MembersOnly: f.visibility == visibleToMembers}
 	if typeName(f.eventType) == "" {

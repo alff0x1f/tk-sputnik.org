@@ -29,7 +29,7 @@ The work is done when an admin makes a group, adds a member to it and gives it a
 - A channel has a name, a description, a position, an audience and a time when it was hidden. The audience is one value: all, members, or one group. The database refuses a group audience without a group, and a group with a different audience.
 - The names of channels are unique without regard to letter case. The same rule applies to the names of groups. A hidden channel keeps its name.
 - The database stores the channels that a member removed from their menu, not the channels in the menu. Thus, a new channel shows in the menus of all people who can see it.
-- The migration adds five channels in this order, with the audience «Все» and with the descriptions from `channelInfo` in `static/demo/home.js`: «Походы», «Снаряжение», «Школа туризма», «Жизнь клуба», «Велотуризм».
+- The migration adds no channels. The channels will come from an import of the old phpBB forum, which is a separate task.
 
 ### Access
 
@@ -97,7 +97,7 @@ The work is done when an admin makes a group, adds a member to it and gives it a
 
 ### Out of scope
 
-Topics and all their data: counts, the latest topic, unread marks, the tab «С непрочитанными» and «Новая тема». Groups for events, requests to join a group, many groups for one channel.
+The import from phpBB. Topics and all their data: counts, the latest topic, unread marks, the tab «С непрочитанными» and «Новая тема». Groups for events, requests to join a group, many groups for one channel.
 
 ## Validation Commands
 
@@ -112,11 +112,11 @@ Every task includes tests for its behaviour, and all these commands pass before 
 
 This task adds the migration with all the tables of the plan, the group pages and the new admin menu. The rules "Data", "Admin pages" and "Errors" apply. Show «Каналы» in the menu only when its page exists.
 
-- [ ] the migration works on a database with users and events, and adds the five channels
-- [ ] an admin can add and rename a group, and add and remove its members by nickname
-- [ ] incorrect and repeated names and unknown nicknames give 422 and keep the typed data
-- [ ] a group that a channel uses, hidden or not, cannot be deleted, and the page names the channel
-- [ ] a guest and a member get 404 for each address and each action
+- [x] the migration works on a database with users and events, and adds no channels
+- [x] an admin can add and rename a group, and add and remove its members by nickname
+- [x] incorrect and repeated names and unknown nicknames give 422 and keep the typed data
+- [x] a group that a channel uses, hidden or not, cannot be deleted, and the page names the channel
+- [x] a guest and a member get 404 for each address and each action
 
 ### Task 2: Channels in the admin section
 
@@ -139,4 +139,4 @@ This task adds the public pages, the personal menu and the menu middleware. The 
 ## Post-Completion
 
 - Registration is open to all, so any person can register and see the channels for «Только участники». Use a group for a channel that must be private.
-- Make the real groups and check the names and the descriptions of the five channels before you tell the club.
+- The list of channels is empty until the import, or until an admin adds a channel.

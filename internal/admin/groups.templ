@@ -1,0 +1,100 @@
+package admin
+
+import (
+	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
+	"strconv"
+)
+
+templ groupsPage(list groupList) {
+	@section("Группы", groupsPath) {
+		@ui.PageHeader(groupsPath) {
+			<h1>Группы</h1>
+		}
+		<div class="narrow">
+			<form class="form" method="post" action={ templ.URL(groupsPath) }>
+				<div class="field">
+					<label for="name">Новая группа</label>
+					<div class="field-row">
+						@nameInput(list.name, list.errors)
+						<button class="button button-primary">Создать</button>
+					</div>
+					@list.errors.Message("name")
+				</div>
+			</form>
+			if len(list.groups) == 0 {
+				<p>Групп пока нет.</p>
+			} else {
+				<ul class="rows">
+					for _, g := range list.groups {
+						<li>
+							<a class="row-name" href={ templ.URL(groupURL(g.ID)) }>{ g.Name }</a>
+							<span class="row-note">Участников: { strconv.Itoa(g.Count) }</span>
+						</li>
+					}
+				</ul>
+			}
+		</div>
+	}
+}
+
+templ groupPage(v groupView) {
+	@subPage(v.group.Name, groupsPath, "Группы") {
+		<form class="form" method="post" action={ templ.URL(groupURL(v.group.ID)) }>
+			<div class="field">
+				<label for="name">Название</label>
+				<div class="field-row">
+					@nameInput(v.name, v.errors)
+					<button class="button">Сохранить</button>
+				</div>
+				@v.errors.Message("name")
+			</div>
+		</form>
+		<h2>Участники <span class="count">{ strconv.Itoa(len(v.members)) }</span></h2>
+		<form class="form" method="post" action={ templ.URL(groupURL(v.group.ID) + "members") }>
+			<div class="field">
+				<label for="username">Никнейм</label>
+				<div class="field-row">
+					<input id="username" name="username" value={ v.username } required autocomplete="off" autocapitalize="none" spellcheck="false" { v.errors.Describe("username")... }/>
+					<button class="button button-primary">Добавить</button>
+				</div>
+				@v.errors.Message("username")
+			</div>
+		</form>
+		if len(v.members) == 0 {
+			<p>В группе пока никого нет.</p>
+		} else {
+			<ul class="rows">
+				for _, m := range v.members {
+					<li>
+						<span class="row-name">{ m.Username }</span>
+						<form method="post" action={ templ.URL(groupURL(v.group.ID) + "members/" + strconv.FormatInt(m.ID, 10) + "/remove") }>
+							<button class="button" aria-label={ "Убрать: " + m.Username }>Убрать</button>
+						</form>
+					</li>
+				}
+			</ul>
+		}
+		if len(v.channels) > 0 {
+			<div class="delete">
+				<p>Группу нельзя удалить, пока её используют каналы:</p>
+				<ul>
+					for _, name := range v.channels {
+						<li>{ name }</li>
+					}
+				</ul>
+			</div>
+		} else {
+			<details class="delete">
+				<summary class="button">Удалить</summary>
+				<form method="post" action={ templ.URL(groupURL(v.group.ID) + "delete") }>
+					<p>Удалить группу «{ v.group.Name }» и список её участников?</p>
+					<button class="button">Да, удалить</button>
+				</form>
+			</details>
+		}
+	}
+}
+
+templ nameInput(value string, errors ui.FormErrors) {
+	<input id="name" name="name" value={ value } required maxlength={ maxNameLength } autocomplete="off" { errors.Describe("name")... }/>
+}

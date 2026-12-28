@@ -1,0 +1,18 @@
+package ui
+
+// FormErrors has the names of the form fields as keys and the messages as values.
+type FormErrors map[string]string
+
+// Describe connects a field with its message from Message.
+func (e FormErrors) Describe(name string) templ.Attributes {
+	if e[name] == "" {
+		return nil
+	}
+	return templ.Attributes{"aria-invalid": "true", "aria-describedby": name + "-error"}
+}
+
+templ (e FormErrors) Message(name string) {
+	if e[name] != "" {
+		<p class="form-error" id={ name + "-error" }>{ e[name] }</p>
+	}
+}

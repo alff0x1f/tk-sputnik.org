@@ -20,6 +20,13 @@ func Routes(router *routegroup.Bundle, log *slog.Logger, db DB) {
 	mux.Handle("GET /admin/{$}", toUsers)
 	mux.HandleFunc("GET "+usersPath+"{$}", h.users)
 	mux.HandleFunc("POST "+usersPath+"{id}/role/{$}", h.setRole)
+	mux.HandleFunc("GET "+groupsPath+"{$}", h.groups)
+	mux.HandleFunc("POST "+groupsPath+"{$}", h.createGroup)
+	mux.HandleFunc("GET "+groupsPath+"{id}/{$}", h.group)
+	mux.HandleFunc("POST "+groupsPath+"{id}/{$}", h.renameGroup)
+	mux.HandleFunc("POST "+groupsPath+"{id}/delete", h.deleteGroup)
+	mux.HandleFunc("POST "+groupsPath+"{id}/members", h.addMember)
+	mux.HandleFunc("POST "+groupsPath+"{id}/members/{user}/remove", h.removeMember)
 
 	section := onlyAdmins(http.NewCrossOriginProtection().Handler(mux))
 	router.Handle("/admin", section)

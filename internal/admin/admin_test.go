@@ -41,19 +41,34 @@ func TestAccess(t *testing.T) {
 		}
 	}
 
+	if _, err := pool.Exec(t.Context(), `WITH g AS (INSERT INTO groups (name) VALUES ('Инструкторы') RETURNING id)
+		INSERT INTO group_members SELECT g.id, u.id FROM g, users u WHERE username = 'owner'`); err != nil {
+		t.Fatal(err)
+	}
+	paths := []string{"/admin", "/admin/", "/admin/users/", "/admin/users/1/role/", "/admin/unknown",
+		"/admin/groups/", "/admin/groups/1/", "/admin/groups/1/members", "/admin/groups/1/members/1/remove", "/admin/groups/1/delete"}
 	closed := map[string]apptest.Browser{"guest": apptest.NewBrowser(t, address), "member": member}
 	for name, b := range closed {
 		if _, body := b.Get("/"); strings.Contains(body, "admin/") {
 			t.Errorf("%s sees the link to the section", name)
 		}
-		for _, path := range []string{"/admin", "/admin/", "/admin/users/", "/admin/users/1/role/", "/admin/unknown"} {
+		for _, path := range paths {
 			resp, body := b.Get(path)
 			expectUnknown(t, b, name+" GET "+path, path, resp, body)
 			for _, origin := range []string{address, "https://evil.example"} {
-				resp, body := b.Post(path, origin, url.Values{"role": {"admin"}})
+				resp, body := b.Post(path, origin, url.Values{"role": {"admin"}, "name": {"Чужое"}, "username": {"member"}})
 				expectUnknown(t, b, name+" POST "+path+" from "+origin, path, resp, body)
 			}
 		}
+	}
+
+	var groups string
+	if err := pool.QueryRow(t.Context(), `SELECT string_agg(g.name || ' ' || u.username, ', ')
+		FROM groups g LEFT JOIN group_members m ON m.group_id = g.id LEFT JOIN users u ON u.id = m.user_id`).Scan(&groups); err != nil {
+		t.Fatal(err)
+	}
+	if groups != "Инструкторы owner" {
+		t.Errorf("a person without the right changed the groups: %q", groups)
 	}
 
 	if _, err := pool.Exec(t.Context(), "UPDATE users SET role = 'member' WHERE username = 'admin'"); err != nil {
