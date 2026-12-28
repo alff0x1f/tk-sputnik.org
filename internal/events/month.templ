@@ -1,0 +1,131 @@
+package events
+
+import (
+	"github.com/alff0x1f/tk-sputnik.org/internal/clubtime"
+	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
+	"strconv"
+	"time"
+)
+
+var weekDayNames = [weekDays]string{"Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"}
+
+templ monthPage(v monthView) {
+	@ui.Layout(clubtime.FormatMonth(v.month) + " — Календарь — Турклуб «Спутник»") {
+		<div class="shell">
+			@ui.SiteSide(Path)
+			<main class="content content-wide">
+				@ui.PageHeader(Path) {
+					<h1>Календарь</h1>
+				}
+				<div class="month-bar">
+					<a class="icon-button" href={ templ.URL(monthURL(v.month.AddDate(0, -1, 0))) } rel="nofollow" aria-label="Предыдущий месяц">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg>
+					</a>
+					<a class="icon-button" href={ templ.URL(monthURL(v.month.AddDate(0, 1, 0))) } rel="nofollow" aria-label="Следующий месяц">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg>
+					</a>
+					<h2>{ clubtime.FormatMonth(v.month) }</h2>
+					<a class="button" href={ templ.URL(Path) }>Сегодня</a>
+					<div class="month-legend">
+						for _, t := range eventTypes {
+							@typeMark(t.key)
+						}
+					</div>
+					if v.member {
+						<a class="button button-primary" href={ templ.URL(Path + "new") }>Добавить событие</a>
+					}
+				</div>
+				<div class="month-grid">
+					<div class="week-days" aria-hidden="true">
+						for _, name := range weekDayNames {
+							<span>{ name }</span>
+						}
+					</div>
+					for _, w := range v.weeks {
+						@weekRow(v, w)
+					}
+				</div>
+				<section class="month-list" aria-label="События месяца">
+					if len(v.groups) == 0 {
+						<p>В этом месяце событий нет.</p>
+					}
+					for _, group := range v.groups {
+						<section class="agenda-day" aria-label={ clubtime.FormatDay(group.date) }>
+							<div class="agenda-date" aria-hidden="true">
+								{ strconv.Itoa(group.date.Day()) }
+								<span>{ weekDayNames[daysBetween(clubtime.WeekStart(group.date), group.date)] }</span>
+							</div>
+							<div class="agenda-events">
+								for _, e := range group.events {
+									@listEvent(v, e)
+								}
+							</div>
+						</section>
+					}
+				</section>
+			</main>
+		</div>
+	}
+}
+
+templ weekRow(v monthView, w week) {
+	<div class="week">
+		for i, d := range w.days {
+			<div
+				class={ "day", "column-" + strconv.Itoa(i+1), templ.KV("day-outside", d.outside) }
+				if d.date.Equal(v.today) {
+					aria-current="date"
+				}
+			>
+				<span class="day-number">{ strconv.Itoa(d.date.Day()) }</span>
+				if v.member && !d.date.Before(v.today) {
+					<a class="day-new" href={ templ.URL(Path + "new?date=" + d.date.Format(time.DateOnly)) } rel="nofollow" aria-label={ "Добавить событие, " + clubtime.FormatDay(d.date) }>
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+					</a>
+				}
+				if d.first != nil {
+					<a class="day-list" href={ templ.URL(ListURL(v.month, *d.first)) } aria-label={ "События, " + clubtime.FormatDay(d.date) }></a>
+				}
+			</div>
+		}
+		for _, b := range w.bars {
+			<a
+				class={ "bar", "type-" + b.event.Type, "column-" + strconv.Itoa(b.column), "days-" + strconv.Itoa(b.days), "lane-" + strconv.Itoa(b.lane),
+					templ.KV("bar-before", b.before), templ.KV("bar-after", b.after), templ.KV("bar-ended", b.event.ended(v.today)) }
+				href={ templ.URL(eventURL(b.event.ID)) }
+				title={ typeName(b.event.Type) + ": " + b.event.Title }
+			>
+				if b.event.StartTime != "" && !b.before {
+					<span class="bar-time">{ b.event.StartTime }</span>
+				}
+				<span class="bar-title">{ b.event.Title }</span>
+			</a>
+		}
+		for i, d := range w.days {
+			if len(d.hidden) > 0 {
+				<a class={ "more", "column-" + strconv.Itoa(i+1) } href={ templ.URL(ListURL(v.month, d.hidden[0])) } aria-label={ "Ещё " + strconv.Itoa(len(d.hidden)) + ", " + clubtime.FormatDay(d.date) }>Ещё { strconv.Itoa(len(d.hidden)) }</a>
+			}
+		}
+	</div>
+}
+
+templ listEvent(v monthView, e Event) {
+	<article id={ anchor(e.ID) } class={ "agenda-event", "type-" + e.Type }>
+		<div class="agenda-data">
+			@typeMark(e.Type)
+			<h3><a href={ templ.URL(eventURL(e.ID)) }>{ e.Title }</a></h3>
+			<p>{ e.When() } · { e.Place }</p>
+			<p>
+				if e.ended(v.today) {
+					Участвовали:
+				} else {
+					Идут:
+				}
+				{ strconv.Itoa(e.Going) }
+			</p>
+		</div>
+		if v.member && !e.ended(v.today) {
+			@participation(e, v.month.Format(clubtime.MonthFormat))
+		}
+	</article>
+}

@@ -1,0 +1,110 @@
+package events
+
+import (
+	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
+	"github.com/alff0x1f/tk-sputnik.org/internal/clubtime"
+	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
+	"strconv"
+	"time"
+)
+
+type eventView struct {
+	event           Event
+	member, canEdit bool
+	// people is empty for a guest.
+	people []string
+	today  time.Time
+}
+
+// section is the frame of all pages about one event.
+templ section(title, backURL, backName string) {
+	@ui.Layout(title + " — Турклуб «Спутник»") {
+		<div class="shell">
+			@ui.SiteSide(Path)
+			<main class="content content-wide">
+				@ui.PageHeader(Path) {
+					<a class="back" href={ templ.URL(backURL) }><span aria-hidden="true">‹</span> { backName }</a>
+				}
+				<div class="event">
+					{ children... }
+				</div>
+			</main>
+		</div>
+	}
+}
+
+templ typeMark(key string) {
+	<span class={ "event-type", "type-" + key }>{ typeName(key) }</span>
+}
+
+templ eventPage(v eventView) {
+	@section(v.event.Title, monthURL(v.event.FirstDay), clubtime.FormatMonth(v.event.FirstDay)) {
+		@typeMark(v.event.Type)
+		<h1>{ v.event.Title }</h1>
+		<dl class="event-data">
+			<dt>Когда</dt>
+			<dd>{ v.event.When() }</dd>
+			<dt>Место встречи</dt>
+			<dd>{ v.event.Place }</dd>
+			<dt>Организатор</dt>
+			<dd>{ v.event.Author }</dd>
+		</dl>
+		if v.event.Description != "" {
+			<p class="event-description">{ v.event.Description }</p>
+		}
+		<h2>
+			if v.event.ended(v.today) {
+				Участвовали
+			} else {
+				Идут
+			}
+			<span class="count">{ strconv.Itoa(v.event.Going) }</span>
+		</h2>
+		if len(v.people) > 0 {
+			<ul class="event-people">
+				for _, name := range v.people {
+					<li><span class="avatar" aria-hidden="true">{ auth.Initials(name) }</span> <span>{ name }</span></li>
+				}
+			</ul>
+		}
+		if !v.event.ended(v.today) {
+			if v.member {
+				@participation(v.event, "")
+			} else {
+				<p>Войдите, чтобы отметиться</p>
+			}
+		}
+		if v.canEdit {
+			<p><a class="event-edit" href={ templ.URL(eventURL(v.event.ID) + "edit") }>Изменить событие</a></p>
+		}
+	}
+}
+
+// participation returns the person to the month, or to the event page if the month is empty.
+templ participation(e Event, month string) {
+	<form class="participation" method="post" action={ templ.URL(eventURL(e.ID) + participationAction(e)) }>
+		if month != "" {
+			<input type="hidden" name="month" value={ month }/>
+		}
+		if e.Joined {
+			<strong>Вы идёте</strong>
+			<button class="button" aria-label={ "Отменить: " + e.Title }>Отменить</button>
+		} else {
+			<button class="button button-primary" aria-label={ "Пойду: " + e.Title }>Пойду</button>
+		}
+	</form>
+}
+
+func participationAction(e Event) string {
+	if e.Joined {
+		return "leave"
+	}
+	return "join"
+}
+
+templ loginPage() {
+	@section("Новое событие", Path, "Календарь") {
+		<h1>Новое событие</h1>
+		<p>Войдите или зарегистрируйтесь, чтобы добавить событие. После входа здесь откроется форма.</p>
+	}
+}

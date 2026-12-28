@@ -38,7 +38,8 @@ h2 {
 }
 
 button,
-input {
+input,
+textarea {
   color: inherit;
   font: inherit;
 }
@@ -167,7 +168,7 @@ svg {
 
 /* Calendar */
 
-.calendar {
+.rail {
   grid-column: 4;
   padding: 1.75rem 0 var(--space-8) var(--gap);
 }
@@ -202,7 +203,7 @@ svg {
   padding: 1px 0;
 }
 
-.calendar td span {
+.calendar td :is(a, span) {
   display: inline-grid;
   place-items: center;
   width: 1.875rem;
@@ -210,21 +211,74 @@ svg {
   border-radius: 50%;
 }
 
-.calendar td[aria-current="date"] span {
+.calendar td a {
+  position: relative;
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.calendar td a::after {
+  content: "";
+  position: absolute;
+  bottom: 0.125rem;
+  width: 0.25rem;
+  height: 0.25rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.calendar td a:hover,
+.calendar td[aria-current="date"] :is(a, span) {
   background: var(--accent);
   color: var(--background);
   font-weight: 600;
 }
 
+.upcoming {
+  margin-top: var(--space-6);
+  overflow-wrap: anywhere;
+}
+
+.upcoming-event {
+  display: block;
+  margin-top: var(--space-4);
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--type);
+  color: inherit;
+  text-decoration: none;
+}
+
+.upcoming-event :is(strong, span) {
+  display: block;
+}
+
+.upcoming-event strong {
+  font-weight: 600;
+}
+
+.upcoming-event:hover strong {
+  color: var(--accent);
+}
+
+.upcoming-event span {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
 /* Buttons */
 
 .button {
+  display: inline-block;
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--background);
+  color: inherit;
   font-size: 0.875rem;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -572,6 +626,544 @@ dialog h2 {
   margin-top: var(--space-4);
 }
 
+/* Events */
+
+.type-hike {
+  --type: var(--type-hike);
+}
+
+.type-training {
+  --type: var(--type-training);
+}
+
+.type-lecture {
+  --type: var(--type-lecture);
+}
+
+.type-competition {
+  --type: var(--type-competition);
+}
+
+.type-other {
+  --type: var(--type-other);
+}
+
+.event-type {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--type);
+  font-size: 0.8125rem;
+}
+
+.event-type::before {
+  content: "";
+  width: 0.5625rem;
+  height: 0.5625rem;
+  border-radius: 0.1875rem;
+  background: var(--type);
+}
+
+.back {
+  margin-right: auto;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.back:hover {
+  text-decoration: underline;
+}
+
+.event {
+  max-width: var(--content-width);
+  overflow-wrap: anywhere;
+}
+
+.event h1 {
+  margin-bottom: var(--space-4);
+}
+
+.event h2 {
+  margin-top: var(--space-6);
+}
+
+.event-data {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+}
+
+.event-data dt {
+  color: var(--muted);
+}
+
+.event-data dd {
+  margin: 0;
+}
+
+.event-description {
+  margin: var(--space-6) 0 0;
+  white-space: pre-wrap;
+}
+
+.event-people {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-people li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.event-people .avatar {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.75rem;
+}
+
+.month-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.month-bar h2 {
+  font-size: 1.25rem;
+}
+
+.month-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin-inline: auto var(--space-2);
+}
+
+.month-grid {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-large);
+  overflow: hidden;
+}
+
+.week-days,
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.week-days span {
+  padding: var(--space-2) var(--space-3);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* The rows are for the numbers of the days, three bars and «Ещё». */
+.week {
+  grid-template-rows: 2.125rem repeat(3, 1.5625rem) 1.5rem;
+  row-gap: 2px;
+  border-top: 1px solid var(--line);
+}
+
+.column-1 {
+  grid-column-start: 1;
+}
+
+.column-2 {
+  grid-column-start: 2;
+}
+
+.column-3 {
+  grid-column-start: 3;
+}
+
+.column-4 {
+  grid-column-start: 4;
+}
+
+.column-5 {
+  grid-column-start: 5;
+}
+
+.column-6 {
+  grid-column-start: 6;
+}
+
+.column-7 {
+  grid-column-start: 7;
+}
+
+.days-1 {
+  grid-column-end: span 1;
+}
+
+.days-2 {
+  grid-column-end: span 2;
+}
+
+.days-3 {
+  grid-column-end: span 3;
+}
+
+.days-4 {
+  grid-column-end: span 4;
+}
+
+.days-5 {
+  grid-column-end: span 5;
+}
+
+.days-6 {
+  grid-column-end: span 6;
+}
+
+.days-7 {
+  grid-column-end: span 7;
+}
+
+.lane-1 {
+  grid-row: 2;
+}
+
+.lane-2 {
+  grid-row: 3;
+}
+
+.lane-3 {
+  grid-row: 4;
+}
+
+.day {
+  position: relative;
+  grid-row: 1 / -1;
+  padding: var(--space-1) var(--space-2);
+  border-left: 1px solid var(--line);
+}
+
+.day:first-child {
+  border-left: 0;
+}
+
+.day-outside {
+  background: var(--outside);
+  color: var(--muted);
+}
+
+.day-number {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.625rem;
+  height: 1.625rem;
+  border-radius: 50%;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.day[aria-current="date"] .day-number {
+  background: var(--accent);
+  color: var(--background);
+  font-weight: 600;
+}
+
+.day-new,
+.day-list {
+  position: absolute;
+  inset: 0;
+}
+
+.day-new:focus-visible,
+.day-list:focus-visible {
+  outline-offset: -3px;
+}
+
+.day-new {
+  padding: var(--space-2);
+  color: var(--accent);
+  text-align: right;
+}
+
+.day-new svg {
+  opacity: 0;
+}
+
+.day-new:is(:hover, :focus-visible) svg {
+  opacity: 1;
+}
+
+.day:has(.day-new:hover) {
+  background: var(--hover);
+}
+
+/* On a wide screen the bars open the events. */
+.day-list {
+  display: none;
+}
+
+.bar {
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin-inline: var(--space-1);
+  padding-inline: var(--space-2);
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--type) 13%, var(--background));
+  color: var(--type);
+  font-size: 0.8125rem;
+  text-decoration: none;
+}
+
+.bar-ended {
+  background: var(--ended);
+  color: var(--muted);
+}
+
+.bar:hover {
+  background: var(--type);
+  color: var(--background);
+}
+
+.bar-before {
+  margin-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.bar-after {
+  margin-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.bar-time {
+  font-size: 0.75rem;
+}
+
+.bar-title {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.more {
+  z-index: 1;
+  grid-row: 5;
+  justify-self: start;
+  margin-inline: var(--space-1);
+  padding-inline: var(--space-2);
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.more:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.month-list {
+  margin-top: var(--space-4);
+}
+
+.agenda-day {
+  display: grid;
+  grid-template-columns: 2.875rem minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.agenda-date {
+  padding-block: var(--space-1);
+  border-radius: var(--radius);
+  background: var(--ended);
+  font-size: 1.0625rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.agenda-date span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.agenda-events {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.agenda-event {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--type);
+  scroll-margin-top: var(--space-4);
+}
+
+.agenda-event:target {
+  background: var(--accent-tint);
+}
+
+.agenda-data {
+  flex: 1 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.agenda-event h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.agenda-event h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.agenda-event h3 a:hover {
+  color: var(--accent);
+}
+
+.agenda-event p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.participation {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.event > .participation {
+  margin-top: var(--space-4);
+}
+
+.event-edit {
+  color: var(--accent);
+}
+
+.event-delete {
+  margin-top: var(--space-8);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.event-delete summary {
+  width: max-content;
+  list-style: none;
+}
+
+.event-delete summary::-webkit-details-marker {
+  display: none;
+}
+
+.event-delete .button {
+  color: var(--error);
+}
+
+.event-form fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: 0;
+}
+
+.event-form legend,
+.event-field label {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.event-field label {
+  display: block;
+}
+
+.event-field label span {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.event-form fieldset label {
+  position: relative;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius);
+}
+
+.event-form fieldset label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.event-form fieldset label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.event-form fieldset input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.event-field {
+  min-width: 0;
+  margin-bottom: var(--space-4);
+}
+
+.event-field input,
+.event-field textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius);
+  background: var(--background);
+  font-size: 1rem;
+}
+
+.event-field textarea {
+  resize: vertical;
+}
+
+.event-form [aria-invalid] {
+  border-color: var(--error);
+}
+
+.event-form .form-error {
+  flex-basis: 100%;
+  margin: var(--space-1) 0 0;
+}
+
+.event-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 var(--space-3);
+}
+
 /* The side columns get narrower, so the center stays the main one. */
 @media (max-width: 70rem) {
   .shell {
@@ -622,7 +1214,7 @@ dialog h2 {
     background: var(--background);
   }
 
-  .calendar {
+  .rail {
     grid-column: 2;
     padding-top: var(--header-height);
   }
@@ -671,8 +1263,17 @@ dialog h2 {
     margin-right: 0;
   }
 
+  .rail {
+    padding-top: 0;
+    padding-left: 0;
+  }
+
   .calendar {
     display: none;
+  }
+
+  .upcoming {
+    margin-top: 0;
   }
 
   .content-wide {
@@ -684,6 +1285,72 @@ dialog h2 {
     font-size: 1.3125rem;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .event-fields {
+    display: block;
+  }
+
+  .month-legend {
+    order: 1;
+    width: 100%;
+    margin: 0;
+  }
+
+  .month-bar h2 {
+    margin-right: auto;
+  }
+
+  /* The small grid shows only the numbers of the days and thin color marks. */
+  .week {
+    grid-template-rows: 1.875rem repeat(4, 0.25rem);
+    padding-bottom: var(--space-1);
+  }
+
+  .week-days span {
+    padding-inline: 0;
+    text-align: center;
+  }
+
+  .day {
+    margin-bottom: calc(-1 * var(--space-1));
+    padding: 2px;
+    text-align: center;
+  }
+
+  .day-list {
+    display: block;
+  }
+
+  .day-new svg,
+  .day-new:has(+ .day-list) {
+    display: none;
+  }
+
+  .bar,
+  .more {
+    padding: 0;
+    overflow: hidden;
+    font-size: 0;
+    pointer-events: none;
+  }
+
+  .bar {
+    background: var(--type);
+  }
+
+  .bar-ended,
+  .more {
+    background: var(--field-line);
+  }
+
+  .bar span {
+    display: none;
+  }
+
+  .more {
+    justify-self: stretch;
+    border-radius: 0.375rem;
   }
 
   .search {

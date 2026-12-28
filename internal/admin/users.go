@@ -13,6 +13,7 @@ import (
 
 	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
 	"github.com/alff0x1f/tk-sputnik.org/internal/clubtime"
+	"github.com/alff0x1f/tk-sputnik.org/internal/db"
 )
 
 const (
@@ -110,11 +111,7 @@ func parsePage(value string) (int, bool) {
 	return page, err == nil && page > 0
 }
 
-// cleanSearch replaces the bytes that PostgreSQL text cannot hold, so the search finds nobody instead of failing.
-func cleanSearch(value string) string {
-	const replacement = "\uFFFD"
-	return strings.TrimSpace(strings.ReplaceAll(strings.ToValidUTF8(value, replacement), "\x00", replacement))
-}
+func cleanSearch(value string) string { return strings.TrimSpace(db.CleanText(value)) }
 
 func usersURL(search string, page int) string {
 	query := url.Values{}
