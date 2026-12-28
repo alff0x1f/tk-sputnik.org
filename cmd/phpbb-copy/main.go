@@ -22,6 +22,10 @@ func main() {
 	user := flag.String("user", "dev", "MySQL user")
 	password := flag.String("password", "dev", "MySQL password")
 	flag.Parse()
+	if flag.NArg() > 0 {
+		fmt.Fprintf(os.Stderr, "phpbb-copy: лишний аргумент «%s»\n", flag.Arg(0))
+		os.Exit(2)
+	}
 	if err := run(*container, *database, *user, *password); err != nil {
 		fmt.Fprintln(os.Stderr, "phpbb-copy:", err)
 		os.Exit(1)
