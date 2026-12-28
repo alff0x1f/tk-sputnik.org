@@ -18,6 +18,12 @@ func channelForm(name, description, audience string) url.Values {
 	return url.Values{"name": {name}, "description": {description}, "audience": {audience}}
 }
 
+func editForm(name, description, audience, oldAudience string) url.Values {
+	form := channelForm(name, description, audience)
+	form.Set("old_audience", oldAudience)
+	return form
+}
+
 func TestChannelForm(t *testing.T) {
 	t.Parallel()
 	pool, address := apptest.Start(t)
@@ -48,12 +54,12 @@ func TestChannelForm(t *testing.T) {
 	}
 
 	admin.Post("/admin/channels/3/hide", address, nil)
-	resp, _ := admin.Post("/admin/channels/3/edit", address, channelForm("Третий", "", "members"))
+	resp, _ := admin.Post("/admin/channels/3/edit", address, editForm("Третий", "", "members", "1"))
 	expectPage(t, "edit a hidden channel", resp, list)
 	if got := queryText(t, pool, "SELECT name || audience || (hidden_at IS NOT NULL) FROM channels WHERE id = 3"); got != "Третийmemberstrue" {
 		t.Errorf("edited channel: %q", got)
 	}
-	resp, _ = admin.Post("/admin/channels/3/edit", address, channelForm("тРЕТИЙ", strings.Repeat("я", 200), "2"))
+	resp, _ = admin.Post("/admin/channels/3/edit", address, editForm("тРЕТИЙ", strings.Repeat("я", 200), "2", "members"))
 	expectPage(t, "change the letter case", resp, list)
 	resp, _ = admin.Post(add, address, channelForm(strings.Repeat("😀", 40), "", "all"))
 	expectPage(t, "a name of 40 characters", resp, list)
@@ -61,15 +67,15 @@ func TestChannelForm(t *testing.T) {
 	before := queryText(t, pool, channelOrder)
 	for _, path := range []string{add, "/admin/channels/1/edit"} {
 		long := strings.Repeat("ю", 41)
-		resp, body = admin.Post(path, address, channelForm(long, strings.Repeat("э", 5000), "2"))
+		resp, body = admin.Post(path, address, editForm(long, strings.Repeat("э", 5000), "2", "all"))
 		expectRejected(t, path+" long", resp, body, "name", long, strings.Repeat("э", 5000), `value="2" selected`,
 			"Можно не больше 40 символов", "Можно не больше 200 символов", `id="description-error"`)
-		resp, body = admin.Post(path, address, channelForm("  ", "Текст", "members"))
+		resp, body = admin.Post(path, address, editForm("  ", "Текст", "members", "all"))
 		expectRejected(t, path+" empty", resp, body, "name", "Введите название", ">Текст</textarea>", `value="members" selected`)
-		resp, body = admin.Post(path, address, channelForm("ТРЕТИЙ", "Текст", "2"))
+		resp, body = admin.Post(path, address, editForm("ТРЕТИЙ", "Текст", "2", "all"))
 		expectRejected(t, path+" repeated", resp, body, "name", "Такой канал уже есть", `value="ТРЕТИЙ"`, ">Текст</textarea>", `value="2" selected`)
 		for _, audience := range []string{"99", "", "group", "x\x00\xff"} {
-			resp, body = admin.Post(path, address, channelForm("Новый", "Текст", audience))
+			resp, body = admin.Post(path, address, editForm("Новый", "Текст", audience, "all"))
 			expectRejected(t, path+" audience "+audience, resp, body, "audience", `value="Новый"`, ">Текст</textarea>", `value="" selected`)
 			expectNoText(t, path+" audience "+audience, body, `value="all" selected`)
 		}
@@ -79,6 +85,40 @@ func TestChannelForm(t *testing.T) {
 	}
 	resp, _ = admin.Post(add, address, channelForm("a\x00b\xff", "c\x00\xff", "all"))
 	expectPage(t, "wrong bytes", resp, list)
+}
+
+func TestOldChannelForm(t *testing.T) {
+	t.Parallel()
+	pool, address := apptest.Start(t)
+	admin := apptest.Register(t, address, "owner")
+	const path = "/admin/channels/1/edit"
+	admin.Post("/admin/groups/", address, url.Values{"name": {"Школа"}})
+	admin.Post("/admin/channels/new", address, channelForm("Походы", "", "all"))
+	_, body := admin.Get(path)
+	expectText(t, "form", body, `name="old_audience" value="all"`)
+	resp, _ := admin.Post(path, address, editForm("Походы", "", "1", "all"))
+	expectPage(t, "close the channel", resp, "/admin/channels/")
+
+	expectChannel := func(name, want string) {
+		t.Helper()
+		if got := queryText(t, pool, "SELECT audience || ' ' || description FROM channels"); got != want {
+			t.Errorf("%s: channel %q, want %q", name, got, want)
+		}
+	}
+	resp, body = admin.Post(path, address, editForm("Походы", "Новое", "all", "all"))
+	expectRejected(t, "old form", resp, body, "audience", ">Новое</textarea>", `value="1" selected`, `name="old_audience" value="1"`)
+	expectChannel("old form", "group ")
+	resp, body = admin.Post(path, address, editForm("Походы", "Новое", "members", "all"))
+	expectRejected(t, "old form with a new audience", resp, body, "audience", `value="members" selected`)
+	expectChannel("old form with a new audience", "group ")
+	resp, _ = admin.Post(path, address, channelForm("Походы", "Новое", "all"))
+	if resp.StatusCode != http.StatusUnprocessableEntity {
+		t.Errorf("no old audience: status %d", resp.StatusCode)
+	}
+	expectChannel("no old audience", "group ")
+	resp, _ = admin.Post(path, address, editForm("Походы", "Новое", "1", "1"))
+	expectPage(t, "second save", resp, "/admin/channels/")
+	expectChannel("second save", "group Новое")
 }
 
 func TestChannelOrder(t *testing.T) {

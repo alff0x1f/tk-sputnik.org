@@ -28,8 +28,10 @@ type channelForm struct {
 	name, description string
 	// audience is audienceAll, audienceMembers or the ID of a group.
 	audience string
-	groups   []group
-	errors   ui.FormErrors
+	// oldAudience is the audience of the channel when the form was opened. It is empty for a new channel.
+	oldAudience string
+	groups      []group
+	errors      ui.FormErrors
 }
 
 func channelFormOf(c channel) channelForm {
@@ -37,6 +39,7 @@ func channelFormOf(c channel) channelForm {
 	if c.GroupID != nil {
 		f.audience = formatID(*c.GroupID)
 	}
+	f.oldAudience = f.audience
 	return f
 }
 
@@ -45,6 +48,7 @@ func readChannelForm(values url.Values) channelForm {
 		name:        cleanLine(values.Get("name")),
 		description: lineBreaks.Replace(cleanLine(values.Get("description"))),
 		audience:    cleanLine(values.Get("audience")),
+		oldAudience: cleanLine(values.Get("old_audience")),
 	}
 }
 
@@ -104,8 +108,10 @@ func (h handler) updateChannel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.saveChannel(w, r, editChannelTitle, func(ctx context.Context, db DB, c channel) error {
-		c.ID = old.ID
-		return updateChannel(ctx, db, c)
+		if r.PostForm.Get("old_audience") != channelFormOf(old).audience {
+			return errAudienceChanged
+		}
+		return updateChannel(ctx, db, old, c)
 	})
 }
 
@@ -127,6 +133,18 @@ func (h handler) saveChannel(w http.ResponseWriter, r *http.Request, title strin
 			f.errors["name"] = "Такой канал уже есть"
 		case errors.Is(err, errUnknownGroup):
 			f.errors["audience"] = unknownAudience
+		case errors.Is(err, errAudienceChanged):
+			// An old form must not open a channel that another admin closed.
+			current, ok := h.loadChannel(w, r)
+			if !ok {
+				return
+			}
+			audience := channelFormOf(current).audience
+			if f.audience == f.oldAudience {
+				f.audience = audience
+			}
+			f.oldAudience = audience
+			f.errors["audience"] = "Пока форма была открыта, изменилось, кто видит канал. Проверьте выбор и сохраните ещё раз"
 		default:
 			h.finish(w, r, channelsPath, err)
 			return

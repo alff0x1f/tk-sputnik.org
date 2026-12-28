@@ -55,6 +55,9 @@ templ channelAction(c channel, action, name string) {
 templ channelFormPage(title string, f channelForm) {
 	@subPage(title, channelsPath, "Каналы") {
 		<form class="form" method="post">
+			if f.oldAudience != "" {
+				<input type="hidden" name="old_audience" value={ f.oldAudience }/>
+			}
 			<div class="field">
 				<label for="name">Название</label>
 				@nameInput(f.name, f.errors)

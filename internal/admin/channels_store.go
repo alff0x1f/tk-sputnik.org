@@ -73,9 +73,14 @@ func insertChannel(ctx context.Context, db DB, c channel) error {
 	})
 }
 
-func updateChannel(ctx context.Context, db DB, c channel) error {
-	_, err := db.Exec(ctx, "UPDATE channels SET name = $2, description = $3, audience = $4, group_id = $5 WHERE id = $1",
-		c.ID, c.Name, c.Description, c.Audience, c.GroupID)
+// updateChannel returns errAudienceChanged if the channel does not have the audience of old any more.
+func updateChannel(ctx context.Context, db DB, old, c channel) error {
+	tag, err := db.Exec(ctx, `UPDATE channels SET name = $2, description = $3, audience = $4, group_id = $5
+		WHERE id = $1 AND audience = $6 AND group_id IS NOT DISTINCT FROM $7`,
+		old.ID, c.Name, c.Description, c.Audience, c.GroupID, old.Audience, old.GroupID)
+	if err == nil && tag.RowsAffected() == 0 {
+		return errAudienceChanged
+	}
 	return channelError("update channel", err)
 }
 
