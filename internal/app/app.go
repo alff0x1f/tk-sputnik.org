@@ -37,7 +37,7 @@ func New(log *slog.Logger, db DB) http.Handler {
 
 	loadUser := auth.LoadUser(log, db)
 	pages := router.With(http.NewCrossOriginProtection().Handler, loadUser)
-	home.Routes(pages)
+	home.Routes(pages, log, db)
 	profile.Routes(pages)
 	auth.Routes(pages, log, db)
 	events.Routes(router.With(loadUser), log, db)

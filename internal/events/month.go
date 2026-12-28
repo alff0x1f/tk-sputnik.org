@@ -101,7 +101,7 @@ func newWeek(monday, month time.Time, events []Event) week {
 	// busy has the last taken day of each lane, counted from Monday.
 	busy := [maxLanes]int{-1, -1, -1}
 	for _, e := range events {
-		if !e.covers(monday, sunday) {
+		if !e.Covers(monday, sunday) {
 			continue
 		}
 		from, to := max(0, daysBetween(monday, e.FirstDay)), min(weekDays-1, daysBetween(monday, e.LastDay))
@@ -134,7 +134,7 @@ func daysBetween(from, to time.Time) int { return int(to.Sub(from) / (24 * time.
 func newList(month time.Time, events []Event) []dayGroup {
 	var groups []dayGroup
 	for _, e := range events {
-		if !e.covers(month, lastDay(month)) {
+		if !e.Covers(month, lastDay(month)) {
 			continue
 		}
 		if len(groups) == 0 || !groups[len(groups)-1].date.Equal(e.FirstDay) {
@@ -149,7 +149,7 @@ func newList(month time.Time, events []Event) []dayGroup {
 // ListURL returns the address of the event in the list of the month.
 // If the event is not in this month, it is the month of its first day.
 func ListURL(month time.Time, e Event) string {
-	if !e.covers(month, lastDay(month)) {
+	if !e.Covers(month, lastDay(month)) {
 		month = e.FirstDay
 	}
 	return monthURL(month) + "#" + anchor(e.ID)

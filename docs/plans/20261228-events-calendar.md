@@ -146,10 +146,10 @@ This task adds the grid, the list and the menu item. The rules "Month page" appl
 
 This task connects the home page to the events. The rules "Home page" and "Errors and styles" apply.
 
-- [ ] the small calendar marks the correct days, also for events across months, and each marked day opens the correct event in the list
-- [ ] «Ближайшие события» shows the next three events, also on a phone
-- [ ] a guest does not see members-only events on the home page, and nobody sees deleted events
-- [ ] a database failure gives status 500 on the home page
+- [x] the small calendar marks the correct days, also for events across months, and each marked day opens the correct event in the list
+- [x] «Ближайшие события» shows the next three events, also on a phone
+- [x] a guest does not see members-only events on the home page, and nobody sees deleted events
+- [x] a database failure gives status 500 on the home page
 
 ## Post-Completion
 

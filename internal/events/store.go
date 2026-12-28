@@ -34,6 +34,11 @@ func Between(ctx context.Context, db DB, userID int64, first, last time.Time) ([
 	return listEvents(ctx, db, " AND e.starts_on <= $3 AND e.ends_on >= $2"+eventOrder, userID, first, last)
 }
 
+// Upcoming returns the next events that have not ended. The userID is 0 for a guest.
+func Upcoming(ctx context.Context, db DB, userID int64, today time.Time, count int) ([]Event, error) {
+	return listEvents(ctx, db, " AND e.ends_on >= $2"+eventOrder+" LIMIT $3", userID, today, count)
+}
+
 func listEvents(ctx context.Context, db DB, condition string, args ...any) ([]Event, error) {
 	rows, err := db.Query(ctx, selectEvents+condition, args...)
 	if err != nil {

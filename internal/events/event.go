@@ -45,10 +45,13 @@ func typeName(key string) string {
 	return ""
 }
 
+// URL returns the address of the event page.
+func (e Event) URL() string { return eventURL(e.ID) }
+
 func (e Event) ended(today time.Time) bool { return e.LastDay.Before(today) }
 
-// covers tells if the event has at least one day in the period.
-func (e Event) covers(first, last time.Time) bool {
+// Covers tells if the event has at least one day in the period.
+func (e Event) Covers(first, last time.Time) bool {
 	return !e.FirstDay.After(last) && !e.LastDay.Before(first)
 }
 

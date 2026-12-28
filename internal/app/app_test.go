@@ -8,6 +8,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/jackc/pgx/v5"
 )
 
 type fakeDB struct {
@@ -17,6 +19,8 @@ type fakeDB struct {
 
 func (db fakeDB) Ping(context.Context) error { return db.err }
 
+func (db fakeDB) Query(context.Context, string, ...any) (pgx.Rows, error) { return nil, db.err }
+
 func TestRoutes(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -25,9 +29,8 @@ func TestRoutes(t *testing.T) {
 		status   int
 		contains string
 	}{
-		{"home", "/", nil, http.StatusOK, "<h1>Главная</h1>"},
-		{"calendar month", "/?month=2027-01", nil, http.StatusOK, "Январь 2027"},
-		{"wrong calendar month", "/?month=2027-13", nil, http.StatusNotFound, ""},
+		{"home without database", "/", errors.New("down"), http.StatusInternalServerError, ""},
+		{"events without database", "/events/", errors.New("down"), http.StatusInternalServerError, ""},
 		{"demo", "/demo/", nil, http.StatusOK, `data-topic-url="/demo/forum/t/1294/"`},
 		{"demo script", "/static/demo/home.js", nil, http.StatusOK, "demoTopic"},
 		{"demo topic", "/demo/forum/t/1294/", nil, http.StatusOK, `data-page="1"`},

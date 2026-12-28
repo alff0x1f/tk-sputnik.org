@@ -1,11 +1,13 @@
 package home
 
 import (
+	"github.com/alff0x1f/tk-sputnik.org/internal/clubtime"
+	"github.com/alff0x1f/tk-sputnik.org/internal/events"
 	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
 	"strconv"
 )
 
-templ page(c calendar) {
+templ page(c calendar, upcoming []events.Event) {
 	@ui.Layout("Турклуб «Спутник»") {
 		<div class="shell">
 			@ui.SiteSide("/")
@@ -14,7 +16,10 @@ templ page(c calendar) {
 					<h1>Главная</h1>
 				}
 			</main>
-			@calendarView(c)
+			<div class="rail">
+				@calendarView(c)
+				@upcomingView(upcoming)
+			</div>
 		</div>
 	}
 }
@@ -42,17 +47,37 @@ templ calendarView(c calendar) {
 				for _, week := range c.weeks {
 					<tr>
 						for _, day := range week {
-							if day == 0 {
-								<td></td>
-							} else if day == c.today {
-								<td aria-current="date"><span>{ strconv.Itoa(day) }</span></td>
-							} else {
-								<td><span>{ strconv.Itoa(day) }</span></td>
-							}
+							<td
+								if day.today {
+									aria-current="date"
+								}
+							>
+								if day.events != "" {
+									<a href={ templ.URL(day.events) } aria-label={ "События, " + clubtime.FormatDay(day.date) }>{ strconv.Itoa(day.number) }</a>
+								} else if day.number != 0 {
+									<span>{ strconv.Itoa(day.number) }</span>
+								}
+							</td>
 						}
 					</tr>
 				}
 			</tbody>
 		</table>
+	</section>
+}
+
+templ upcomingView(upcoming []events.Event) {
+	<section class="upcoming" aria-labelledby="upcoming-title">
+		<h2 id="upcoming-title">Ближайшие события</h2>
+		if len(upcoming) == 0 {
+			<p>Событий пока нет.</p>
+		}
+		for _, e := range upcoming {
+			<a class={ "upcoming-event", "type-" + e.Type } href={ templ.URL(e.URL()) }>
+				<strong>{ e.Title }</strong>
+				<span>{ e.When() }</span>
+				<span>{ e.Place }</span>
+			</a>
+		}
 	</section>
 }

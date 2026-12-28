@@ -1,40 +1,52 @@
 package home
 
 import (
-	"strconv"
 	"time"
+
+	"github.com/alff0x1f/tk-sputnik.org/internal/clubtime"
+	"github.com/alff0x1f/tk-sputnik.org/internal/events"
 )
-
-const monthFormat = "2006-01"
-
-var monthNames = [...]string{"Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
-	"Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"}
 
 type calendar struct {
 	title      string
 	prev, next string
-	// weeks start on Monday. Zero is a cell outside the month.
-	weeks [][7]int
-	// today is zero when the calendar shows another month.
-	today int
+	// weeks start on Monday.
+	weeks [][7]calendarDay
 }
 
-func newCalendar(month, today time.Time) calendar {
-	first := time.Date(month.Year(), month.Month(), 1, 0, 0, 0, 0, time.UTC)
+type calendarDay struct {
+	// number is zero for a cell outside the month.
+	number int
+	date   time.Time
+	today  bool
+	// events is the address of the first event of the day, or empty.
+	events string
+}
+
+// newCalendar needs the first day of the month, and its events in the order from events.Between.
+func newCalendar(month, today time.Time, inMonth []events.Event) calendar {
 	c := calendar{
-		title: monthNames[first.Month()-1] + " " + strconv.Itoa(first.Year()),
-		prev:  first.AddDate(0, -1, 0).Format(monthFormat),
-		next:  first.AddDate(0, 1, 0).Format(monthFormat),
+		title: clubtime.FormatMonth(month),
+		prev:  month.AddDate(0, -1, 0).Format(clubtime.MonthFormat),
+		next:  month.AddDate(0, 1, 0).Format(clubtime.MonthFormat),
 	}
-	if today.Year() == first.Year() && today.Month() == first.Month() {
-		c.today = today.Day()
-	}
-	offset := (int(first.Weekday()) + 6) % 7
-	days := first.AddDate(0, 1, -1).Day()
-	c.weeks = make([][7]int, (offset+days+6)/7)
-	for day := 1; day <= days; day++ {
-		cell := offset + day - 1
-		c.weeks[cell/7][cell%7] = day
+	last := month.AddDate(0, 1, -1)
+	for monday := clubtime.WeekStart(month); !monday.After(last); monday = monday.AddDate(0, 0, 7) {
+		var week [7]calendarDay
+		for i := range week {
+			date := monday.AddDate(0, 0, i)
+			if date.Month() != month.Month() {
+				continue
+			}
+			week[i] = calendarDay{number: date.Day(), date: date, today: date.Equal(today)}
+			for _, e := range inMonth {
+				if e.Covers(date, date) {
+					week[i].events = events.ListURL(month, e)
+					break
+				}
+			}
+		}
+		c.weeks = append(c.weeks, week)
 	}
 	return c
 }
