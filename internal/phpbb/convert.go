@@ -45,13 +45,19 @@ var (
 	manyBreaks    = regexp.MustCompile(`(?:\s*<br>\s*){3,}`)
 	emailPattern  = regexp.MustCompile(`^[^\s@<>"]+@[^\s@<>"]+$`)
 	schemePattern = regexp.MustCompile(`(?i)^https?://[^\s/]`)
+	// mobileMark is the text and the image that the old forum added to each post from a phone. Quotes have it too,
+	// sometimes without the first bracket or the end of the size tag.
+	mobileMark = regexp.MustCompile(`(?:\s|<br>)*<span class="post-small"><b><i>\[? ?` +
+		`(?:Сообщение оставлено с мобильного устройства|Post made via Mobile Device) \]</i></b>(?:</span>|\[/size\])` +
+		`(?:\s*<a href="[^"]*/mobile\.png"[^>]*>[^<]*</a>)?`)
 )
 
 // Convert returns safe HTML. The function resolve gives the address of the first target that exists.
 func Convert(text Text, resolve func([]Target) (string, bool)) (string, Problems) {
 	root, hasHTML := parse(text.Source, text.UID)
 	c := converter{resolve: resolve, attachments: text.Attachments, placed: map[int]bool{}}
-	result := outerBreaks.ReplaceAllString(c.children(root, false), "")
+	result := mobileMark.ReplaceAllString(c.children(root, false), "")
+	result = outerBreaks.ReplaceAllString(result, "")
 	if hasHTML {
 		result = manyBreaks.ReplaceAllString(result, "<br><br>")
 	}
