@@ -68,28 +68,44 @@ svg {
 /* Page */
 
 .shell {
+  --gap: var(--space-8);
   display: grid;
   grid-template-columns:
-    var(--side-width) minmax(var(--space-8), 1fr) minmax(0, var(--content-width))
-    var(--rail-width) minmax(var(--space-8), 1fr);
+    var(--side-width) minmax(var(--gap), 1fr) minmax(0, var(--content-width))
+    var(--rail-width) minmax(var(--gap), 1fr);
   min-height: 100vh;
 }
 
+/* The space below is for the account. */
 .side {
   position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
+  inset: 0 auto auto;
   grid-column: 1;
   align-self: start;
-  height: 100vh;
-  padding-inline: var(--space-4);
+  width: auto;
+  height: calc(100vh - var(--account-height));
+  margin: 0;
+  padding: 0 var(--space-4);
+  border: 0;
+  background: var(--background);
+  color: inherit;
   overflow-y: auto;
+}
+
+/* The menu is a popover only on a narrow screen. */
+@media (width > 61.25rem) {
+  .side {
+    display: block;
+  }
+
+  .page-header .menu-button {
+    display: none;
+  }
 }
 
 .content {
   grid-column: 3;
-  padding: 0 var(--space-8) var(--space-8) 0;
+  padding: 0 var(--gap) var(--space-8) 0;
   border-right: 1px solid var(--line);
 }
 
@@ -102,7 +118,6 @@ svg {
 
 .brand {
   display: flex;
-  flex: none;
   align-items: center;
   justify-content: center;
   height: var(--header-height);
@@ -141,14 +156,20 @@ svg {
 .page-header {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
   height: var(--header-height);
+}
+
+.page-header h1 {
+  min-width: 0;
+  margin-right: auto;
 }
 
 /* Calendar */
 
 .calendar {
   grid-column: 4;
-  padding: 1.75rem 0 var(--space-8) var(--space-8);
+  padding: 1.75rem 0 var(--space-8) var(--gap);
 }
 
 .calendar-header {
@@ -276,11 +297,14 @@ svg {
 }
 
 .account {
-  position: sticky;
+  position: fixed;
   bottom: 0;
-  margin-top: auto;
-  padding-block: var(--space-3) var(--space-4);
-  background: var(--background);
+  left: 0;
+  display: flex;
+  align-items: end;
+  width: var(--side-width);
+  height: var(--account-height);
+  padding: var(--space-3) var(--space-4) var(--space-4);
 }
 
 .account > .button {
@@ -548,44 +572,66 @@ dialog h2 {
   margin-top: var(--space-4);
 }
 
+/* The side columns get narrower, so the center stays the main one. */
+@media (max-width: 70rem) {
+  .shell {
+    --gap: var(--space-4);
+    --side-width: 14.25rem;
+    --rail-width: 16.75rem;
+  }
+}
+
 @media (max-width: 61.25rem) {
   .shell {
+    --header-height: 4.25rem;
     grid-template-columns: minmax(0, 1fr) var(--rail-width);
-    grid-template-rows: auto 1fr;
     padding-inline: var(--space-4);
   }
 
   .side {
-    position: static;
-    flex-direction: row;
-    grid-column: 1 / -1;
-    align-items: center;
-    align-self: auto;
-    gap: var(--space-2);
+    position: fixed;
+    inset: var(--header-height) auto 0 0;
+    align-self: stretch;
+    width: 15.125rem;
     height: auto;
-    overflow: visible;
-    margin-inline: calc(-1 * var(--space-4));
-    border-bottom: 1px solid var(--line);
+    padding-bottom: var(--space-6);
+    box-shadow: var(--shadow);
   }
 
   .brand {
-    height: 4.25rem;
+    height: 5.5rem;
   }
 
-  .brand img {
-    width: auto;
-    height: 3.5rem;
+  .menu-button {
+    flex: none;
+    margin-left: calc(-1 * var(--space-2));
   }
 
-  .menu {
-    display: flex;
-    gap: var(--space-1);
-    margin-left: auto;
+  .content {
+    grid-column: 1;
+  }
+
+  .content-wide {
+    grid-column: 1 / -1;
+  }
+
+  /* The header covers the calendar column too, so the account has the same position on every page. */
+  .content:not(.content-wide) > .page-header {
+    position: relative;
+    margin-right: calc(-1 * (var(--rail-width) + var(--gap) + 1px));
+    background: var(--background);
+  }
+
+  .calendar {
+    grid-column: 2;
+    padding-top: var(--header-height);
   }
 
   .account {
     position: static;
-    margin-top: 0;
+    flex: none;
+    width: auto;
+    height: auto;
     padding: 0;
   }
 
@@ -608,18 +654,6 @@ dialog h2 {
   .account-name {
     display: block;
   }
-
-  .content {
-    grid-column: 1;
-  }
-
-  .content-wide {
-    grid-column: 1 / -1;
-  }
-
-  .calendar {
-    grid-column: 2;
-  }
 }
 
 @media (max-width: 47.5rem) {
@@ -628,35 +662,27 @@ dialog h2 {
     min-height: 0;
   }
 
-  .menu svg {
-    display: none;
-  }
-
-  .menu-arrow {
-    width: auto;
-  }
-
   .content {
     padding: 0;
     border: 0;
   }
 
-  .page-header {
-    height: 4.25rem;
+  .content:not(.content-wide) > .page-header {
+    margin-right: 0;
   }
 
   .calendar {
-    max-width: 24rem;
-    margin-inline: auto;
-    padding: var(--space-2) 0 var(--space-8);
+    display: none;
   }
 
   .content-wide {
     padding-bottom: var(--space-8);
   }
 
-  .content-wide h1 {
-    font-size: 1.25rem;
+  .page-header h1 {
+    overflow: hidden;
+    font-size: 1.3125rem;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
@@ -698,24 +724,5 @@ dialog h2 {
 
   .users-role {
     flex: 1;
-  }
-}
-
-/* The logo, two links and the account do not fit in one row. */
-@media (max-width: 30rem) {
-  .side {
-    flex-wrap: wrap;
-    row-gap: 0;
-  }
-
-  .menu {
-    order: 1;
-    width: 100%;
-    margin-left: 0;
-    padding-bottom: var(--space-2);
-  }
-
-  .account {
-    margin-left: auto;
   }
 }

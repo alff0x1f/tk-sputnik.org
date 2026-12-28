@@ -10,7 +10,7 @@ import (
 templ usersPage(list userList) {
 	@ui.Layout("Пользователи — Турклуб «Спутник»") {
 		<div class="shell">
-			@ui.Side(usersPath) {
+			@ui.Side() {
 				<a href="/"><span class="menu-arrow" aria-hidden="true">‹</span> На сайт</a>
 				<a href={ templ.URL(usersPath) } aria-current="page">
 					<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 4.3a4 4 0 0 1 0 7.4M22 21v-1a6 6 0 0 0-4-5.6"></path></svg>
@@ -18,9 +18,9 @@ templ usersPage(list userList) {
 				</a>
 			}
 			<main class="content content-wide">
-				<header class="page-header">
+				@ui.PageHeader(usersPath) {
 					<h1>Пользователи <span class="count">{ strconv.Itoa(list.count) }</span></h1>
-				</header>
+				}
 				<form class="search" role="search" action={ templ.URL(usersPath) }>
 					<input type="search" name="q" value={ list.search } placeholder="Никнейм" aria-label="Поиск по никнейму" autocomplete="off" autocapitalize="none" spellcheck="false"/>
 					<button class="button">Найти</button>

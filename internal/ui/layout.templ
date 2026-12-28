@@ -22,25 +22,36 @@ templ Layout(title string) {
 	</html>
 }
 
-// Side shows the logo, the menu and the account. The children are the menu links.
-// The current argument is the path of the open page.
-templ Side(current string) {
-	<div class="side">
+// Side shows the logo and the menu. The children are the menu links.
+// On a narrow screen it is hidden, and the button in the PageHeader opens it.
+templ Side() {
+	<div class="side" id="side" popover>
 		<a class="brand" href="/">
 			<img src="/static/img/sputnik.png" width="158" height="79" alt="Спутник — клуб туристов"/>
 		</a>
 		<nav class="menu" aria-label="Разделы">
 			{ children... }
 		</nav>
-		<div class="account">
-			@auth.Account(current)
-		</div>
 	</div>
 }
 
-// SiteSide is the Side of the public pages.
+// PageHeader shows the menu button, the heading from the children and the account.
+// CSS moves the account to the bottom of the Side on a wide screen. The current argument is the path of the open page.
+templ PageHeader(current string) {
+	<header class="page-header">
+		<button type="button" class="icon-button menu-button" popovertarget="side" aria-label="Меню">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
+		</button>
+		{ children... }
+		<div class="account">
+			@auth.Account(current)
+		</div>
+	</header>
+}
+
+// SiteSide is the Side of the public pages. The current argument is the path of the open page.
 templ SiteSide(current string) {
-	@Side(current) {
+	@Side() {
 		<a
 			href="/"
 			if current == "/" {

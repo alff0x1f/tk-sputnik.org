@@ -11,9 +11,9 @@ templ page(user auth.User) {
 		<div class="shell">
 			@ui.SiteSide(auth.ProfilePath)
 			<main class="content">
-				<header class="page-header">
+				@ui.PageHeader(auth.ProfilePath) {
 					<h1>Профиль</h1>
-				</header>
+				}
 				<div class="profile">
 					<span class="avatar" aria-hidden="true">{ auth.Initials(user.Username) }</span>
 					<div>

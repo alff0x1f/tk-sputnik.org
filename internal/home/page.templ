@@ -10,9 +10,9 @@ templ page(c calendar) {
 		<div class="shell">
 			@ui.SiteSide("/")
 			<main class="content">
-				<header class="page-header">
+				@ui.PageHeader("/") {
 					<h1>Главная</h1>
-				</header>
+				}
 			</main>
 			@calendarView(c)
 		</div>
