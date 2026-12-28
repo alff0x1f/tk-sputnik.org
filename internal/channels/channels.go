@@ -47,9 +47,11 @@ func Routes(router *routegroup.Bundle, log *slog.Logger, db DB) {
 	mux.HandleFunc("POST "+path+"{id}/menu", h.changeMenu)
 	mux.HandleFunc("GET "+topicsPath+"{id}/{$}", h.showTopic)
 	mux.HandleFunc("GET "+postsPath+"{id}/{$}", h.showPost)
+	mux.HandleFunc("GET "+oldPath+"viewtopic.php", h.showOld(true))
+	mux.HandleFunc("GET "+oldPath+"viewforum.php", h.showOld(false))
 
 	section := h.guard(http.NewCrossOriginProtection().Handler(mux))
-	for _, prefix := range []string{path, topicsPath, postsPath} {
+	for _, prefix := range []string{path, topicsPath, postsPath, oldPath} {
 		router.Handle(prefix, section)
 	}
 }

@@ -193,13 +193,13 @@ This task adds the converter from a phpBB post to HTML and the smilies. The rule
 
 This task adds the importer, the report and the old addresses. The rules "Import", "Report" and "Internal links" apply. The README explains the import, the trial mode, the accounts with the same nickname and the use on production.
 
-- [ ] an import of the real copy into a separate database finishes in less than five minutes, and the numbers in the report agree with the source
-- [ ] a second import adds nothing, keeps all IDs and keeps a changed channel, pinned mark and closed mark of a topic
-- [ ] the importer stops without changes if a closed forum finds an open channel, or if there is no owner
-- [ ] imported records have their old IDs, new records get IDs after them, and `alff0x1f` stays the owner, can log in with the same password and has the old posts
-- [ ] accounts and channels that move to another ID keep all their data
-- [ ] the old addresses lead to the correct post, topic or channel, and closed ones give 404
-- [ ] on the real data, the largest topic (1,184 posts) and the largest channel (2,100 topics) open in less than 200 ms on each page
+- [x] an import of the real copy into a separate database finishes in less than five minutes, and the numbers in the report agree with the source
+- [x] a second import adds nothing, keeps all IDs and keeps a changed channel, pinned mark and closed mark of a topic
+- [x] the importer stops without changes if a closed forum finds an open channel, or if there is no owner
+- [x] imported records have their old IDs, new records get IDs after them, and `alff0x1f` stays the owner, can log in with the same password and has the old posts
+- [x] accounts and channels that move to another ID keep all their data
+- [x] the old addresses lead to the correct post, topic or channel, and closed ones give 404
+- [x] on the real data, the largest topic (1,184 posts) and the largest channel (2,100 topics) open in less than 200 ms on each page
 
 ## Post-Completion
 
