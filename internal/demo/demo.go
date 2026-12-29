@@ -9,12 +9,15 @@ import (
 	"github.com/go-pkgz/routegroup"
 )
 
-//go:embed home.html topic-*.html
+//go:embed home.html articles.html topic-*.html
 var pages embed.FS
 
 func Routes(router *routegroup.Bundle) {
 	router.HandleFunc("GET /demo/{$}", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFileFS(w, r, pages, "home.html")
+	})
+	router.HandleFunc("GET /demo/articles/{$}", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFileFS(w, r, pages, "articles.html")
 	})
 	router.HandleFunc("GET /demo/forum/t/1294/{$}", topic)
 }
