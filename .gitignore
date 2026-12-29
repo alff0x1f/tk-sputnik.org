@@ -4,3 +4,6 @@
 .openidea/
 .DS_Store
 .claude/
+# Reports have titles from closed forums, dumps have emails.
+/phpbb-*.txt
+/phpbb*.dump

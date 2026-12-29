@@ -51,7 +51,12 @@ templ usersTable(list userList) {
 		<tbody>
 			for _, m := range list.members {
 				<tr>
-					<td class="users-name">{ m.Username }</td>
+					<td class="users-name">
+						{ m.Username }
+						if !m.HasPassword {
+							<span class="row-note">Со старого форума</span>
+						}
+					</td>
 					<td data-label="Регистрация">{ clubtime.FormatDate(m.CreatedAt.In(clubtime.Zone)) }</td>
 					<td data-label="Был на сайте">{ formatVisit(m.VisitedOn, list.today) }</td>
 					<td data-label="Роль">

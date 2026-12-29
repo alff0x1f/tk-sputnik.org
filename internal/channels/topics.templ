@@ -1,0 +1,171 @@
+package channels
+
+import (
+	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
+	"github.com/alff0x1f/tk-sputnik.org/internal/clubtime"
+	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
+	"strconv"
+	"time"
+)
+
+templ topicList(v channelView) {
+	if len(v.topics) == 0 {
+		<p>Тем пока нет.</p>
+	} else {
+		if v.pages.last > 1 {
+			<div class="list-head">
+				@pageNumbers("Страницы тем", v.pages, "")
+			</div>
+		}
+		<div data-page={ strconv.Itoa(v.pages.current) }>
+			for _, t := range v.topics {
+				@topicItem(v.channel, t)
+			}
+		</div>
+		@nextPage(v.pages)
+	}
+}
+
+templ topicItem(c channel, t topicRow) {
+	<section class="topic" id={ "topic-" + strconv.FormatInt(t.ID, 10) }>
+		<span class="avatar" title={ t.Author } aria-hidden="true">{ auth.Initials(t.Author) }</span>
+		<div class="topic-data">
+			<h2>
+				if t.Pinned {
+					<span class="topic-mark">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 7 4 4H6l4-4zM12 14v7"></path></svg>
+						<span class="sr-only">Закреплена.</span>
+					</span>
+				}
+				if t.Closed {
+					<span class="topic-mark">
+						@lock()
+						<span class="sr-only">Закрыта.</span>
+					</span>
+				}
+				<a href={ templ.URL(topicURL(t.ID)) }>{ t.Title }</a>
+			</h2>
+			<p>
+				if t.Comments > 0 {
+					<svg class="topic-reply" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 6 6v3"></path></svg>
+				}
+				<span class="sr-only">Последнее сообщение:</span>
+				<b>{ t.LastAuthor }</b>
+				if t.LastExcerpt != "" {
+					· { t.LastExcerpt }
+				}
+			</p>
+		</div>
+		<div class="topic-channel">
+			@ui.ChannelMark(c.ID)
+			<span>{ c.Name }</span>
+		</div>
+		<div class="topic-activity">
+			@moment(t.LastAt, clubtime.FormatDate(t.LastAt.In(clubtime.Zone)))
+			<span>
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"></path></svg>
+				{ strconv.Itoa(t.Comments) }
+				<span class="sr-only">{ plural(t.Comments, "комментарий", "комментария", "комментариев") }</span>
+			</span>
+		</div>
+	</section>
+}
+
+templ topicPage(v topicView) {
+	@ui.Layout(v.Title + " — Турклуб «Спутник»") {
+		<div class="shell">
+			@ui.SiteSide(ui.ChannelURL(v.ChannelID))
+			<main class="content content-wide">
+				@ui.PageHeader(ui.ChannelURL(v.ChannelID)) {
+					<a class="back" href={ templ.URL(ui.ChannelURL(v.ChannelID)) }><span aria-hidden="true">‹</span> { v.ChannelName }</a>
+				}
+				<div class="thread">
+					<article class="leader" id={ postAnchor(v.leader.ID) }>
+						<div class="post-head">
+							@author(v.leader)
+						</div>
+						<h1>{ v.Title }</h1>
+						<div class="post-body">
+							@templ.Raw(v.leader.HTML)
+						</div>
+						if v.Closed {
+							<p class="topic-closed">
+								@lock()
+								Тема закрыта
+							</p>
+						}
+					</article>
+					if v.topic.Comments == 0 {
+						<p class="no-comments">Комментариев пока нет.</p>
+					} else {
+						<div class="list-head">
+							<h2>{ strconv.Itoa(v.topic.Comments) } { plural(v.topic.Comments, "комментарий", "комментария", "комментариев") }</h2>
+							@pageNumbers("Страницы комментариев", v.pages, v.pages.url(v.pages.last)+"#"+postAnchor(v.LastPostID))
+						</div>
+						<div data-page={ strconv.Itoa(v.pages.current) }>
+							for _, c := range v.comments {
+								<article id={ postAnchor(c.ID) }>
+									<div class="post-head">
+										@author(c.post)
+										<a class="post-number" href={ templ.URL(postURL(c.ID)) } title="Ссылка на комментарий">#{ strconv.Itoa(c.Number) }</a>
+									</div>
+									<div class="post-body">
+										@templ.Raw(c.HTML)
+									</div>
+								</article>
+							}
+						</div>
+						@nextPage(v.pages)
+					}
+				</div>
+			</main>
+		</div>
+	}
+}
+
+templ author(p post) {
+	<span class="avatar" aria-hidden="true">{ auth.Initials(p.Author) }</span>
+	<strong>{ p.Author }</strong>
+	@moment(p.CreatedAt, clubtime.FormatMoment(p.CreatedAt))
+}
+
+templ moment(t time.Time, text string) {
+	<time datetime={ t.In(clubtime.Zone).Format(time.RFC3339) }>{ text }</time>
+}
+
+templ lock() {
+	<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"></path></svg>
+}
+
+// pageNumbers shows the numbers only if there is more than one page. The end is the address of the last post.
+// The last page needs the script too, because the reader can return to a place that the script saved.
+templ pageNumbers(label string, p pages, end string) {
+	<nav class="page-numbers" aria-label={ label }>
+		if p.last > 1 {
+			for _, page := range p.numbers() {
+				if page == 0 {
+					<span>…</span>
+				} else {
+					<a
+						href={ templ.URL(p.url(page)) }
+						if page == p.current {
+							aria-current="page"
+						}
+					>{ strconv.Itoa(page) }</a>
+				}
+			}
+		}
+		if end != "" {
+			<a class="to-end" href={ templ.URL(end) }>В конец <span aria-hidden="true">›</span></a>
+		}
+	</nav>
+	if p.last > 1 {
+		<script type="module" src="/static/js/pages.js"></script>
+	}
+}
+
+templ nextPage(p pages) {
+	if p.current < p.last {
+		<a class="button next-page" rel="next" href={ templ.URL(p.url(p.current + 1)) }>Дальше</a>
+	}
+}

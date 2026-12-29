@@ -28,6 +28,8 @@ type member struct {
 	CreatedAt time.Time
 	// VisitedOn is nil when there was no visit since the site started to record them.
 	VisitedOn *time.Time
+	// HasPassword is false for an author from the old forum, who cannot log in.
+	HasPassword bool
 }
 
 // An empty search matches all users. strpos has no special characters, unlike LIKE.
@@ -42,7 +44,7 @@ func countMembers(ctx context.Context, db DB, search string) (int, error) {
 }
 
 func listMembers(ctx context.Context, db DB, search string, page int) ([]member, error) {
-	rows, err := db.Query(ctx, "SELECT id, username, role, created_at, visited_on"+matchesSearch+
+	rows, err := db.Query(ctx, "SELECT id, username, role, created_at, visited_on, password_hash IS NOT NULL"+matchesSearch+
 		" ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3", search, pageSize, (page-1)*pageSize)
 	if err != nil {
 		return nil, fmt.Errorf("select users: %w", err)

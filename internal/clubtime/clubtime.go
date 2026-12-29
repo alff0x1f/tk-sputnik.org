@@ -33,6 +33,12 @@ func FormatDate(t time.Time) string {
 	return fmt.Sprintf("%d %s %d", t.Day(), shortMonths[t.Month()-1], t.Year())
 }
 
+// FormatMoment returns the date and the time in Ufa, for example «12 июн 2010, 14:05».
+func FormatMoment(t time.Time) string {
+	t = t.In(Zone)
+	return FormatDate(t) + t.Format(", 15:04")
+}
+
 // FormatDay returns a date without the year, for example «16 января».
 func FormatDay(t time.Time) string {
 	return fmt.Sprintf("%d %s", t.Day(), dayMonths[t.Month()-1])

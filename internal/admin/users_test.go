@@ -11,7 +11,7 @@ import (
 	"github.com/alff0x1f/tk-sputnik.org/internal/apptest"
 )
 
-var nameCell = regexp.MustCompile(`<td class="users-name">([^<]*)</td>`)
+var nameCell = regexp.MustCompile(`<td class="users-name">\s*([^<]*?)\s*<`)
 
 func names(body string) []string {
 	var found []string

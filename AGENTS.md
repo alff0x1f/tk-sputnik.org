@@ -22,6 +22,8 @@ Website of the «Спутник» tourism club. Go, PostgreSQL, server-rendered 
 - `cmd/sputnik`: start and graceful shutdown.
 - `internal/app`: builds the router, middleware and `/healthz`. Dependencies are passed here by hand.
 - `internal/<feature>`: one package per feature, with its handlers and templates. It exposes `Routes`. See `internal/home`.
+- `internal/phpbb`: raw copy and import of the old forum, with the commands `cmd/phpbb-copy` and `cmd/phpbb-import`.
+  Posts in the database have ready HTML, which the pages do not escape.
 - `internal/ui`: layout and shared templ components.
 - `static`: assets, embedded into the binary.
 
