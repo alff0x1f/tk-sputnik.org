@@ -15,6 +15,8 @@ const paths = {
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
   plus: 'M4 12h16M12 4v16', left:'M15 6l-6 6 6 6', right:'M9 6l6 6-6 6',
   menu:'M3 6h18M3 12h18M3 18h18', close:'M5 5l14 14M19 5 5 19',
+  like:'M7 11v10H3V11ZM7 11l4-8q3 0 3 3v4h5q2.5 0 2 2.5l-1.5 6.5q-.5 2-2.5 2H7',
+  share:'M13 5l8 7-8 7v-4q-7 0-10 4 1-9 10-10Z',
   heart:'M12 21C9 18 2 14 2 8a5 5 0 0 1 10-1A5 5 0 0 1 22 8c0 6-7 10-10 13Z',
   down:'M6 9l6 6 6-6',
   bold:'M7 4h6a4 4 0 0 1 0 8H7ZM7 12h7a4 4 0 0 1 0 8H7Z',
@@ -308,6 +310,13 @@ function render() {
     showEditorAuthor();
     return;
   }
+  const video = videoFromKey(filter);
+  const watching = video && feed.querySelector('.watch');
+  // A new login must not stop the video or clear the comment field.
+  if (watching?.dataset.key === filter) {
+    renderVideoPeople(watching, video);
+    return;
+  }
   const newTopic = newTopicFromKey(filter);
   const article = filter === 'new-topic' || !!newTopic;
   $('main').classList.toggle('thread', article);
@@ -315,7 +324,7 @@ function render() {
   $('#crumbs').hidden = !article;
   $('#crumbs').replaceChildren();
   const task = taskFromKey(filter);
-  $('h1').textContent = filter === 'channels' ? 'Все каналы' : task ? sections.check : sections[filter] || channels[filter];
+  $('h1').textContent = filter === 'channels' ? 'Все каналы' : task ? sections.check : video ? sections.video : sections[filter] || channels[filter];
   $('#tabs').replaceChildren();
   if (filter === 'home') {
     for (const name of ['Свежее','Обсуждения','Из чатов']) {
@@ -330,11 +339,12 @@ function render() {
   $('.layout').classList.toggle('schedule', schedule);
   const todo = filter === 'check' || !!task;
   $('.layout').classList.toggle('todo', todo);
-  $('#new span').textContent = schedule ? 'Добавить событие' : todo ? 'Новая задача' : forum ? 'Новая тема' : 'Создать';
-  $('#new').setAttribute('aria-label', schedule ? 'Добавить событие' : todo ? 'Новая задача' : 'Создать тему');
-  const media = filter === 'photo' || filter === 'video';
+  $('#new span').textContent = schedule ? 'Добавить событие' : filter === 'video' || video ? 'Добавить видео' : todo ? 'Новая задача' : forum ? 'Новая тема' : 'Создать';
+  $('#new').setAttribute('aria-label', schedule ? 'Добавить событие' : filter === 'video' || video ? 'Добавить видео' : todo ? 'Новая задача' : 'Создать тему');
+  const media = filter === 'photo' || filter === 'video' || !!video;
   const directory = filter === 'members';
   $('.layout').classList.toggle('media', media || directory);
+  $('.layout').classList.toggle('videos', filter === 'video' || !!video);
   $('#school').hidden = !directory;
   if (directory) {
     query.placeholder = query.ariaLabel = 'Поиск по имени, роли или школе';
@@ -362,9 +372,14 @@ function render() {
     renderNewTopic(newTopic);
     return;
   }
-  query.placeholder = query.ariaLabel = media ? 'Поиск по названию, теме или году' : 'Поиск по ленте';
+  query.placeholder = query.ariaLabel = filter === 'video' ? 'Поиск по названию, автору, региону или году' : media ? 'Поиск по названию, теме или году' : 'Поиск по ленте';
+  if (video) {
+    renderVideo(video);
+    return;
+  }
   if (media) {
-    renderMedia(filter);
+    if (filter === 'video') renderVideos();
+    else renderPhotos();
     return;
   }
   if (filter === 'channels') {
@@ -572,7 +587,7 @@ function select(key) {
   const forum = key === 'chat' || typeof key === 'number';
   const article = key === 'new-topic' || !!newTopicFromKey(key);
   const hash = article ? '#' + key : forum ? (key === 'chat' ? '#forum' : '#forum-' + key) :
-    key === 'check' ? '#tasks' : typeof key === 'string' && key.startsWith('task-') ? '#' + key :
+    key === 'check' ? '#tasks' : typeof key === 'string' && /^(task|video)-/.test(key) ? '#' + key :
     ['channels','calendar','photo','video','members','saved'].includes(key) ? '#' + key : '';
   if (!feed) {
     location.assign($('.brand').href + hash);
@@ -588,9 +603,9 @@ function select(key) {
     tab = 'Все';
     $('#school').value = '';
   }
-  query.hidden = !hash || key === 'saved' || key === 'calendar' || article || !!taskFromKey(key);
+  query.hidden = !hash || key === 'saved' || key === 'calendar' || article || !!taskFromKey(key) || !!videoFromKey(key);
   $('#feature').hidden = $('#mobileEvents').hidden = key !== 'home';
-  const current = article ? 'chat' : taskFromKey(key) ? 'check' : String(key);
+  const current = article ? 'chat' : taskFromKey(key) ? 'check' : videoFromKey(key) ? 'video' : String(key);
   document.querySelectorAll('#side button').forEach(b => b.setAttribute('aria-current', b.dataset.key === current));
   render();
   window.scrollTo(0,0);
@@ -620,6 +635,7 @@ function initFeed() {
   query.oninput = render;
   $('#new').onclick = () => {
     if (filter === 'calendar') return eventForm();
+    if (filter === 'video' || videoFromKey(filter)) return videoForm();
     if (filter === 'check' || taskFromKey(filter)) return taskForm({});
     select('new-topic');
   };
@@ -637,6 +653,9 @@ function restoreSection() {
     return select('chat');
   }
   if (section === 'tasks' || section.startsWith('task-')) return select(taskFromKey(section) ? section : 'check');
+  if (videoFromKey(section)) return select(section);
+  if (section.startsWith('video-')) history.replaceState({key:'video'}, '', '#video');
+  if (section === 'video' || section.startsWith('video-')) return restoreVideos();
   const category = channels.findIndex((_, i) => section === 'forum-' + i);
   if (category >= 0) return select(category);
   select(['channels','calendar','photo','video','members','saved'].includes(section) ? section : history.state?.key ?? 'home');
