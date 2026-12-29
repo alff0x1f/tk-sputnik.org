@@ -10,7 +10,8 @@ import (
 )
 
 // Everything comes from this site. Scripts and styles inside the page are blocked too.
-const contentSecurityPolicy = "default-src 'self'; object-src 'none'; base-uri 'none'; " +
+// The blob: images are photos that the visitor adds to a text before it is sent.
+const contentSecurityPolicy = "default-src 'self'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; " +
 	"form-action 'self'; frame-ancestors 'none'"
 
 // The page is plain text and not a template, so it works when the templates are the cause of the panic.
