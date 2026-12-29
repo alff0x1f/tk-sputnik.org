@@ -2,6 +2,7 @@ const $ = selector => document.querySelector(selector);
 const paths = {
   home: 'M3 10 12 3l9 7v10H15v-7H9v7H3Z',
   chat: 'M20 11a8.5 8.5 0 0 1-12 8L3 21l1.5-5A8.5 8.5 0 1 1 20 11Z',
+  articles: 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h4',
   calendar: 'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4m8-4v4',
   photo: 'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM3 17l6-6 10 10M14 16l4-4 3 3M15 8a1 1 0 1 0 2 0 1 1 0 1 0-2 0',
   video: 'M5 4h14q3 0 3 3v10q0 3-3 3H5q-3 0-3-3V7q0-3 3-3ZM10 9l5 3-5 3Z',
@@ -35,7 +36,7 @@ const paths = {
 const icon = key => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[key]}"/></svg>`;
 document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.dataset.icon));
 
-const sections = {home:'Главная', chat:'Обсуждения', calendar:'Календарь', photo:'Фотоархив',
+const sections = {home:'Главная', chat:'Обсуждения', articles:'Статьи', calendar:'Календарь', photo:'Фотоархив',
   video:'Видео', members:'Члены клуба', check:'Задачи', box:'Склад', saved:'Сохранённое'};
 const channelInfo = [
   {name:'Походы', description:'Маршруты, поиск попутчиков и сборы перед выходом.'},
@@ -580,6 +581,10 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape') closeMenu(); 
 document.addEventListener('click', e => { if(!e.target.closest('#side,#menu')) closeMenu(); });
 function select(key) {
   closeMenu();
+  if (key === 'articles') {
+    location.assign($('.brand').href + 'articles/');
+    return;
+  }
   if (key === 'box') {
     show('Склад', '<p>Свободно сейчас</p>' + [['Палатки','3 из 5'],['Горелки','4 из 6'],['Ледорубы','8 из 10']].map(([name,n]) => `<p class="row reply">${name}<strong>${n}</strong></p>`).join(''));
     return;
@@ -666,6 +671,9 @@ if (feed) {
   initFeed();
   window.addEventListener('popstate', restoreSection);
   restoreSection();
+} else if ($('.articles')) {
+  updateChannelCounts();
+  $('#sections [data-key="articles"]').setAttribute('aria-current', 'true');
 } else {
   updateChannelCounts();
   $('#sections [data-key="chat"]').setAttribute('aria-current', 'true');
