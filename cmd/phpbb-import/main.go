@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/alff0x1f/tk-sputnik.org/internal/config"
 	"github.com/alff0x1f/tk-sputnik.org/internal/db"
 	"github.com/alff0x1f/tk-sputnik.org/internal/phpbb"
 )
@@ -51,16 +52,16 @@ func parseArgs(args []string) (trial bool, err error) {
 func run(trial bool) (*phpbb.Report, error) {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	address := os.Getenv("DATABASE_URL")
-	if address == "" {
-		return nil, errors.New("DATABASE_URL is not set")
+	cfg, err := config.Load(os.Getenv)
+	if err != nil {
+		return nil, fmt.Errorf("load config: %w", err)
 	}
-	pool, err := db.Open(ctx, address)
+	pool, err := db.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return nil, fmt.Errorf("open database: %w", err)
 	}
 	defer pool.Close()
-	return phpbb.Import(ctx, pool, phpbb.Schema, trial)
+	return phpbb.Import(ctx, pool, phpbb.Schema, cfg.MediaDir, trial)
 }
 
 func printReport(w io.Writer, report *phpbb.Report, trial bool) error {

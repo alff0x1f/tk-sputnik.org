@@ -328,7 +328,7 @@ func TestMenuOnPages(t *testing.T) {
 	}
 
 	var logs logBuffer
-	srv := httptest.NewServer(app.New(slog.New(slog.NewTextHandler(&logs, nil)), brokenMenu{pool}))
+	srv := httptest.NewServer(app.New(slog.New(slog.NewTextHandler(&logs, nil)), brokenMenu{pool}, t.TempDir()))
 	defer srv.Close()
 	b := apptest.NewBrowser(t, srv.URL)
 	b.Post("/login/", srv.URL, apptest.Credentials("member", "long password"))

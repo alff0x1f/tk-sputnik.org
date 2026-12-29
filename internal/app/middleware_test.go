@@ -52,7 +52,7 @@ func TestPanicAfterPartialResponseClosesConnection(t *testing.T) {
 
 func TestSecurityHeaders(t *testing.T) {
 	rec := httptest.NewRecorder()
-	New(slog.New(slog.DiscardHandler), fakeDB{}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	New(slog.New(slog.DiscardHandler), fakeDB{}, t.TempDir()).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
 
 	for _, name := range []string{"Content-Security-Policy", "X-Content-Type-Options", "Referrer-Policy"} {
 		if rec.Header().Get(name) == "" {

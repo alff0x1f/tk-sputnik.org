@@ -1,6 +1,7 @@
 package phpbb
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"html"
@@ -45,6 +46,9 @@ type oldUser struct {
 	name         string
 	email        *string
 	registeredAt time.Time
+	// avatar is empty if the user has an avatar, but its file is lost.
+	avatar    []byte
+	hasAvatar bool
 }
 
 // forumData is the part of the raw copy that the importer uses.
@@ -177,17 +181,18 @@ func (r reader) users(ctx context.Context, data *forumData, _ *Report) error {
 			authors[*p.authorID] = true
 		}
 	}
-	rows, err := r.tx.Query(ctx, "SELECT user_id, username, nullif(user_email, ''), user_regdate FROM "+r.schema+".users ORDER BY user_id")
+	rows, err := r.tx.Query(ctx, fmt.Sprintf(`SELECT u.user_id, u.username, nullif(u.user_email, ''), u.user_regdate, u.user_avatar_type > 0, a.image
+		FROM %[1]s.users u LEFT JOIN %[1]s.avatars a ON a.user_id = u.user_id ORDER BY u.user_id`, r.schema))
 	if err != nil {
 		return err
 	}
 	var u oldUser
 	var seconds int64
-	_, err = pgx.ForEachRow(rows, []any{&u.id, &u.name, &u.email, &seconds}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&u.id, &u.name, &u.email, &seconds, &u.hasAvatar, &u.avatar}, func() error {
 		if !authors[u.id] {
 			return nil
 		}
-		user := oldUser{id: u.id, name: html.UnescapeString(u.name), registeredAt: time.Unix(seconds, 0)}
+		user := oldUser{id: u.id, name: html.UnescapeString(u.name), registeredAt: time.Unix(seconds, 0), hasAvatar: u.hasAvatar, avatar: bytes.Clone(u.avatar)}
 		if u.email != nil {
 			email := html.UnescapeString(*u.email)
 			user.email = &email

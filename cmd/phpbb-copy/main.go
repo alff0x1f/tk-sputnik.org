@@ -21,18 +21,19 @@ func main() {
 	database := flag.String("database", "phpbb", "MySQL database")
 	user := flag.String("user", "dev", "MySQL user")
 	password := flag.String("password", "dev", "MySQL password")
+	avatars := flag.String("avatars", "../django/media/forum/avatars", "directory with the avatar files")
 	flag.Parse()
 	if flag.NArg() > 0 {
 		fmt.Fprintf(os.Stderr, "phpbb-copy: лишний аргумент «%s»\n", flag.Arg(0))
 		os.Exit(2)
 	}
-	if err := run(*container, *database, *user, *password); err != nil {
+	if err := run(*container, *database, *user, *password, *avatars); err != nil {
 		fmt.Fprintln(os.Stderr, "phpbb-copy:", err)
 		os.Exit(1)
 	}
 }
 
-func run(container, database, user, password string) error {
+func run(container, database, user, password, avatars string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 	address := os.Getenv("DATABASE_URL")
@@ -56,5 +57,5 @@ func run(container, database, user, password string) error {
 		}
 		return nil
 	}
-	return phpbb.Copy(ctx, pool, phpbb.Schema, source, os.Stdout)
+	return phpbb.Copy(ctx, pool, phpbb.Schema, source, os.DirFS(avatars), os.Stdout)
 }

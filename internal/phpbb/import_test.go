@@ -2,7 +2,10 @@ package phpbb_test
 
 import (
 	"context"
+	"encoding/hex"
+	"io/fs"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 
@@ -11,6 +14,9 @@ import (
 	"github.com/alff0x1f/tk-sputnik.org/internal/apptest"
 	"github.com/alff0x1f/tk-sputnik.org/internal/phpbb"
 )
+
+// gifImage has one pixel.
+const gifImage = "47494638396101000100800000000000ffffff21f90401000000002c00000000010001000002024401003b"
 
 // oldForum has invented data. The user 2 is not the owner of the site, who has the ID 40 there.
 const oldForum = `
@@ -22,9 +28,11 @@ CREATE TABLE topics (topic_id bigint, forum_id bigint, topic_title text, topic_t
 INSERT INTO topics VALUES (10, 3, 'Река &lt;Инзер&gt;', 0, 0, 1, 0, 0), (11, 3, 'Правила', 1, 1, 1, 5, 0), (12, 19, 'Секрет', 2, 0, 1, 0, 0),
 	(13, 2, 'Река &lt;Инзер&gt;', 0, 2, 1, 0, 14), (14, 2, 'Уже не там', 0, 2, 1, 0, 10), (15, 3, 'Без постов', 0, 0, 1, 0, 0),
 	(16, 3, 'Спам', 0, 0, 0, 0, 0), (17, 2, 'Ушла в никуда', 0, 2, 1, 0, 99);
-CREATE TABLE users (user_id bigint, username text, user_email text, user_regdate bigint);
-INSERT INTO users VALUES (1, 'Anonymous', '', 0), (2, 'Анна&amp;Ко', 'same@example.com', 1200000000), (3, 'Борис', 'same@example.com', 1200000000),
-	(40, 'Владелец', 'owner@example.com', 1200000000), (41, 'Молчун', 'silent@example.com', 1200000000), (90, 'Спамер', '', 1200000000);
+CREATE TABLE users (user_id bigint, username text, user_email text, user_regdate bigint, user_avatar_type bigint);
+INSERT INTO users VALUES (1, 'Anonymous', '', 0, 0), (2, 'Анна&amp;Ко', 'same@example.com', 1200000000, 1), (3, 'Борис', 'same@example.com', 1200000000, 2),
+	(40, 'Владелец', 'owner@example.com', 1200000000, 1), (41, 'Молчун', 'silent@example.com', 1200000000, 1), (90, 'Спамер', '', 1200000000, 0);
+CREATE TABLE avatars (user_id bigint, image bytea);
+INSERT INTO avatars VALUES (2, decode('` + gifImage + `', 'hex')), (40, decode('` + gifImage + `', 'hex')), (3, ''), (41, 'x');
 CREATE TABLE posts (post_id bigint, topic_id bigint, poster_id bigint, post_username text, post_time bigint, post_approved bigint, post_text text, bbcode_uid text);
 INSERT INTO posts VALUES
 	(100, 10, 40, '', 1276284600, 1, '[b:u1]Идём[/b:u1] <!-- m --><a class="postlink" href="http://veloufa.ru/forum/viewtopic.php?t=13&amp;start=2">http://veloufa.ru/forum/viewtopic.php?t=13&amp;start=2</a><!-- m -->', 'u1'),
@@ -42,12 +50,14 @@ type site struct {
 	pool    *pgxpool.Pool
 	address string
 	copy    string
+	media   string
 }
 
 func startSite(t *testing.T) site {
 	t.Helper()
-	pool, address := apptest.Start(t)
-	s := site{t, pool, address, queryText(t, pool, "SELECT current_schema() || '_copy'")}
+	media := t.TempDir()
+	pool, address := apptest.StartWithMedia(t, media)
+	s := site{t, pool, address, queryText(t, pool, "SELECT current_schema() || '_copy'"), media}
 	s.exec("CREATE SCHEMA " + s.copy)
 	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), "DROP SCHEMA "+s.copy+" CASCADE") })
 	s.exec("SET LOCAL search_path = " + s.copy + ";" + oldForum)
@@ -63,7 +73,7 @@ func (s site) exec(query string, args ...any) {
 
 func (s site) run(trial bool) string {
 	s.t.Helper()
-	report, err := phpbb.Import(s.t.Context(), s.pool, s.copy, trial)
+	report, err := phpbb.Import(s.t.Context(), s.pool, s.copy, s.media, trial)
 	if err != nil {
 		s.t.Fatal(err)
 	}
@@ -88,10 +98,25 @@ func (s site) state() string {
 	return strings.Join(parts, "\n")
 }
 
+// files is the list of the files in the media directory.
+func (s site) files() string {
+	s.t.Helper()
+	var names []string
+	if err := fs.WalkDir(os.DirFS(s.media), ".", func(path string, entry fs.DirEntry, err error) error {
+		if err == nil && !entry.IsDir() {
+			names = append(names, path)
+		}
+		return err
+	}); err != nil {
+		s.t.Fatal(err)
+	}
+	return strings.Join(names, " ")
+}
+
 func (s site) expectError(name, want string) {
 	s.t.Helper()
 	before := s.state()
-	if _, err := phpbb.Import(s.t.Context(), s.pool, s.copy, false); err == nil || !strings.Contains(err.Error(), want) {
+	if _, err := phpbb.Import(s.t.Context(), s.pool, s.copy, s.media, false); err == nil || !strings.Contains(err.Error(), want) {
 		s.t.Errorf("%s: error %v, want %q", name, err, want)
 	}
 	expect(s.t, name+" changes the data", s.state(), before)
@@ -120,9 +145,11 @@ func TestImport(t *testing.T) {
 	before := s.state()
 	trial := s.run(true)
 	expect(t, "a trial changes the data", s.state(), before)
+	expect(t, "files after a trial", s.files(), "")
 	report := s.run(false)
 	expect(t, "report of the trial", trial, report)
 	expect(t, "report", report, `Пользователи: новых 2, обновлено 1, без изменений 0
+Аватарки: новых 2, обновлено 0, без изменений 0
 Каналы: новых 3, обновлено 0, без изменений 1
 Темы: новых 3, обновлено 0, без изменений 0
 Посты: новых 6, обновлено 0, без изменений 0
@@ -162,6 +189,9 @@ func TestImport(t *testing.T) {
   тема 11: Правила
 
 Перенесённые темы без новой темы: 17
+
+Пользователи, у которых файл аватарки потерян или повреждён: 1
+  3
 `)
 
 	s.expectQuery("users", "SELECT string_agg(concat_ws(' ', id, phpbb_id, username, role, email, password_hash IS NULL, extract(epoch FROM created_at)::int = 1200000000), E'\\n' ORDER BY id) FROM users",
@@ -170,6 +200,7 @@ func TestImport(t *testing.T) {
 40 40 Владелец owner owner@example.com f t
 91 Чужой member f f
 92 Третий member f f`)
+	s.expectQuery("avatars", "SELECT string_agg(id::text, ' ' ORDER BY id) FROM users WHERE avatar IS NOT NULL", "2 40")
 	s.expectQuery("data of the accounts", `SELECT concat_ws(' ', (SELECT string_agg(user_id::text, ',' ORDER BY user_id) FROM sessions),
 		(SELECT string_agg(user_id::text, ',' ORDER BY user_id) FROM group_members), (SELECT author_id FROM events),
 		(SELECT string_agg(user_id::text, ',' ORDER BY user_id) FROM event_people),
@@ -205,6 +236,25 @@ func TestImport(t *testing.T) {
 	if _, body := stranger.Get("/events/1/"); !strings.Contains(body, "Чужой") {
 		t.Error("the moved account lost its session or event")
 	}
+	file := queryText(t, s.pool, "SELECT avatar FROM users WHERE id = 40")
+	address := "/avatars/" + file
+	expect(t, "files", s.files(), "avatars/"+file)
+	guest := apptest.NewBrowser(t, s.address)
+	resp, body := guest.Get(address)
+	if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "image/gif" || hex.EncodeToString([]byte(body)) != gifImage {
+		t.Errorf("avatar: status %d, type %s", resp.StatusCode, resp.Header.Get("Content-Type"))
+	}
+	for _, unknown := range []string{"/avatars/", "/avatars/x", "/avatars/%00", "/avatars/..%2Fsecret", "/avatars/" + strings.Repeat("0", 64) + ".gif"} {
+		if resp, _ := guest.Get(unknown); resp.StatusCode != http.StatusNotFound {
+			t.Errorf("%s: status %d", unknown, resp.StatusCode)
+		}
+	}
+	// The user 40 is the owner. In the topic 10 they wrote the leader, and the user 2 with the same image wrote a comment.
+	for page, want := range map[string]int{"/channels/3/": 2, "/topics/10/": 3, "/profile/": 2, "/events/1/": 2} {
+		if _, body := owner.Get(page); strings.Count(body, address) != want {
+			t.Errorf("%s shows %d avatars, want %d", page, strings.Count(body, address), want)
+		}
+	}
 	login := apptest.NewBrowser(t, s.address)
 	if resp, _ := login.Post("/login/", s.address, apptest.Credentials("Владелец", "long password")); resp.StatusCode != http.StatusNoContent {
 		t.Errorf("login of the owner: status %d", resp.StatusCode)
@@ -225,6 +275,7 @@ func TestImport(t *testing.T) {
 	report = s.run(false)
 	expect(t, "a second import changes the data", s.state(), before)
 	expect(t, "second report", strings.Split(report, "\n\n")[0], `Пользователи: новых 0, обновлено 0, без изменений 3
+Аватарки: новых 0, обновлено 0, без изменений 2
 Каналы: новых 0, обновлено 0, без изменений 4
 Темы: новых 0, обновлено 0, без изменений 3
 Посты: новых 0, обновлено 0, без изменений 6`)
@@ -232,12 +283,22 @@ func TestImport(t *testing.T) {
 	s.exec("UPDATE posts SET excerpt = '' WHERE phpbb_id IS NOT NULL")
 	report = s.run(false)
 	expect(t, "an import does not restore the excerpts", s.state(), before)
-	expect(t, "report with excerpts", strings.Split(report, "\n")[3], "Посты: новых 0, обновлено 6, без изменений 0")
+	expect(t, "report with excerpts", strings.Split(report, "\n")[4], "Посты: новых 0, обновлено 6, без изменений 0")
+
+	if err := os.RemoveAll(s.media + "/avatars"); err != nil {
+		t.Fatal(err)
+	}
+	s.run(false)
+	expect(t, "lost file after an import", s.files(), "avatars/"+file)
+
+	s.exec("UPDATE users SET avatar = CASE id WHEN 40 THEN 'new.png' END WHERE id IN (2, 40)")
+	s.run(false)
+	s.expectQuery("avatars after a change", "SELECT string_agg(avatar, ' ' ORDER BY id) FROM users", file+" new.png")
 
 	s.exec("UPDATE " + s.copy + ".topics SET topic_title = 'Новые правила' WHERE topic_id = 11")
 	s.exec("UPDATE " + s.copy + ".posts SET post_text = 'Правка', poster_id = 2, post_time = 1276284901 WHERE post_id = 103")
 	report = s.run(false)
-	expect(t, "report after a change", strings.Join(strings.Split(report, "\n")[2:4], "\n"),
+	expect(t, "report after a change", strings.Join(strings.Split(report, "\n")[3:5], "\n"),
 		"Темы: новых 0, обновлено 1, без изменений 2\nПосты: новых 0, обновлено 1, без изменений 5")
 	s.expectQuery("changed topic", "SELECT concat_ws(' ', title, pinned, closed, channel_id) FROM topics WHERE id = 11", "Новые правила f f 21")
 	s.expectQuery("changed post", "SELECT concat_ws(' ', html, author_id, guest_name IS NULL, extract(epoch FROM created_at)::int) FROM posts WHERE id = 103", "Правка 2 t 1276284901")
@@ -319,6 +380,6 @@ func TestImportStops(t *testing.T) {
 	s.run(false)
 	s.expectQuery("channel of a group", "SELECT concat_ws(' ', id, name, audience, hidden_at IS NULL) FROM channels WHERE id = 19", "19 орг group t")
 
-	s.exec("DROP TABLE " + s.copy + ".poll_options")
-	s.expectError("no copy", "нет схемы")
+	s.exec("DROP TABLE " + s.copy + ".avatars")
+	s.expectError("no copy", "нет полной копии")
 }

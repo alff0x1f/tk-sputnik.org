@@ -1,5 +1,6 @@
 .env
 /bin/
+/media/
 .idea/
 .openidea/
 .DS_Store

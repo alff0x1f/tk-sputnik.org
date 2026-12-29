@@ -32,13 +32,14 @@ type account struct {
 
 // Report has titles from closed forums, so it must not be public. It never has an email.
 type Report struct {
-	users, channels, topics, posts counts
-	skippedTopics, skippedPosts    map[string][]int64
-	connectedUsers, movedUsers     []account
-	usedChannels, movedChannels    []account
-	unknownTags, lostLinks         []record
-	polls                          []record
-	lostMoves                      []int64
+	users, avatars              counts
+	channels, topics, posts     counts
+	skippedTopics, skippedPosts map[string][]int64
+	connectedUsers, movedUsers  []account
+	usedChannels, movedChannels []account
+	unknownTags, lostLinks      []record
+	polls                       []record
+	lostMoves, lostAvatars      []int64
 }
 
 func newReport() *Report {
@@ -61,7 +62,7 @@ func (r *Report) Write(w io.Writer) error {
 	for _, part := range []struct {
 		name string
 		counts
-	}{{"Пользователи", r.users}, {"Каналы", r.channels}, {"Темы", r.topics}, {"Посты", r.posts}} {
+	}{{"Пользователи", r.users}, {"Аватарки", r.avatars}, {"Каналы", r.channels}, {"Темы", r.topics}, {"Посты", r.posts}} {
 		line("%s: новых %d, обновлено %d, без изменений %d", part.name, part.added, part.updated, part.unchanged)
 	}
 	for _, part := range []struct {
@@ -103,6 +104,9 @@ func (r *Report) Write(w io.Writer) error {
 	records("Темы с опросами", "тема", r.polls)
 	if len(r.lostMoves) > 0 {
 		line("\nПеренесённые темы без новой темы: %s", joinIDs(slices.Sorted(slices.Values(r.lostMoves))))
+	}
+	if len(r.lostAvatars) > 0 {
+		line("\nПользователи, у которых файл аватарки потерян или повреждён: %d\n  %s", len(r.lostAvatars), joinIDs(r.lostAvatars))
 	}
 	return b.Flush()
 }

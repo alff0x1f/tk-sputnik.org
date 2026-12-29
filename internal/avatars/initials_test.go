@@ -1,4 +1,4 @@
-package auth
+package avatars
 
 import "testing"
 
@@ -9,8 +9,8 @@ func TestInitials(t *testing.T) {
 		"ivan_petrov.sergey": "IP",
 		"7 вершин":           "7В",
 	} {
-		if got := Initials(username); got != want {
-			t.Errorf("Initials(%q) = %q, want %q", username, got, want)
+		if got := initials(username); got != want {
+			t.Errorf("initials(%q) = %q, want %q", username, got, want)
 		}
 	}
 }
