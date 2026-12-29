@@ -9,10 +9,13 @@
   <link rel="icon" href="/static/demo/favicon.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/static/demo/favicon.png">
   <link rel="stylesheet" href="/static/demo/home.css">
+  <link rel="stylesheet" href="/static/demo/topic.css">
+  <link rel="stylesheet" href="/static/demo/editor.css">
   <script defer src="/static/demo/media.js"></script>
   <script defer src="/static/demo/members.js"></script>
   <script defer src="/static/demo/calendar.js"></script>
   <script defer src="/static/demo/tasks.js"></script>
+  <script defer src="/static/demo/editor.js"></script>
   <script defer src="/static/demo/home.js"></script>
 </head>
 <body data-topic-url="/demo/forum/t/1294/">
@@ -31,6 +34,7 @@
     <header>
       <button id="menu" aria-label="Меню" aria-expanded="false"><i data-icon="menu"></i></button>
       <h1>Лента клуба</h1>
+      <nav id="crumbs" aria-label="Навигация по обсуждениям" hidden></nav>
       <button id="find" aria-label="Поиск"><i data-icon="search"></i></button>
       <button class="primary" id="new" aria-label="Создать тему"><i data-icon="plus"></i><span>Создать</span></button>
       <button class="account" aria-haspopup="dialog">Войти</button>

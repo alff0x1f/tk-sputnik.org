@@ -16,7 +16,19 @@ const paths = {
   plus: 'M4 12h16M12 4v16', left:'M15 6l-6 6 6 6', right:'M9 6l6 6-6 6',
   menu:'M3 6h18M3 12h18M3 18h18', close:'M5 5l14 14M19 5 5 19',
   heart:'M12 21C9 18 2 14 2 8a5 5 0 0 1 10-1A5 5 0 0 1 22 8c0 6-7 10-10 13Z',
-
+  down:'M6 9l6 6 6-6',
+  bold:'M7 4h6a4 4 0 0 1 0 8H7ZM7 12h7a4 4 0 0 1 0 8H7Z',
+  italic:'M10 4h8M6 20h8M14 4l-4 16',
+  underline:'M6 4v7a6 6 0 0 0 12 0V4M5 21h14',
+  strike:'M4 12h16M17 7q-1-3-5-3-5 0-5 4 0 2 2 4M7 16q1 4 5 4 5 0 5-4',
+  heading:'M6 4v16M18 4v16M6 12h12',
+  bullets:'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',
+  numbers:'M10 6h11M10 12h11M10 18h11M4 4l1.5-1v6M4 15q3-2 3 0 0 1-3 4h3',
+  quote:'M4 6v12M9 7h11M9 12h11M9 17h7',
+  link:'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',
+  smiley:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 14q4 5 8 0M9 9h.01M15 9h.01',
+  undo:'M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10H9',
+  redo:'M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h5'
 };
 const icon = key => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[key]}"/></svg>`;
 document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.dataset.icon));
@@ -87,6 +99,7 @@ const demoTopic = {
   saved:sessionStorage.getItem('club:1294:saved') === 'true'
 };
 posts.splice(4, 0, demoTopic);
+const newTopicFromKey = key => posts.find(post => post.key && post.key === key);
 function toggleSaved(post) {
   post.saved = !post.saved;
   if (post === demoTopic) sessionStorage.setItem('club:1294:saved', post.saved);
@@ -290,6 +303,17 @@ function updateChannelCounts() {
 }
 
 function render() {
+  // A new login redraws the page, but must not touch the text in the editor.
+  if (filter === 'new-topic' && topicEditor) {
+    showEditorAuthor();
+    return;
+  }
+  const newTopic = newTopicFromKey(filter);
+  const article = filter === 'new-topic' || !!newTopic;
+  $('main').classList.toggle('thread', article);
+  $('main').classList.toggle('writing', filter === 'new-topic');
+  $('#crumbs').hidden = !article;
+  $('#crumbs').replaceChildren();
   const task = taskFromKey(filter);
   $('h1').textContent = filter === 'channels' ? 'Все каналы' : task ? sections.check : sections[filter] || channels[filter];
   $('#tabs').replaceChildren();
@@ -328,6 +352,14 @@ function render() {
   if (todo) {
     query.placeholder = query.ariaLabel = 'Поиск по задачам и событиям';
     renderTasks();
+    return;
+  }
+  if (filter === 'new-topic') {
+    openTopicEditor(history.state?.from);
+    return;
+  }
+  if (newTopic) {
+    renderNewTopic(newTopic);
     return;
   }
   query.placeholder = query.ariaLabel = media ? 'Поиск по названию, теме или году' : 'Поиск по ленте';
@@ -397,6 +429,10 @@ function render() {
 function discussion(post) {
   if (post.url) {
     location.assign(post.url);
+    return;
+  }
+  if (post.key) {
+    select(post.key);
     return;
   }
   if (post.unread) {
@@ -534,14 +570,16 @@ function select(key) {
     return;
   }
   const forum = key === 'chat' || typeof key === 'number';
-  const hash = forum ? (key === 'chat' ? '#forum' : '#forum-' + key) :
+  const article = key === 'new-topic' || !!newTopicFromKey(key);
+  const hash = article ? '#' + key : forum ? (key === 'chat' ? '#forum' : '#forum-' + key) :
     key === 'check' ? '#tasks' : typeof key === 'string' && key.startsWith('task-') ? '#' + key :
     ['channels','calendar','photo','video','members','saved'].includes(key) ? '#' + key : '';
   if (!feed) {
     location.assign($('.brand').href + hash);
     return;
   }
-  if (location.hash !== hash) history.pushState({key}, '', location.pathname + location.search + hash);
+  if (location.hash !== hash) history.pushState(key === 'new-topic' ? {key, from:filter} : {key}, '', location.pathname + location.search + hash);
+  if (key !== 'new-topic') closeTopicEditor();
   const previous = taskFromKey(filter);
   filter = key;
   tab = forum ? 'Все темы' : key === 'check' ? taskTab : key === 'channels' ? 'Все' : 'Свежее';
@@ -550,9 +588,10 @@ function select(key) {
     tab = 'Все';
     $('#school').value = '';
   }
-  query.hidden = !hash || key === 'saved' || key === 'calendar' || !!taskFromKey(key);
+  query.hidden = !hash || key === 'saved' || key === 'calendar' || article || !!taskFromKey(key);
   $('#feature').hidden = $('#mobileEvents').hidden = key !== 'home';
-  document.querySelectorAll('#side button').forEach(b => b.setAttribute('aria-current', b.dataset.key === (taskFromKey(key) ? 'check' : String(key))));
+  const current = article ? 'chat' : taskFromKey(key) ? 'check' : String(key);
+  document.querySelectorAll('#side button').forEach(b => b.setAttribute('aria-current', b.dataset.key === current));
   render();
   window.scrollTo(0,0);
   if (key === 'check' && previous) feed.querySelector(`[data-focus="open-${tasks.indexOf(previous)}"]`)?.focus();
@@ -582,25 +621,7 @@ function initFeed() {
   $('#new').onclick = () => {
     if (filter === 'calendar') return eventForm();
     if (filter === 'check' || taskFromKey(filter)) return taskForm({});
-    show('Новая тема', `<form>
-      <select aria-label="Канал">${channels.map(c => '<option>'+c+'</option>').join('')}</select>
-      <input required placeholder="Заголовок" aria-label="Заголовок">
-      <textarea required placeholder="Текст темы" aria-label="Текст темы"></textarea>
-      <small>Тема видна только вам до обновления страницы.</small>
-      <button class="primary">Создать</button></form>`);
-    const form = $('#content form');
-    if (typeof filter === 'number') form.elements[0].selectedIndex = filter;
-    form.onsubmit = e => {
-      e.preventDefault();
-      const [channel,title,text] = form.elements;
-      if (!title.value.trim() || !text.value.trim()) return;
-      const topic = {mine:true,time:'только что',channel:channel.selectedIndex,
-        type:'chat',title:title.value.trim(),text:text.value.trim(),replies:[],likes:0};
-      posts.unshift(topic);
-      topics.unshift(topic);
-      dialog.close();
-      select(topic.channel);
-    };
+    select('new-topic');
   };
 }
 fillEvents();
@@ -609,6 +630,12 @@ function restoreSection() {
   if (dialog.open) dialog.close();
   const section = location.hash.slice(1);
   if (section === 'forum') return select('chat');
+  if (section === 'new-topic' || newTopicFromKey(section)) return select(section);
+  // New topics live until a reload, but their addresses stay in the browser history.
+  if (section.startsWith('topic-new-')) {
+    history.replaceState({key:'chat'}, '', '#forum');
+    return select('chat');
+  }
   if (section === 'tasks' || section.startsWith('task-')) return select(taskFromKey(section) ? section : 'check');
   const category = channels.findIndex((_, i) => section === 'forum-' + i);
   if (category >= 0) return select(category);
