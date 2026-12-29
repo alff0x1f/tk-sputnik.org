@@ -1,7 +1,7 @@
 package channels
 
 import (
-	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
+	"github.com/alff0x1f/tk-sputnik.org/internal/avatars"
 	"github.com/alff0x1f/tk-sputnik.org/internal/clubtime"
 	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
 	"strconv"
@@ -28,7 +28,7 @@ templ topicList(v channelView) {
 
 templ topicItem(c channel, t topicRow) {
 	<section class="topic" id={ "topic-" + strconv.FormatInt(t.ID, 10) }>
-		<span class="avatar" title={ t.Author } aria-hidden="true">{ auth.Initials(t.Author) }</span>
+		@avatars.Avatar(t.Author, t.AuthorAvatar)
 		<div class="topic-data">
 			<h2>
 				if t.Pinned {
@@ -124,7 +124,7 @@ templ topicPage(v topicView) {
 }
 
 templ author(p post) {
-	<span class="avatar" aria-hidden="true">{ auth.Initials(p.Author) }</span>
+	@avatars.Avatar(p.Author, p.Avatar)
 	<strong>{ p.Author }</strong>
 	@moment(p.CreatedAt, clubtime.FormatMoment(p.CreatedAt))
 }

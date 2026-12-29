@@ -2,6 +2,7 @@ package profile
 
 import (
 	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
+	"github.com/alff0x1f/tk-sputnik.org/internal/avatars"
 	"github.com/alff0x1f/tk-sputnik.org/internal/clubtime"
 	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
 )
@@ -15,7 +16,7 @@ templ page(user auth.User) {
 					<h1>Профиль</h1>
 				}
 				<div class="profile">
-					<span class="avatar" aria-hidden="true">{ auth.Initials(user.Username) }</span>
+					@avatars.Avatar(user.Username, user.Avatar)
 					<div>
 						<h2>{ user.Username }</h2>
 						if user.IsAdmin() {

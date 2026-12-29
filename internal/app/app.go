@@ -11,6 +11,7 @@ import (
 
 	"github.com/alff0x1f/tk-sputnik.org/internal/admin"
 	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
+	"github.com/alff0x1f/tk-sputnik.org/internal/avatars"
 	"github.com/alff0x1f/tk-sputnik.org/internal/channels"
 	"github.com/alff0x1f/tk-sputnik.org/internal/demo"
 	"github.com/alff0x1f/tk-sputnik.org/internal/events"
@@ -29,13 +30,14 @@ type DB interface {
 	Ping(ctx context.Context) error
 }
 
-func New(log *slog.Logger, db DB) http.Handler {
+func New(log *slog.Logger, db DB, mediaDir string) http.Handler {
 	router := routegroup.New(http.NewServeMux())
 	router.Use(securityHeaders, handleRequests(log))
 
 	router.HandleFunc("GET /healthz", healthz(log, db))
 	router.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static.Files)))
 	demo.Routes(router)
+	avatars.Routes(router, mediaDir)
 
 	loadUser := auth.LoadUser(log, db)
 	loadMenu := channels.LoadMenu(log, db)

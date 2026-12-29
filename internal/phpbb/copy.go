@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"slices"
 	"strings"
 
@@ -42,8 +43,8 @@ var secretColumns = []string{"forum_password", "poster_ip", "user_ip", "user_pas
 
 type column struct{ name, kind string }
 
-// Copy makes the schema with the raw copy, or replaces it. If it fails, the older copy stays.
-func Copy(ctx context.Context, pool *pgxpool.Pool, schema string, source Source, log io.Writer) error {
+// Copy makes the schema with the raw copy and the avatar files, or replaces it. If it fails, the older copy stays.
+func Copy(ctx context.Context, pool *pgxpool.Pool, schema string, source Source, avatars fs.FS, log io.Writer) error {
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		name := pgx.Identifier{schema}.Sanitize()
 		if _, err := tx.Exec(ctx, "DROP SCHEMA IF EXISTS "+name+" CASCADE; CREATE SCHEMA "+name); err != nil {
@@ -63,7 +64,12 @@ func Copy(ctx context.Context, pool *pgxpool.Pool, schema string, source Source,
 				return err
 			}
 		}
-		return nil
+		count, err := copyAvatars(ctx, tx, schema, avatars)
+		if err != nil {
+			return fmt.Errorf("copy avatars: %w", err)
+		}
+		_, err = fmt.Fprintf(log, "avatars: %d\n", count)
+		return err
 	})
 }
 

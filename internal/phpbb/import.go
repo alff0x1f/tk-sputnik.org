@@ -26,6 +26,9 @@ type importer struct {
 	tx     pgx.Tx
 	data   *forumData
 	report *Report
+	// A trial writes no files into mediaDir.
+	mediaDir string
+	trial    bool
 	// first is true if there was no import before. Only then the importer looks at names and changes IDs.
 	first bool
 	// channels has the IDs of the old forums as keys.
@@ -33,10 +36,10 @@ type importer struct {
 }
 
 // Import moves the raw copy into the tables of the site in one transaction. A trial does the same, but saves nothing.
-func Import(ctx context.Context, pool *pgxpool.Pool, schema string, trial bool) (*Report, error) {
+func Import(ctx context.Context, pool *pgxpool.Pool, schema, mediaDir string, trial bool) (*Report, error) {
 	report := newReport()
 	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-		im := importer{tx: tx, report: report}
+		im := importer{tx: tx, report: report, mediaDir: mediaDir, trial: trial}
 		if err := im.run(ctx, schema); err != nil {
 			return err
 		}
@@ -67,6 +70,7 @@ func (im *importer) run(ctx context.Context, schema string) error {
 		{"import channels", im.importChannels},
 		{"convert posts", im.loadPosts},
 		{"import users", im.importUsers},
+		{"import avatars", im.importAvatars},
 		{"import topics", im.importTopics},
 		{"import posts", im.importPosts},
 	} {
@@ -80,14 +84,14 @@ func (im *importer) run(ctx context.Context, schema string) error {
 func (im *importer) check(ctx context.Context, schema string) error {
 	var free, hasCopy, hasTables bool
 	err := im.tx.QueryRow(ctx, "SELECT pg_try_advisory_xact_lock($1, hashtext(current_schema())), to_regclass($2) IS NOT NULL, to_regclass('phpbb_forums') IS NOT NULL",
-		importLock, pgx.Identifier{schema, "poll_options"}.Sanitize()).Scan(&free, &hasCopy, &hasTables)
+		importLock, pgx.Identifier{schema, "avatars"}.Sanitize()).Scan(&free, &hasCopy, &hasTables)
 	switch {
 	case err != nil:
 		return fmt.Errorf("check the database: %w", err)
 	case !free:
 		return errors.New("другой импорт ещё идёт")
 	case !hasCopy:
-		return fmt.Errorf("в базе нет схемы «%s» с копией старого форума", schema)
+		return fmt.Errorf("в схеме «%s» нет полной копии старого форума: сначала запустите phpbb-copy этой версии", schema)
 	case !hasTables:
 		return errors.New("в базе нет таблиц для импорта: сначала запустите сайт этой версии")
 	}

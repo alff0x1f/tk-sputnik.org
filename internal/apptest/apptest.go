@@ -60,13 +60,19 @@ func OpenEmptyDB(t *testing.T) *pgxpool.Pool {
 // Start serves the site from a migrated database without users.
 func Start(t *testing.T) (*pgxpool.Pool, string) {
 	t.Helper()
+	return StartWithMedia(t, t.TempDir())
+}
+
+// StartWithMedia is Start with a known directory for the files that people add.
+func StartWithMedia(t *testing.T, mediaDir string) (*pgxpool.Pool, string) {
+	t.Helper()
 	pool := OpenEmptyDB(t)
 	for range 2 {
 		if err := db.Migrate(t.Context(), pool); err != nil {
 			t.Fatal(err)
 		}
 	}
-	srv := httptest.NewServer(app.New(slog.New(slog.DiscardHandler), pool))
+	srv := httptest.NewServer(app.New(slog.New(slog.DiscardHandler), pool, mediaDir))
 	t.Cleanup(srv.Close)
 	return pool, srv.URL
 }

@@ -1,0 +1,12 @@
+package avatars
+
+// Avatar shows the image from this file, or the initials if the name of the file is empty.
+templ Avatar(username, file string) {
+	<span class="avatar" title={ username } aria-hidden="true">
+		if file != "" {
+			<img src={ path + file } alt="" loading="lazy"/>
+		} else {
+			{ initials(username) }
+		}
+	</span>
+}

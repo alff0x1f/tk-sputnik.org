@@ -60,14 +60,17 @@ func findEvent(ctx context.Context, db DB, userID, id int64) (Event, error) {
 	return pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[Event])
 }
 
-// listPeople returns the nicknames of the people who go. Do not show them to a guest.
-func listPeople(ctx context.Context, db DB, eventID int64) ([]string, error) {
-	rows, err := db.Query(ctx, `SELECT u.username FROM event_people p JOIN users u ON u.id = p.user_id
+// person has the fields in the order of the columns in listPeople.
+type person struct{ Username, Avatar string }
+
+// listPeople returns the people who go. Do not show them to a guest.
+func listPeople(ctx context.Context, db DB, eventID int64) ([]person, error) {
+	rows, err := db.Query(ctx, `SELECT u.username, coalesce(u.avatar, '') FROM event_people p JOIN users u ON u.id = p.user_id
 		WHERE p.event_id = $1 ORDER BY p.joined_at, u.id`, eventID)
 	if err != nil {
 		return nil, fmt.Errorf("select people: %w", err)
 	}
-	people, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	people, err := pgx.CollectRows(rows, pgx.RowToStructByPos[person])
 	if err != nil {
 		return nil, fmt.Errorf("read people: %w", err)
 	}

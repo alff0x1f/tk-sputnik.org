@@ -6,6 +6,7 @@ import (
 	"io"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -38,6 +39,9 @@ func fakeMySQL(text string, queries *[]string) phpbb.Source {
 		if _, table, ok := strings.Cut(query, "table_name = 'vu2_"); ok {
 			table, _, _ = strings.Cut(table, "'")
 			columns := keys[table] + "\tmediumint\npost_text\tmediumtext\nuser_password\tvarchar\nposter_ip\tvarchar\nuser_timezone\tdecimal\n"
+			if table == "users" {
+				columns += "user_avatar_type\ttinyint\nuser_avatar\tvarchar\n"
+			}
 			if table == "poll_options" {
 				columns += "poll_option_id\ttinyint\n"
 			}
@@ -45,6 +49,9 @@ func fakeMySQL(text string, queries *[]string) phpbb.Source {
 			return err
 		}
 		row := "7\t" + text + "\t5.50"
+		if strings.Contains(query, "user_avatar") {
+			row += "\t1\t7_123.gif"
+		}
 		if strings.Contains(query, "poll_option_id") {
 			row += "\t1"
 		}
@@ -59,15 +66,17 @@ func TestCopy(t *testing.T) {
 	schema := queryText(t, pool, "SELECT current_schema() || '_copy'")
 	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), "DROP SCHEMA IF EXISTS "+schema+" CASCADE") })
 
+	files := fstest.MapFS{"7.jpg": {Data: []byte("old")}, "7.gif": {Data: []byte("image")}, "8.gif": {Data: []byte("nobody")}}
 	var queries []string
 	for _, text := range []string{"Старый", `Привет,\nмир\t\\ "x"` + "\r"} {
-		if err := phpbb.Copy(t.Context(), pool, schema, fakeMySQL(text, &queries), io.Discard); err != nil {
+		if err := phpbb.Copy(t.Context(), pool, schema, fakeMySQL(text, &queries), files, io.Discard); err != nil {
 			t.Fatal(err)
 		}
 	}
 	expect(t, "text", queryText(t, pool, "SELECT string_agg(post_text, '') FROM "+schema+".posts"), "Привет,\nмир\t\\ \"x\"\r")
 	expect(t, "tables", queryText(t, pool, "SELECT string_agg(table_name, ' ' ORDER BY table_name) FROM information_schema.tables WHERE table_schema = $1", schema),
-		"attachments forums poll_options posts smilies topics users")
+		"attachments avatars forums poll_options posts smilies topics users")
+	expect(t, "avatars", queryText(t, pool, "SELECT string_agg(user_id || ' ' || encode(image, 'escape'), ',') FROM "+schema+".avatars"), "7 image")
 	expect(t, "secrets", queryText(t, pool, `SELECT string_agg(DISTINCT column_name, ' ') FROM information_schema.columns
 		WHERE table_schema = $1 AND column_name ~ 'password|_ip'`, schema), "")
 	all := strings.Join(queries, "\n")
@@ -84,7 +93,7 @@ func TestCopy(t *testing.T) {
 		}
 		return nil
 	}
-	if err := phpbb.Copy(t.Context(), pool, schema, broken, io.Discard); err == nil || !strings.Contains(err.Error(), "mysql is down") {
+	if err := phpbb.Copy(t.Context(), pool, schema, broken, files, io.Discard); err == nil || !strings.Contains(err.Error(), "mysql is down") {
 		t.Errorf("error %v", err)
 	}
 	expect(t, "copy after a failure", queryText(t, pool, "SELECT left(post_text, 6) FROM "+schema+".posts"), "Привет")

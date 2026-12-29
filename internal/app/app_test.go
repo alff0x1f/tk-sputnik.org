@@ -44,7 +44,7 @@ func TestRoutes(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			handler := New(slog.New(slog.DiscardHandler), fakeDB{err: tt.dbErr})
+			handler := New(slog.New(slog.DiscardHandler), fakeDB{err: tt.dbErr}, t.TempDir())
 			rec := httptest.NewRecorder()
 			handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tt.path, nil))
 
@@ -70,7 +70,7 @@ func (db countingDB) Query(context.Context, string, ...any) (pgx.Rows, error) {
 
 func TestPagesWithoutMenu(t *testing.T) {
 	var queries int
-	handler := New(slog.New(slog.DiscardHandler), countingDB{queries: &queries})
+	handler := New(slog.New(slog.DiscardHandler), countingDB{queries: &queries}, t.TempDir())
 	for _, path := range []string{"/admin/", "/admin/users/", "/static/css/base.css", "/healthz", "/demo/", "/unknown"} {
 		handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, path, nil))
 		if queries != 0 {

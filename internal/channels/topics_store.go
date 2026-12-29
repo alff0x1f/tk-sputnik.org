@@ -14,6 +14,7 @@ type topicRow struct {
 	Title          string
 	Pinned, Closed bool
 	Author         string
+	AuthorAvatar   string
 	LastAuthor     string
 	LastExcerpt    string
 	LastAt         time.Time
@@ -35,6 +36,7 @@ type topic struct {
 type post struct {
 	ID        int64
 	Author    string
+	Avatar    string
 	HTML      string
 	CreatedAt time.Time
 }
@@ -63,9 +65,9 @@ func listTopics(ctx context.Context, db DB, channelID int64, page int) ([]topicR
 			FROM topics t WHERE t.channel_id = $1
 			ORDER BY t.pinned DESC, last_id DESC LIMIT $2 OFFSET $3
 		), names AS (
-			SELECT p.id, p.created_at, p.excerpt, `+postAuthor+` AS author FROM posts p LEFT JOIN users u ON u.id = p.author_id
+			SELECT p.id, p.created_at, p.excerpt, `+postAuthor+` AS author, coalesce(u.avatar, '') AS avatar FROM posts p LEFT JOIN users u ON u.id = p.author_id
 		)
-		SELECT t.id, t.title, t.pinned, t.closed, leader.author, last.author, last.excerpt, last.created_at,
+		SELECT t.id, t.title, t.pinned, t.closed, leader.author, leader.avatar, last.author, last.excerpt, last.created_at,
 			(SELECT count(*) - 1 FROM posts WHERE topic_id = t.id)
 		FROM t
 		JOIN names leader ON leader.id = (SELECT min(id) FROM posts WHERE topic_id = t.id)
@@ -117,7 +119,7 @@ func findPost(ctx context.Context, db DB, userID, id int64) (topicID int64, posi
 
 // listPosts returns the leader and the comments of one page. The first argument is the position of the first comment.
 func listPosts(ctx context.Context, db DB, topicID int64, first int) ([]post, error) {
-	const selectPosts = `SELECT p.id, ` + postAuthor + `, p.html, p.created_at
+	const selectPosts = `SELECT p.id, ` + postAuthor + `, coalesce(u.avatar, ''), p.html, p.created_at
 		FROM posts p LEFT JOIN users u ON u.id = p.author_id WHERE p.topic_id = $1 ORDER BY p.id`
 	rows, err := db.Query(ctx, "("+selectPosts+" LIMIT 1) UNION ALL ("+selectPosts+" LIMIT $2 OFFSET $3) ORDER BY 1",
 		topicID, commentsOnPage, first)
