@@ -21,7 +21,9 @@ type Report struct {
 	authors, topics, posts, comments counts
 	skippedPosts, lostComments       []int64
 	withoutCover                     []int64
-	lostImages, lostLinks, codes     []problem
+	// unconfirmed are the authors with only the same nickname on the forum. Only a trial can have them.
+	unconfirmed                  []int64
+	lostImages, lostLinks, codes []problem
 }
 
 func (r *Report) add(kind string, id int64, p Problems) {
@@ -49,13 +51,13 @@ func (r *Report) Write(w io.Writer) error {
 		title string
 		ids   []int64
 	}{
+		{"Авторы, которых связывает с форумом только ник (настоящий импорт остановится)", r.unconfirmed},
 		{"Пропущенные записи (skip в articles.tsv)", r.skippedPosts},
 		{"Пропущенные комментарии, у которых нет опубликованной записи", r.lostComments},
 		{"Статьи без обложки", r.withoutCover},
 	} {
 		if len(part.ids) > 0 {
-			ids := slices.Sorted(slices.Values(part.ids))
-			line("\n%s: %d\n  %s", part.title, len(ids), strings.Trim(strings.ReplaceAll(fmt.Sprint(ids), " ", ", "), "[]"))
+			line("\n%s: %d\n  %s", part.title, len(part.ids), joinIDs(part.ids))
 		}
 	}
 	for _, part := range []struct {
@@ -71,4 +73,8 @@ func (r *Report) Write(w io.Writer) error {
 		}
 	}
 	return b.Flush()
+}
+
+func joinIDs(ids []int64) string {
+	return strings.Trim(strings.ReplaceAll(fmt.Sprint(slices.Sorted(slices.Values(ids))), " ", ", "), "[]")
 }

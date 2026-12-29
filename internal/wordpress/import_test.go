@@ -285,6 +285,13 @@ func TestImportStops(t *testing.T) {
 		s.options.Mapping = wordpress.Mapping{Posts: tt.posts, Authors: tt.authors}
 		fails(tt.name, tt.want)
 	}
+	s.options.Mapping = wordpress.Mapping{Posts: mapping.Posts, Authors: map[int64]wordpress.MappedAuthor{1: {User: 20, Check: "nickname"}, 2: {}}}
+	fails("author with only the same nickname", "авторы 1 связаны с форумом только по нику")
+	s.options.Trial = true
+	if report := s.run(); !strings.Contains(report, "только ник (настоящий импорт остановится): 1\n  1\n") {
+		t.Errorf("the trial does not show the author:\n%s", report)
+	}
+	s.options.Trial = false
 	s.options.Mapping = mapping
 	apptest.Register(t, s.address, "новый АВТОР")
 	fails("taken nickname", "2 («Новый автор»)")

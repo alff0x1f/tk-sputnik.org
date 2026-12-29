@@ -231,6 +231,13 @@ func (im *importer) checkMapping(context.Context) error {
 	im.names = map[string]int64{}
 	for _, p := range im.posts {
 		im.names[p.Name] = p.ID
+		if im.Mapping.Authors[p.Author].Check != "" && !slices.Contains(im.report.unconfirmed, p.Author) {
+			im.report.unconfirmed = append(im.report.unconfirmed, p.Author)
+		}
+	}
+	if len(im.report.unconfirmed) > 0 && !im.Trial {
+		return stop("авторы %s связаны с форумом только по нику: проверьте, что это те же люди, и уберите пометку «%s» в authors.tsv",
+			joinIDs(im.report.unconfirmed), checkNickname)
 	}
 	return nil
 }
