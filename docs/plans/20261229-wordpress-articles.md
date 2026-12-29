@@ -147,9 +147,9 @@ This task makes the two mapping files from the copy. The rules "Mapping" apply. 
 
 This task adds the converter from a WordPress post to HTML and the styles for its result. The rules "Text" apply. The converter gets the files and the targets of the links from its caller.
 
-- [ ] each shortcode, embedded page and type of link in the rules has a test, broken and nested tags included
-- [ ] scripts, `javascript:` links, event attributes and quotes in attributes cannot add a tag or an attribute
-- [ ] the converter handles all 460 real posts without a failure, no known shortcode stays in the result, and only the ten posts with a video field had an empty body
+- [x] each shortcode, embedded page and type of link in the rules has a test, broken and nested tags included
+- [x] scripts, `javascript:` links, event attributes and quotes in attributes cannot add a tag or an attribute
+- [x] the converter handles all 460 real posts without a failure, no known shortcode stays in the result, and only the ten posts with a video field had an empty body
 
 ### Task 4: Import
 

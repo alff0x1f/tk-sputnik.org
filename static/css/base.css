@@ -1670,6 +1670,109 @@ dialog h2 {
   padding-left: var(--space-6);
 }
 
+.post-body :is(p, h2, h3, h4, h5, h6) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.post-body > * + :is(p, .post-table, .post-tiles),
+.post-body :is(p, figure, .post-tiles, .post-table) + p {
+  margin-top: var(--space-3);
+}
+
+.post-body > * + :is(h2, h3, h4, h5, h6) {
+  margin-top: var(--space-6);
+}
+
+.post-body :is(h2, h3, h4, h5, h6) + * {
+  margin-top: var(--space-2);
+}
+
+.post-body h2 {
+  font-size: 1.375rem;
+}
+
+.post-body h3 {
+  font-size: 1.1875rem;
+}
+
+.post-body :is(h4, h5, h6) {
+  font-size: 1.0625rem;
+}
+
+.post-body hr {
+  margin: var(--space-6) 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.post-body figure {
+  margin: var(--space-4) 0;
+}
+
+.post-body figure > a {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.post-body figcaption {
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.post-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9rem, 45%), 10rem));
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+
+.post-tiles figure {
+  min-width: 0;
+  margin: 0;
+}
+
+.post-tiles a {
+  display: block;
+}
+
+.post-body .post-tiles img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: var(--radius);
+  object-fit: cover;
+}
+
+.post-table {
+  margin: var(--space-3) 0;
+  overflow-x: auto;
+}
+
+.post-table table {
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.post-table :is(td, th) {
+  min-width: 3rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.post-table .post-tiles {
+  min-width: 10rem;
+}
+
+.post-body .post-table :is(figure, .post-tiles) {
+  margin: 0;
+}
+
 .post-no-mark {
   list-style: none;
 }
