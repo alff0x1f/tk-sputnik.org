@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/alff0x1f/tk-sputnik.org/internal/apptest"
+	"github.com/alff0x1f/tk-sputnik.org/internal/mysql"
 	"github.com/alff0x1f/tk-sputnik.org/internal/phpbb"
 )
 
@@ -31,7 +32,7 @@ func expect(t *testing.T, name, got, want string) {
 }
 
 // fakeMySQL answers with one row for each table. The columns are the key, a text and a secret.
-func fakeMySQL(text string, queries *[]string) phpbb.Source {
+func fakeMySQL(text string, queries *[]string) mysql.Source {
 	keys := map[string]string{"forums": "forum_id", "topics": "topic_id", "posts": "post_id", "users": "user_id",
 		"attachments": "attach_id", "smilies": "smiley_id", "poll_options": "topic_id"}
 	return func(_ context.Context, query string, w io.Writer) error {

@@ -2,17 +2,14 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"flag"
 	"fmt"
-	"io"
 	"os"
-	"os/exec"
 	"os/signal"
-	"strings"
 
 	"github.com/alff0x1f/tk-sputnik.org/internal/db"
+	"github.com/alff0x1f/tk-sputnik.org/internal/mysql"
 	"github.com/alff0x1f/tk-sputnik.org/internal/phpbb"
 )
 
@@ -46,16 +43,5 @@ func run(container, database, user, password, avatars string) error {
 	}
 	defer pool.Close()
 
-	source := func(ctx context.Context, query string, w io.Writer) error {
-		var message bytes.Buffer
-		cmd := exec.CommandContext(ctx, "docker", "exec", "--env", "MYSQL_PWD", container, "mysql", "--user="+user, //nolint:gosec // the developer sets the arguments
-			"--default-character-set=utf8mb4", "--batch", "--skip-column-names", "--quick", "--execute="+query, database)
-		cmd.Env = append(os.Environ(), "MYSQL_PWD="+password)
-		cmd.Stdout, cmd.Stderr = w, &message
-		if err := cmd.Run(); err != nil {
-			return fmt.Errorf("mysql: %w: %s", err, strings.TrimSpace(message.String()))
-		}
-		return nil
-	}
-	return phpbb.Copy(ctx, pool, phpbb.Schema, source, os.DirFS(avatars), os.Stdout)
+	return phpbb.Copy(ctx, pool, phpbb.Schema, mysql.Docker(container, database, user, password), os.DirFS(avatars), os.Stdout)
 }

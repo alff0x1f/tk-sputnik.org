@@ -130,10 +130,10 @@ For checks with the real data, use a separate database. Do not run a real import
 
 This task adds `wordpress-copy` and saves the photos while Google still has them. The rules "Raw copy" and "Images and files" apply, without the smaller sizes. The README explains the command.
 
-- [ ] the copy has 460 posts, 19 pages, 1,564 attachments and 941 comments, and Russian text is the same as in the source
-- [ ] the copy has the emails, and no password, activation key, session or IP address
-- [ ] the images and files are downloaded, and the report lists each address without a file
-- [ ] a second run downloads nothing that exists, and a stopped run continues
+- [x] the copy has 460 posts, 19 pages, 1,564 attachments and 941 comments, and Russian text is the same as in the source
+- [x] the copy has the emails, and no password, activation key, session or IP address
+- [x] the images and files are downloaded, and the report lists each address without a file
+- [x] a second run downloads nothing that exists, and a stopped run continues
 
 ### Task 2: Draft of the mapping
 

@@ -14,15 +14,14 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/alff0x1f/tk-sputnik.org/internal/mysql"
 )
 
 // Schema is the PostgreSQL schema of the raw copy.
 const Schema = "phpbb"
 
 const sourcePrefix = "vu2_"
-
-// Source runs a query in MySQL and writes the rows in the format of «mysql --batch».
-type Source func(ctx context.Context, query string, w io.Writer) error
 
 // copiedTables has the key and the condition of each table. All other tables stay in MySQL,
 // among them the private messages and the votes of persons.
@@ -41,10 +40,8 @@ var copiedTables = []struct{ name, key, condition string }{
 var secretColumns = []string{"forum_password", "poster_ip", "user_ip", "user_password", "user_newpasswd",
 	"user_actkey", "user_form_salt", "user_last_confirm_key"}
 
-type column struct{ name, kind string }
-
 // Copy makes the schema with the raw copy and the avatar files, or replaces it. If it fails, the older copy stays.
-func Copy(ctx context.Context, pool *pgxpool.Pool, schema string, source Source, avatars fs.FS, log io.Writer) error {
+func Copy(ctx context.Context, pool *pgxpool.Pool, schema string, source mysql.Source, avatars fs.FS, log io.Writer) error {
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		name := pgx.Identifier{schema}.Sanitize()
 		if _, err := tx.Exec(ctx, "DROP SCHEMA IF EXISTS "+name+" CASCADE; CREATE SCHEMA "+name); err != nil {
@@ -55,8 +52,8 @@ func Copy(ctx context.Context, pool *pgxpool.Pool, schema string, source Source,
 			if err != nil {
 				return fmt.Errorf("read columns of %s: %w", table.name, err)
 			}
-			count, err := copyTable(ctx, tx, source, pgx.Identifier{schema, table.name}.Sanitize(), columns,
-				table.name, table.key, table.condition)
+			count, err := mysql.Copy(ctx, tx, source, mysql.Table{Source: sourcePrefix + table.name, Target: pgx.Identifier{schema, table.name},
+				Columns: columns, Key: table.key, Condition: table.condition})
 			if err != nil {
 				return fmt.Errorf("copy %s: %w", table.name, err)
 			}
@@ -73,14 +70,14 @@ func Copy(ctx context.Context, pool *pgxpool.Pool, schema string, source Source,
 	})
 }
 
-func readColumns(ctx context.Context, source Source, table string) ([]column, error) {
+func readColumns(ctx context.Context, source mysql.Source, table string) ([]mysql.Column, error) {
 	var rows bytes.Buffer
 	err := source(ctx, "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = database() AND table_name = '"+
 		sourcePrefix+table+"' ORDER BY ordinal_position", &rows)
 	if err != nil {
 		return nil, err
 	}
-	var columns []column
+	var columns []mysql.Column
 	lines := bufio.NewScanner(&rows)
 	for lines.Scan() {
 		name, kind, ok := strings.Cut(lines.Text(), "\t")
@@ -88,7 +85,7 @@ func readColumns(ctx context.Context, source Source, table string) ([]column, er
 			return nil, fmt.Errorf("unknown answer %q", lines.Text())
 		}
 		if !slices.Contains(secretColumns, name) {
-			columns = append(columns, column{name, columnType(kind)})
+			columns = append(columns, mysql.Column{Name: name, Type: columnType(kind)})
 		}
 	}
 	if len(columns) == 0 {
@@ -105,36 +102,4 @@ func columnType(kind string) string {
 		return "numeric"
 	}
 	return "text"
-}
-
-func copyTable(ctx context.Context, tx pgx.Tx, source Source, target string, columns []column, table, key, condition string) (int64, error) {
-	var definitions, names []string
-	for _, c := range columns {
-		definitions = append(definitions, pgx.Identifier{c.name}.Sanitize()+" "+c.kind)
-		names = append(names, "`"+c.name+"`")
-	}
-	if _, err := tx.Exec(ctx, "CREATE TABLE "+target+" ("+strings.Join(definitions, ", ")+", PRIMARY KEY ("+key+"))"); err != nil {
-		return 0, fmt.Errorf("create table: %w", err)
-	}
-	query := "SELECT " + strings.Join(names, ", ") + " FROM " + sourcePrefix + table
-	if condition != "" {
-		query += " WHERE " + condition
-	}
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	reader, writer := io.Pipe()
-	defer func() { _ = reader.Close() }()
-	go func() { writer.CloseWithError(source(ctx, query, returnEscaper{writer})) }()
-	tag, err := tx.Conn().PgConn().CopyFrom(ctx, reader, "COPY "+target+" FROM STDIN (NULL 'NULL')")
-	return tag.RowsAffected(), err
-}
-
-// returnEscaper escapes carriage returns. MySQL escapes all other special characters in the same way as COPY needs.
-type returnEscaper struct{ w io.Writer }
-
-func (e returnEscaper) Write(p []byte) (int, error) {
-	if _, err := e.w.Write(bytes.ReplaceAll(p, []byte("\r"), []byte(`\r`))); err != nil {
-		return 0, err
-	}
-	return len(p), nil
 }

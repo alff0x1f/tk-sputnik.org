@@ -8,3 +8,6 @@
 # Reports have titles from closed forums, dumps have emails.
 /phpbb-*.txt
 /phpbb*.dump
+/wordpress-files/
+/wordpress-*.txt
+/wordpress*.dump

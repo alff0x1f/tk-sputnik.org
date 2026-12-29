@@ -104,3 +104,28 @@ make phpbb-import > phpbb-import.txt
 5. Удалите `phpbb.dump`: в нём почта пользователей.
 
 Старые адреса `/forum/viewtopic.php` и `/forum/viewforum.php` ведут на перенесённые темы, посты и каналы.
+
+## Статьи старого сайта
+
+Статьи WordPress с veloufa.ru переносятся тоже в два шага. Сначала `make wordpress-copy` делает сырую копию: читает MySQL,
+создаёт в PostgreSQL схему `wordpress` и складывает картинки и документы в папку `wordpress-files`. Команда нужна только
+на компьютере разработчика. Сайт работает и без этой схемы.
+
+Дамп загружается в отдельный контейнер:
+
+```bash
+docker run -d --name sputnik-wordpress-db -e MYSQL_ALLOW_EMPTY_PASSWORD=yes -e MYSQL_DATABASE=wordpress \
+  mysql:5.7 --sql-mode= --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+docker exec sputnik-wordpress-db mysql -h127.0.0.1 -uroot -e "SELECT 1"     # повторяйте, пока MySQL не ответит
+gunzip -c ../django/scratch/2022-12-01-mysql/wordpress.gz |
+  docker exec -i sputnik-wordpress-db mysql -uroot --default-character-set=utf8mb4 wordpress
+make wordpress-copy | tee wordpress-copy.txt
+```
+
+Файлы старого сайта команда берёт из `~/src/veloufa/www/wordpress/wp-content/uploads`, а фотографии скачивает с Google.
+Она делает не больше двух запросов в секунду, поэтому первый запуск идёт около 45 минут. Его можно прервать: повторный
+запуск заменяет таблицы, но скачивает только то, чего ещё нет. Адреса без файла команда печатает в конце. Другой
+контейнер или папку задают флаги, их покажет `go run ./cmd/wordpress-copy -help`.
+
+Паролей, ключей, сессий и IP-адресов в копии нет, но есть почта людей: **не публикуйте схему `wordpress` и её дампы**.
+Сделайте вторую копию папки `wordpress-files`: Google может удалить фотографии.

@@ -7,7 +7,7 @@ GOLANGCI_LINT = go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2
 
 FULL_IMAGE = $(REGISTRY)/$(IMAGE):$(TAG)
 
-.PHONY: db run generate format lint test build push build-push login phpbb-copy phpbb-trial phpbb-import
+.PHONY: db run generate format lint test build push build-push login phpbb-copy phpbb-trial phpbb-import wordpress-copy
 
 db:
 	docker compose up -d --wait db
@@ -52,3 +52,7 @@ phpbb-trial:
 
 phpbb-import:
 	set -a && . ./.env && go run ./cmd/phpbb-import
+
+# Copies the old club site from its MySQL container into the schema «wordpress» of the local database and saves the images.
+wordpress-copy:
+	set -a && . ./.env && go run ./cmd/wordpress-copy
