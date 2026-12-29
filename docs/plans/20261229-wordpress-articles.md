@@ -155,11 +155,11 @@ This task adds the converter from a WordPress post to HTML and the styles for it
 
 This task adds the tables, the smaller images, the addresses of the files and `wordpress-import`. The rules "Import" and the sizes from "Images and files" apply. The README explains the trial, the import and the use on production.
 
-- [ ] an import of the real copy into a separate database, after a phpBB import, has numbers that agree with the source: the 460 posts without the skipped ones, and their comments
-- [ ] a second import adds nothing, keeps all IDs and keeps a changed channel, kind, pinned mark and closed mark
-- [ ] each reason to stop has a test, and the database is the same after it
-- [ ] a trial changes neither the database nor the directory of files
-- [ ] a document downloads, and an incorrect file name gives 404
+- [x] an import of the real copy into a separate database, after a phpBB import, has numbers that agree with the source: the 460 posts without the skipped ones, and their comments
+- [x] a second import adds nothing, keeps all IDs and keeps a changed channel, kind, pinned mark and closed mark
+- [x] each reason to stop has a test, and the database is the same after it
+- [x] a trial changes neither the database nor the directory of files
+- [x] a document downloads, and an incorrect file name gives 404
 
 ### Task 5: Articles on the site
 

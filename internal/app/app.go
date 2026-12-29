@@ -16,6 +16,7 @@ import (
 	"github.com/alff0x1f/tk-sputnik.org/internal/demo"
 	"github.com/alff0x1f/tk-sputnik.org/internal/events"
 	"github.com/alff0x1f/tk-sputnik.org/internal/home"
+	"github.com/alff0x1f/tk-sputnik.org/internal/media"
 	"github.com/alff0x1f/tk-sputnik.org/internal/profile"
 	"github.com/alff0x1f/tk-sputnik.org/static"
 )
@@ -38,6 +39,7 @@ func New(log *slog.Logger, db DB, mediaDir string) http.Handler {
 	router.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static.Files)))
 	demo.Routes(router)
 	avatars.Routes(router, mediaDir)
+	media.Routes(router, mediaDir)
 
 	loadUser := auth.LoadUser(log, db)
 	loadMenu := channels.LoadMenu(log, db)

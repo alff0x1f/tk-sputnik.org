@@ -14,8 +14,8 @@ import (
 	"github.com/alff0x1f/tk-sputnik.org/internal/excerpt"
 )
 
-// importLock is an arbitrary key. It stops two imports into the same schema from running at the same time.
-const importLock = 7305128
+// ImportLock is an arbitrary key. It stops two imports into the same schema from running at the same time.
+const ImportLock = 7305128
 
 // closedForums were not open to all people: «Орг», «Приват», «Снежинка», «#1000velov», «Велодетство».
 var closedForums = []int64{19, 25, 32, 33, 35}
@@ -84,7 +84,7 @@ func (im *importer) run(ctx context.Context, schema string) error {
 func (im *importer) check(ctx context.Context, schema string) error {
 	var free, hasCopy, hasTables bool
 	err := im.tx.QueryRow(ctx, "SELECT pg_try_advisory_xact_lock($1, hashtext(current_schema())), to_regclass($2) IS NOT NULL, to_regclass('phpbb_forums') IS NOT NULL",
-		importLock, pgx.Identifier{schema, "avatars"}.Sanitize()).Scan(&free, &hasCopy, &hasTables)
+		ImportLock, pgx.Identifier{schema, "avatars"}.Sanitize()).Scan(&free, &hasCopy, &hasTables)
 	switch {
 	case err != nil:
 		return fmt.Errorf("check the database: %w", err)
@@ -111,7 +111,7 @@ func (im *importer) importChannels(ctx context.Context) error {
 	if _, err := im.tx.Exec(ctx, "LOCK TABLE channels IN SHARE ROW EXCLUSIVE MODE"); err != nil {
 		return err
 	}
-	if err := im.reserveIDs(ctx, "channels", im.data.maxForum); err != nil {
+	if err := ReserveIDs(ctx, im.tx, "channels", im.data.maxForum); err != nil {
 		return err
 	}
 	rows, err := im.tx.Query(ctx, "SELECT phpbb_id, channel_id FROM phpbb_forums")
@@ -198,7 +198,7 @@ func (im *importer) importUsers(ctx context.Context) error {
 		return err
 	}
 	// This also stops registration until the end, so no new account can take a nickname. Pages and login work.
-	if err := im.reserveIDs(ctx, "users", im.data.maxID); err != nil {
+	if err := ReserveIDs(ctx, im.tx, "users", im.data.maxID); err != nil {
 		return err
 	}
 	if im.first {
@@ -272,22 +272,22 @@ func (im *importer) changeIDs(ctx context.Context, table, name string, newIDs ma
 	return moved, err
 }
 
-// reserveIDs starts the IDs of new records after the largest old one. ALTER SEQUENCE stops new IDs until the end of
+// ReserveIDs starts the IDs of new records after the largest old one. ALTER SEQUENCE stops new IDs until the end of
 // the transaction, and a trial can cancel it. The function setval does neither.
-func (im *importer) reserveIDs(ctx context.Context, table string, largest int64) error {
+func ReserveIDs(ctx context.Context, tx pgx.Tx, table string, largest int64) error {
 	var sequence string
-	if err := im.tx.QueryRow(ctx, "SELECT pg_get_serial_sequence($1, 'id')", table).Scan(&sequence); err != nil {
+	if err := tx.QueryRow(ctx, "SELECT pg_get_serial_sequence($1, 'id')", table).Scan(&sequence); err != nil {
 		return err
 	}
-	if _, err := im.tx.Exec(ctx, "ALTER SEQUENCE "+sequence+" INCREMENT BY 1"); err != nil {
+	if _, err := tx.Exec(ctx, "ALTER SEQUENCE "+sequence+" INCREMENT BY 1"); err != nil {
 		return fmt.Errorf("lock %s: %w", sequence, err)
 	}
 	var next int64
-	if err := im.tx.QueryRow(ctx, "SELECT greatest($1 + 1, last_value + is_called::int, (SELECT max(id) + 1 FROM "+table+")) FROM "+sequence, largest).
+	if err := tx.QueryRow(ctx, "SELECT greatest($1 + 1, last_value + is_called::int, (SELECT max(id) + 1 FROM "+table+")) FROM "+sequence, largest).
 		Scan(&next); err != nil {
 		return err
 	}
-	_, err := im.tx.Exec(ctx, fmt.Sprintf("ALTER SEQUENCE %s RESTART WITH %d", sequence, next))
+	_, err := tx.Exec(ctx, fmt.Sprintf("ALTER SEQUENCE %s RESTART WITH %d", sequence, next))
 	return err
 }
 
@@ -319,7 +319,7 @@ func (im *importer) loadPosts(ctx context.Context) error {
 
 // importTopics does not update the channel and the marks, because the admins change them on this site.
 func (im *importer) importTopics(ctx context.Context) error {
-	if err := im.reserveIDs(ctx, "topics", im.data.maxTopic); err != nil {
+	if err := ReserveIDs(ctx, im.tx, "topics", im.data.maxTopic); err != nil {
 		return err
 	}
 	if _, err := im.tx.Exec(ctx, `CREATE TEMP TABLE old_topics (id bigint PRIMARY KEY, channel_id bigint NOT NULL, title text NOT NULL,
@@ -356,7 +356,7 @@ func (im *importer) importTopics(ctx context.Context) error {
 }
 
 func (im *importer) importPosts(ctx context.Context) error {
-	if err := im.reserveIDs(ctx, "posts", im.data.maxPost); err != nil {
+	if err := ReserveIDs(ctx, im.tx, "posts", im.data.maxPost); err != nil {
 		return err
 	}
 	var err error
