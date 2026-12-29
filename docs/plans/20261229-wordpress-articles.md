@@ -139,9 +139,9 @@ This task adds `wordpress-copy` and saves the photos while Google still has them
 
 This task makes the two mapping files from the copy. The rules "Mapping" apply. The user reviews them later, so the next tasks do not wait for it.
 
-- [ ] each of the 460 posts has a row with an existing channel and a kind, and posts from the general categories were read, not guessed from the category
-- [ ] each of the 19 authors has a row, and the three authors with only the same nickname are marked for the review
-- [ ] a test finds a missing column, an unknown kind and a repeated ID in the files
+- [x] each of the 460 posts has a row with an existing channel and a kind, and posts from the general categories were read, not guessed from the category
+- [x] each of the 19 authors has a row, and the three authors with only the same nickname are marked for the review
+- [x] a test finds a missing column, an unknown kind and a repeated ID in the files
 
 ### Task 3: Conversion of the text
 
