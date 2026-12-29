@@ -129,15 +129,19 @@ function updateAccount() {
     account.setAttribute('aria-label', account.title);
   }
   dialog.close();
-  if (feed) render();
+  if (feed) {
+    fillTasks();
+    render();
+  }
 }
 
-function openAccount() {
+function openAccount(after) {
   if (!profile) {
     show('Вход в клуб', $('#sign-in').innerHTML);
     $('#enter').onclick = () => {
       profile = {displayName: $('#content strong').textContent, about: '', notifications: true};
       updateAccount();
+      after?.();
     };
     return;
   }
@@ -159,7 +163,7 @@ function openAccount() {
     updateAccount();
   };
 }
-for (const account of accounts) account.onclick = openAccount;
+for (const account of accounts) account.onclick = () => openAccount();
 
 let filter = 'home';
 let tab = 'Свежее';
@@ -286,7 +290,8 @@ function updateChannelCounts() {
 }
 
 function render() {
-  $('h1').textContent = filter === 'channels' ? 'Все каналы' : sections[filter] || channels[filter];
+  const task = taskFromKey(filter);
+  $('h1').textContent = filter === 'channels' ? 'Все каналы' : task ? sections.check : sections[filter] || channels[filter];
   $('#tabs').replaceChildren();
   if (filter === 'home') {
     for (const name of ['Свежее','Обсуждения','Из чатов']) {
@@ -299,8 +304,10 @@ function render() {
   $('.layout').classList.toggle('forum', forum);
   const schedule = filter === 'calendar';
   $('.layout').classList.toggle('schedule', schedule);
-  $('#new span').textContent = schedule ? 'Добавить событие' : forum ? 'Новая тема' : 'Создать';
-  $('#new').setAttribute('aria-label', schedule ? 'Добавить событие' : 'Создать тему');
+  const todo = filter === 'check' || !!task;
+  $('.layout').classList.toggle('todo', todo);
+  $('#new span').textContent = schedule ? 'Добавить событие' : todo ? 'Новая задача' : forum ? 'Новая тема' : 'Создать';
+  $('#new').setAttribute('aria-label', schedule ? 'Добавить событие' : todo ? 'Новая задача' : 'Создать тему');
   const media = filter === 'photo' || filter === 'video';
   const directory = filter === 'members';
   $('.layout').classList.toggle('media', media || directory);
@@ -312,6 +319,15 @@ function render() {
   }
   if (schedule) {
     renderMonth();
+    return;
+  }
+  if (task) {
+    renderTask(task);
+    return;
+  }
+  if (todo) {
+    query.placeholder = query.ariaLabel = 'Поиск по задачам и событиям';
+    renderTasks();
     return;
   }
   query.placeholder = query.ariaLabel = media ? 'Поиск по названию, теме или году' : 'Поиск по ленте';
@@ -412,7 +428,7 @@ const today = new Date();
 function offset(days) {
   return new Date(today.getFullYear(),today.getMonth(),today.getDate()+days);
 }
-const eventTypes = {hike:'Поход', training:'Тренировка', lecture:'Лекция', meeting:'Встреча', other:'Другое'};
+const eventTypes = {hike:'Поход', training:'Тренировка', competition:'Соревнование', lecture:'Лекция', meeting:'Встреча', other:'Другое'};
 const typeMark = type => `<span class="event-type" data-type="${type}">${eventTypes[type]}</span>`;
 function weekDay(week, day) {
   return offset(week * 7 + day - 1 - (today.getDay() + 6) % 7);
@@ -431,7 +447,8 @@ const events = [
   {type:'meeting', date:weekDay(1,6), title:'Вечер песен', time:'19:00', place:'Зал клуба', author:'Антон Орлов', going:['Ирина Зорина','Сергей Новиков'], info:'Берите гитары и чай.'},
   {type:'hike', date:weekDay(2,5), end:weekDay(3,2), title:'Поход по хребту Нургуш', time:'20:00', place:'Железнодорожный вокзал', author:'Илья Волков', going:['Андрей Соколов','Марина Белова'], info:'Пять дней с палатками. Нужен опыт хотя бы одного похода с ночёвкой.'},
   {type:'training', date:weekDay(2,2), title:'Тренировка на скалодроме', time:'19:00', place:'Скалодром', author:'Илья Волков', going:['Ольга Ларина'], info:'Повторяем страховку и работу в связке.'},
-  {type:'meeting', date:weekDay(3,4), title:'Разбор походов сезона', time:'19:00', place:'Лекторий клуба', author:'Андрей Соколов', going:['Ирина Зорина','Ольга Ларина'], info:'Посмотрим фотографии и выберем маршруты на следующий сезон.'}
+  {type:'meeting', date:weekDay(3,4), title:'Разбор походов сезона', time:'19:00', place:'Лекторий клуба', author:'Андрей Соколов', going:['Ирина Зорина','Ольга Ларина'], info:'Посмотрим фотографии и выберем маршруты на следующий сезон.'},
+  {type:'competition', date:weekDay(4,6), end:weekDay(4,7), title:'Соревнования по лыжному туризму', time:'10:00', place:'Лыжная база', author:'Илья Волков', going:['Сергей Новиков','Ольга Ларина','Андрей Соколов'], info:'Личная дистанция в субботу, командная в воскресенье.'}
 ];
 const lastDay = event => event.end || event.date;
 const covers = (event, date) => event.date <= date && lastDay(event) >= date;
@@ -459,7 +476,9 @@ function eventDetails(event) {
     <div class="going"><strong>${past ? 'Участвовали' : 'Идут'} · ${going.length}</strong>
       ${going.map((name, i) => `<span class="identity"><span class="avatar tone${i % 4}">${escapeText(initials(name))}</span>${escapeText(name)}</span>`).join('')}
     </div>
+    <div id="event-tasks"></div>
     ${past ? '' : `<div class="row">${event.joined ? '<strong>Вы идёте</strong><button id="going">Отменить</button>' : '<button class="primary" id="going">Пойду</button>'}</div>`}`);
+  renderEventTasks(event, $('#event-tasks'));
   if (past) return;
   $('#going').onclick = () => {
     toggleGoing(event);
@@ -501,12 +520,6 @@ function calendar() {
 }
 $('#prev').onclick = () => { monthOffset--; calendar(); };
 $('#next').onclick = () => { monthOffset++; calendar(); };
-const tasks = ['Проверить аптечки','Подготовить зал к лекции','Забрать палатки из ремонта'];
-for (const task of tasks) $('#checks').insertAdjacentHTML('beforeend',`<label><input type="checkbox">${task}</label>`);
-function countTasks() {
-  $('#count').textContent = document.querySelectorAll('#checks :checked').length + ' из ' + tasks.length;
-}
-$('#checks').onchange = countTasks;
 function closeMenu() {
   $('#side').classList.remove('open');
   $('#menu').setAttribute('aria-expanded',false);
@@ -516,39 +529,33 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape') closeMenu(); 
 document.addEventListener('click', e => { if(!e.target.closest('#side,#menu')) closeMenu(); });
 function select(key) {
   closeMenu();
-  if (key === 'check') {
-    const section = $('#tasks');
-    const parent = section.parentNode;
-    const after = section.nextSibling;
-    show(sections[key], '');
-    $('#content').append(section);
-    dialog.onclose = () => { parent.insertBefore(section,after); dialog.onclose = null; };
-    return;
-  }
   if (key === 'box') {
     show('Склад', '<p>Свободно сейчас</p>' + [['Палатки','3 из 5'],['Горелки','4 из 6'],['Ледорубы','8 из 10']].map(([name,n]) => `<p class="row reply">${name}<strong>${n}</strong></p>`).join(''));
     return;
   }
   const forum = key === 'chat' || typeof key === 'number';
   const hash = forum ? (key === 'chat' ? '#forum' : '#forum-' + key) :
+    key === 'check' ? '#tasks' : typeof key === 'string' && key.startsWith('task-') ? '#' + key :
     ['channels','calendar','photo','video','members','saved'].includes(key) ? '#' + key : '';
   if (!feed) {
     location.assign($('.brand').href + hash);
     return;
   }
   if (location.hash !== hash) history.pushState({key}, '', location.pathname + location.search + hash);
+  const previous = taskFromKey(filter);
   filter = key;
-  tab = forum ? 'Все темы' : key === 'channels' ? 'Все' : 'Свежее';
+  tab = forum ? 'Все темы' : key === 'check' ? taskTab : key === 'channels' ? 'Все' : 'Свежее';
   query.value = '';
   if (key === 'members') {
     tab = 'Все';
     $('#school').value = '';
   }
-  query.hidden = !hash || key === 'saved' || key === 'calendar';
+  query.hidden = !hash || key === 'saved' || key === 'calendar' || !!taskFromKey(key);
   $('#feature').hidden = $('#mobileEvents').hidden = key !== 'home';
-  document.querySelectorAll('#side button').forEach(b => b.setAttribute('aria-current', b.dataset.key === String(key)));
+  document.querySelectorAll('#side button').forEach(b => b.setAttribute('aria-current', b.dataset.key === (taskFromKey(key) ? 'check' : String(key))));
   render();
   window.scrollTo(0,0);
+  if (key === 'check' && previous) feed.querySelector(`[data-focus="open-${tasks.indexOf(previous)}"]`)?.focus();
 }
 function navigation(container,key,label,image) {
   const item = button((image ? icon(image) : channelMark(key)) + label, () => select(key));
@@ -574,6 +581,7 @@ function initFeed() {
   query.oninput = render;
   $('#new').onclick = () => {
     if (filter === 'calendar') return eventForm();
+    if (filter === 'check' || taskFromKey(filter)) return taskForm({});
     show('Новая тема', `<form>
       <select aria-label="Канал">${channels.map(c => '<option>'+c+'</option>').join('')}</select>
       <input required placeholder="Заголовок" aria-label="Заголовок">
@@ -597,16 +605,18 @@ function initFeed() {
 }
 fillEvents();
 calendar();
-countTasks();
 function restoreSection() {
   if (dialog.open) dialog.close();
   const section = location.hash.slice(1);
   if (section === 'forum') return select('chat');
+  if (section === 'tasks' || section.startsWith('task-')) return select(taskFromKey(section) ? section : 'check');
   const category = channels.findIndex((_, i) => section === 'forum-' + i);
   if (category >= 0) return select(category);
   select(['channels','calendar','photo','video','members','saved'].includes(section) ? section : history.state?.key ?? 'home');
 }
 if (feed) {
+  tasks = sampleTasks();
+  fillTasks();
   initFeed();
   window.addEventListener('popstate', restoreSection);
   restoreSection();

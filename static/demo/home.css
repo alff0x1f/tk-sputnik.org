@@ -101,8 +101,6 @@ dialog:has(#content>img) {width:min(94vw,960px)}
 #content>img {width:100%;max-height:70vh;object-fit:contain}
 #content {margin-top:18px}
 #content p {margin:14px 0}
-#content #tasks {border:none;margin-top:0;padding:0}
-#content #tasks h2 {display:none}
 .reply {border-top:1px solid var(--line);padding-top:12px;justify-content:space-between}
 input:not([type=checkbox]),textarea,select {width:100%;background:white;border:1px solid #cdd3dc;border-radius:9px;padding:10px;margin-bottom:12px}
 textarea {min-height:110px;resize:vertical}
@@ -152,7 +150,7 @@ header .account,header .account-name {display:none}
    so the account button has the same position on every page. */
 @media(min-width:761px) and (max-width:980px) {
   main>header {position:relative;z-index:1;background:white;margin-right:calc(-1*(260px + 2*18px + 1px))}
-  :is(.media,.forum,.schedule) main>header {margin-right:0}
+  :is(.media,.forum,.schedule,.todo) main>header {margin-right:0}
   .layout>:is(#rail,.thread-details) {margin-top:68px;padding-top:0}
 }
 .identity {display:flex;align-items:center;gap:12px}
@@ -292,6 +290,7 @@ dialog:has(.screen,.viewer) {width:min(94vw,940px)}
 [data-type] {--type:#66717f}
 [data-type=hike] {--type:#237253}
 [data-type=training] {--type:#9c5a05}
+[data-type=competition] {--type:#b03a48}
 [data-type=lecture] {--type:#3c66b5}
 [data-type=meeting] {--type:#7e4dac}
 .event-type {display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--type)}
@@ -340,7 +339,7 @@ button.day:focus-visible {outline-offset:-3px}
 .join[aria-pressed=true] svg {fill:none;width:16px}
 .going {display:grid;gap:9px;margin:16px 0 20px}
 .going .avatar {width:30px;height:30px;font-size:11px}
-#event-form>label,.fields label {margin:0 0 5px;font-weight:500}
+:is(#event-form,#task-form)>label,.fields label {margin:0 0 5px;font-weight:500}
 #event-form fieldset {display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:0 0 14px}
 #event-form legend {padding:0;font-size:14px;font-weight:500;margin-bottom:6px}
 #event-form fieldset label {position:relative;margin:0;padding:6px 11px;border:1px solid var(--line);border-radius:9px;text-decoration:none}
@@ -355,3 +354,87 @@ button.day:focus-visible {outline-offset:-3px}
   .agenda-day {gap:12px}
 }
 #content .row .primary {padding:10px 16px}
+
+.todo main {grid-column:1/-1;border:0;padding-right:0}
+.todo #rail,.todo #find {display:none}
+.todo #query {max-width:480px;background:#f7f8fa;border-color:var(--line);margin:0}
+.todo #tabs {overflow-x:auto;white-space:nowrap}
+.todo #tabs small {font-variant-numeric:tabular-nums}
+.todo #tabs [aria-current=true] small {color:var(--blue)}
+.overdue {color:#b03434;font-weight:500}
+.task-group {padding:24px 0 14px;border-bottom:1px solid var(--line)}
+.task-head {display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-bottom:6px}
+.task-head h2 {font-size:19px;overflow-wrap:anywhere}
+.task-head h2 button {text-align:left;letter-spacing:inherit}
+.task-head .event-type {margin-right:8px}
+.task-head .progress,.task-head .join {margin-left:auto}
+.task {display:flex;align-items:center;gap:12px;min-height:58px;border-top:1px solid #f0f2f5}
+.task-head+.task {border-top:0}
+.task-check {flex:none;justify-content:center;width:24px;height:24px;border:2px solid #aab4c1;border-radius:50%;color:transparent}
+.task-check svg {width:14px;height:14px;stroke-width:3}
+.task-check:not(:disabled):hover {border-color:var(--blue);color:var(--blue)}
+.task-check[aria-checked=true],.task-check[aria-checked=true]:not(:disabled):hover {background:var(--blue);border-color:var(--blue);color:white}
+.task-check:disabled {border-color:var(--line);cursor:default}
+.task-check[aria-checked=true]:disabled {background:#aab4c1;border-color:#aab4c1}
+.open-task {flex:1;min-width:0;display:block;text-align:left;padding:9px 0;overflow-wrap:anywhere}
+.open-task strong {display:block;font-weight:500}
+.open-task small {display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:3px}
+.open-task small span {display:inline-flex;align-items:center;gap:4px}
+.open-task small svg {width:14px;height:14px}
+.task.done strong {color:var(--muted);text-decoration:line-through}
+.task-people {display:flex;flex:none}
+.task-people .avatar {width:30px;height:30px;font-size:11px;border:2px solid white;box-sizing:content-box}
+.task-people .avatar+.avatar {margin-left:-4px}
+.add-task {color:var(--blue);font-size:14px;font-weight:500;padding:10px 0}
+.add-task svg {width:17px;height:17px}
+.tasks-empty {margin:16px 0;color:var(--muted)}
+.task-actions {display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0}
+#event-tasks {margin-bottom:16px}
+#event-tasks .task-actions {margin:0;gap:4px 18px}
+.task-back {margin:14px 0 6px;padding:6px 0;font-size:14px;color:var(--muted)}
+.task-back svg {width:16px;height:16px}
+.task-page {display:grid;grid-template-columns:minmax(0,1fr) 280px;grid-template-rows:auto 1fr;gap:0 48px;align-items:start}
+.task-title h2 {font-size:28px;line-height:1.2;letter-spacing:-.8px;overflow-wrap:anywhere}
+.task-title p {margin-top:12px;overflow-wrap:anywhere}
+.task-page aside {grid-column:2;grid-row:1/3;padding-left:28px;border-left:1px solid var(--line)}
+.task-page aside .task-actions {margin:0 0 20px}
+.task-page dl {margin:0;font-size:14px}
+.task-page dt {color:var(--muted);font-size:13px}
+.task-page dd {margin:2px 0 14px;overflow-wrap:anywhere}
+.task-page dd small {display:block}
+.task-page dd button {color:var(--blue);text-align:left;font-weight:500}
+.task-page h3 {margin:0 0 4px;font-size:17px;letter-spacing:-.35px}
+.task-page section {margin-top:28px}
+.task-ready {display:flex;align-items:center;gap:6px;width:100%;color:#10744e}
+.task-comment {display:flex;gap:12px;margin-top:16px}
+.task-comment .avatar {flex:none;width:36px;height:36px;font-size:12px}
+.task-comment>div {min-width:0;overflow-wrap:anywhere}
+.task-comment p {margin-top:2px}
+#task-people {display:grid;gap:9px}
+#task-items label {margin-top:11px;text-decoration:none}
+#task-items label:has(:checked) span:not(.avatar) {text-decoration:line-through}
+#task-comment textarea {min-height:76px;margin:16px 0 0}
+#task-items label .avatar {margin-left:auto;flex:none;width:26px;height:26px;font-size:10px}
+#task-items label span:not(.avatar) {min-width:0}
+.remove-person {margin-left:auto;padding:5px;color:var(--muted)}
+.remove-person svg {width:16px;height:16px}
+.assign {display:flex;align-items:center;gap:8px;margin-top:10px}
+.assign :is(input,select) {flex:1;min-width:0;margin:0;padding:8px 10px;font-size:14px}
+.assign button {margin:0}
+#set-form label {align-items:flex-start;text-decoration:none;color:inherit}
+#set-form label small {display:block}
+#set-form button:disabled {opacity:.5;cursor:default}
+#checks button {display:flex;text-align:left;font-weight:600;line-height:1.35;margin-top:14px;overflow-wrap:anywhere}
+#checks small {display:block;margin-top:2px}
+#checks button:last-child {color:var(--blue);font-size:14px;font-weight:500;gap:4px}
+#checks button:last-child svg {width:16px;height:16px}
+@media(max-width:760px) {
+  .todo #tabs {gap:16px}
+  .todo #tabs button {gap:4px;font-size:13px}
+  .task-group {padding-top:18px}
+  .task-head :is(.progress,.join) {margin-left:0}
+  .task {gap:10px}
+  .task-page {display:block}
+  .task-title h2 {font-size:23px}
+  .task-page aside {margin-top:20px;padding:18px 0 0;border-left:0;border-top:1px solid var(--line)}
+}
