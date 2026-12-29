@@ -42,7 +42,7 @@ templ listPage(v listView) {
 							}
 						</div>
 						if v.member {
-							@menuButton(c) {
+							@ui.MenuSwitch(menuURL(c.ID), c.Name, c.InMenu) {
 								<input type="hidden" name="from" value={ fromList }/>
 								<input type="hidden" name="q" value={ v.search }/>
 								if v.inMenu {
@@ -64,24 +64,6 @@ templ tab(name, address string, count int, open bool) {
 			aria-current="page"
 		}
 	>{ name } <span class="count">{ strconv.Itoa(count) }</span></a>
-}
-
-// menuButton sends the state that the person wants. The children are the fields that lead back to the list.
-templ menuButton(c channel) {
-	<form class="menu-toggle" method="post" action={ templ.URL(ui.ChannelURL(c.ID) + "menu") }>
-		{ children... }
-		if c.InMenu {
-			<button class="button button-in-menu" name="action" value="remove" aria-label={ "Убрать из меню · " + c.Name }>
-				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 6"></path></svg>
-				В меню
-			</button>
-		} else {
-			<button class="button" name="action" value="add" aria-label={ "Добавить в меню · " + c.Name }>
-				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"></path></svg>
-				В меню
-			</button>
-		}
-	</form>
 }
 
 templ channelPage(v channelView) {
@@ -108,7 +90,7 @@ templ channelPage(v channelView) {
 							</p>
 						</div>
 						if v.member {
-							@menuButton(v.channel)
+							@ui.MenuSwitch(menuURL(v.ID), v.Name, v.InMenu)
 						}
 					</div>
 					@topicList(v)

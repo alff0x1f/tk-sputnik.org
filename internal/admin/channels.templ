@@ -25,6 +25,7 @@ templ channelsPage(channels []channel) {
 								</div>
 							</div>
 							<div class="row-actions">
+								@ui.MenuSwitch(channelURL(c.ID)+"menu", c.Name, c.InMenu)
 								if i > 0 {
 									@channelAction(c, "up", "Выше")
 								}

@@ -3,6 +3,7 @@ package channels_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -20,10 +21,11 @@ import (
 )
 
 var (
-	rowName   = regexp.MustCompile(`<h2><a href="/channels/\d+/">([^<]*)</a></h2>`)
-	menuBlock = regexp.MustCompile(`(?s)<div class="menu-channels">(.*?)</div>`)
-	menuName  = regexp.MustCompile(`<span>([^<]*)</span></a>`)
-	tabCount  = regexp.MustCompile(`>([^<>]*) <span class="count">(\d+)</span></a>`)
+	rowName    = regexp.MustCompile(`<h2><a href="/channels/\d+/">([^<]*)</a></h2>`)
+	menuBlock  = regexp.MustCompile(`(?s)<div class="menu-channels">(.*?)</div>`)
+	menuName   = regexp.MustCompile(`<span>([^<]*)</span></a>`)
+	menuSwitch = regexp.MustCompile(`role="switch" aria-checked="(\w+)" aria-label="В меню · ([^"]*)" name="action" value="(\w+)"`)
+	tabCount   = regexp.MustCompile(`>([^<>]*) <span class="count">(\d+)</span></a>`)
 )
 
 func texts(re *regexp.Regexp, body string) string {
@@ -67,7 +69,7 @@ type people struct {
 	guest, member, insider, admin apptest.Browser
 }
 
-// start makes channels with the IDs 1 to 4. Their order in the lists is different.
+// start makes channels with the IDs 1 to 4, all in the menu by default. Their order in the lists is different.
 func start(t *testing.T) (*pgxpool.Pool, string, people) {
 	t.Helper()
 	pool, address := apptest.Start(t)
@@ -75,11 +77,11 @@ func start(t *testing.T) (*pgxpool.Pool, string, people) {
 		insider: apptest.Register(t, address, "insider"), guest: apptest.NewBrowser(t, address)}
 	exec(t, pool, "INSERT INTO groups (name) VALUES ('Инструкторы')")
 	exec(t, pool, "INSERT INTO group_members SELECT 1, id FROM users WHERE username = 'insider'")
-	exec(t, pool, `INSERT INTO channels (name, description, position, audience, group_id, hidden_at) VALUES
-		('Походы', 'Общие маршруты', 4, 'all', NULL, NULL),
-		('Склад', 'Дела клуба', 3, 'members', NULL, NULL),
-		('Тайна', 'Общие планы 100%', 2, 'group', 1, NULL),
-		('Архив', 'Общие бумаги', 1, 'all', NULL, now())`)
+	exec(t, pool, `INSERT INTO channels (name, description, position, audience, group_id, hidden_at, in_menu) VALUES
+		('Походы', 'Общие маршруты', 4, 'all', NULL, NULL, true),
+		('Склад', 'Дела клуба', 3, 'members', NULL, NULL, true),
+		('Тайна', 'Общие планы 100%', 2, 'group', 1, NULL, true),
+		('Архив', 'Общие бумаги', 1, 'all', NULL, now(), true)`)
 	return pool, address, p
 }
 
@@ -165,7 +167,7 @@ func TestSearchAndMessages(t *testing.T) {
 			t.Errorf("%s: wrong message", query)
 		}
 	}
-	exec(t, pool, "INSERT INTO channel_menu_removals (user_id, channel_id) SELECT u.id, c.id FROM users u, channels c WHERE username = 'member'")
+	exec(t, pool, "INSERT INTO channel_menu_choices (user_id, channel_id, in_menu) SELECT u.id, c.id, false FROM users u, channels c WHERE username = 'member'")
 	_, body := p.member.Get("/channels/?tab=menu")
 	if !strings.Contains(body, "Выберите каналы на вкладке «Все», чтобы добавить их в меню.") {
 		t.Error("no message for an empty menu")
@@ -192,11 +194,9 @@ func TestChangeMenu(t *testing.T) {
 	}
 	_, body := p.member.Get("/channels/")
 	expect(t, "tabs", texts(tabCount, body), "Все 2, В меню 1")
-	for _, label := range []string{"Добавить в меню · Походы", "Убрать из меню · Склад"} {
-		if !strings.Contains(body, label) {
-			t.Errorf("no button %q", label)
-		}
-	}
+	expect(t, "switches", texts(menuSwitch, body), "true Склад remove, false Походы add")
+	_, body = p.member.Get("/channels/1/")
+	expect(t, "switch on the channel page", texts(menuSwitch, body), "false Походы add")
 	_, body = p.insider.Get("/")
 	expect(t, "menu of another member", menu(body), "Тайна, Склад, Походы")
 
@@ -225,7 +225,65 @@ func TestChangeMenu(t *testing.T) {
 
 	exec(t, pool, "INSERT INTO channels (name, description, position, audience) VALUES ('Новый', '', 9, 'all')")
 	_, body = p.member.Get("/")
-	expect(t, "new channel", menu(body), "Склад, Новый")
+	expect(t, "new channel", menu(body), "Склад")
+}
+
+func TestDefaultMenu(t *testing.T) {
+	t.Parallel()
+	pool, address, p := start(t)
+	exec(t, pool, "UPDATE channels SET in_menu = false")
+	exec(t, pool, "INSERT INTO channels (name, description, position, audience) VALUES ('Вода', '', 5, 'all')")
+	newcomer := apptest.Register(t, address, "newcomer")
+	expectMenus := func(name, guest, newcomerMenu, member string) {
+		t.Helper()
+		for _, tt := range []struct {
+			name, want string
+			b          apptest.Browser
+		}{{"guest", guest, p.guest}, {"newcomer", newcomerMenu, newcomer}, {"member", member, p.member}} {
+			_, body := tt.b.Get("/channels/?tab=menu")
+			expect(t, name+": menu of "+tt.name, menu(body), tt.want)
+			if tt.name != "guest" {
+				expect(t, name+": tab of "+tt.name, texts(rowName, body), tt.want)
+				expect(t, name+": counts of "+tt.name, texts(tabCount, body),
+					fmt.Sprintf("Все 3, В меню %d", len(strings.FieldsFunc(tt.want, func(r rune) bool { return r == ',' }))))
+			}
+		}
+	}
+	setDefault := func(id int, action string) {
+		t.Helper()
+		resp, _ := p.admin.Post(fmt.Sprintf("/admin/channels/%d/menu", id), address, url.Values{"action": {action}})
+		expectStatus(t, "change the default", resp, http.StatusOK)
+	}
+	choose := func(id int, action string) {
+		t.Helper()
+		resp, _ := p.member.Post(fmt.Sprintf("/channels/%d/menu", id), address, url.Values{"action": {action}})
+		expectStatus(t, "choose", resp, http.StatusOK)
+	}
+
+	expectMenus("no defaults", "", "", "")
+	setDefault(1, "add")
+	setDefault(2, "add")
+	setDefault(3, "add")
+	setDefault(4, "add")
+	expectMenus("defaults", "Походы", "Склад, Походы", "Склад, Походы")
+	choose(5, "add")
+	choose(1, "remove")
+	expectMenus("choices", "Походы", "Склад, Походы", "Склад, Вода")
+	setDefault(5, "add")
+	expectMenus("a new default", "Походы, Вода", "Склад, Походы, Вода", "Склад, Вода")
+	choose(2, "add")
+	for id := 1; id <= 5; id++ {
+		setDefault(id, "remove")
+	}
+	expectMenus("no defaults again", "", "", "Склад, Вода")
+	setDefault(1, "add")
+	expectMenus("a removed channel", "Походы", "Походы", "Склад, Вода")
+	exec(t, pool, "UPDATE channels SET hidden_at = now() WHERE id = 5")
+	_, body := p.member.Get("/")
+	expect(t, "a hidden channel", menu(body), "Склад")
+	exec(t, pool, "UPDATE channels SET audience = 'group', group_id = 1 WHERE id = 2")
+	_, body = p.member.Get("/")
+	expect(t, "a closed channel", menu(body), "")
 }
 
 // logBuffer is safe for a server that writes a record after the browser gets the page.

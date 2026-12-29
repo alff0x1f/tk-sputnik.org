@@ -121,6 +121,46 @@ func TestOldChannelForm(t *testing.T) {
 	expectChannel("second save", "group Новое")
 }
 
+func TestDefaultMenu(t *testing.T) {
+	t.Parallel()
+	pool, address := apptest.Start(t)
+	admin := apptest.Register(t, address, "owner")
+	for _, name := range []string{"Походы", "Склад"} {
+		admin.Post("/admin/channels/new", address, channelForm(name, "", "all"))
+	}
+	admin.Post("/admin/channels/2/hide", address, nil)
+	expectSwitches := func(name, body, first, second string) {
+		t.Helper()
+		expectText(t, name, body, `aria-checked="`+first+`" aria-label="В меню · Походы"`, `aria-checked="`+second+`" aria-label="В меню · Склад"`)
+	}
+	_, body := admin.Get("/admin/channels/")
+	expectSwitches("new channels", body, "false", "false")
+	for _, step := range []struct{ id, action, first, second string }{
+		{"1", "add", "true", "false"},
+		{"1", "add", "true", "false"},
+		{"2", "add", "true", "true"},
+		{"1", "remove", "false", "true"},
+		{"1", "remove", "false", "true"},
+	} {
+		resp, body := admin.Post("/admin/channels/"+step.id+"/menu", address, url.Values{"action": {step.action}})
+		expectPage(t, step.id+" "+step.action, resp, "/admin/channels/")
+		expectSwitches(step.id+" "+step.action, body, step.first, step.second)
+	}
+
+	_, body = admin.Get("/admin/channels/2/edit")
+	expectNoText(t, "form", body, "В меню")
+	admin.Post("/admin/channels/2/edit", address, editForm("Снаряжение", "", "members", "all"))
+	admin.Post("/admin/channels/2/show", address, nil)
+	if got := queryText(t, pool, "SELECT name || in_menu FROM channels WHERE id = 2"); got != "Снаряжениеtrue" {
+		t.Errorf("after a save of the form: %q", got)
+	}
+	for _, form := range []url.Values{nil, {"action": {"x"}}} {
+		if resp, _ := admin.Post("/admin/channels/1/menu", address, form); resp.StatusCode != http.StatusBadRequest {
+			t.Errorf("form %v: status %d", form, resp.StatusCode)
+		}
+	}
+}
+
 func TestChannelOrder(t *testing.T) {
 	t.Parallel()
 	pool, address := apptest.Start(t)
@@ -151,7 +191,7 @@ func TestChannelOrder(t *testing.T) {
 	expectNoText(t, "list", body, "/admin/channels/2/hide", "/admin/channels/3/up", "/admin/channels/4/down", "/admin/channels/1/show")
 
 	for _, id := range []string{"99", "x"} {
-		for _, action := range []string{"edit", "up", "down", "hide", "show"} {
+		for _, action := range []string{"edit", "up", "down", "hide", "show", "menu"} {
 			if resp, _ := admin.Post("/admin/channels/"+id+"/"+action, address, channelForm("Новый", "", "all")); resp.StatusCode != http.StatusNotFound {
 				t.Errorf("%s/%s: status %d", id, action, resp.StatusCode)
 			}

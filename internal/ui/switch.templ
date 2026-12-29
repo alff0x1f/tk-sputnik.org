@@ -1,0 +1,31 @@
+package ui
+
+import (
+	"net/url"
+	"strconv"
+)
+
+// ReadMenuSwitch returns the state that the person wants. ok is false if the form has no correct state.
+func ReadMenuSwitch(form url.Values) (on, ok bool) {
+	action := form.Get("action")
+	return action == "add", action == "add" || action == "remove"
+}
+
+func menuAction(on bool) string {
+	if on {
+		return "remove"
+	}
+	return "add"
+}
+
+// MenuSwitch sends the state that the person wants, so a double click does not reverse the result.
+// The children are more fields of the form.
+templ MenuSwitch(address, channelName string, on bool) {
+	<form class="menu-switch" method="post" action={ templ.URL(address) }>
+		{ children... }
+		<button role="switch" aria-checked={ strconv.FormatBool(on) } aria-label={ "В меню · " + channelName } name="action" value={ menuAction(on) }>
+			В меню
+			<span class="switch-track" aria-hidden="true"></span>
+		</button>
+	</form>
+}

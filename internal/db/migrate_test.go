@@ -86,6 +86,33 @@ func TestChannelsMigration(t *testing.T) {
 	}
 }
 
+func TestDefaultChannelsMigration(t *testing.T) {
+	pool := apptest.OpenEmptyDB(t)
+	apply(t, pool, "001_users.sql", "002_roles.sql", "003_events.sql", "004_channels.sql", "005_topics.sql", "006_phpbb.sql", "007_post_excerpts.sql")
+	exec(t, pool, "INSERT INTO users (username, password_hash) VALUES ('first', ''), ('second', '')")
+	exec(t, pool, `INSERT INTO channels (name, description, position, audience)
+		VALUES ('Походы', '', 1, 'all'), ('Снаряжение', '', 2, 'members')`)
+	exec(t, pool, "INSERT INTO channel_menu_removals (user_id, channel_id) VALUES (1, 2), (2, 1)")
+	if err := db.Migrate(t.Context(), pool); err != nil {
+		t.Fatal(err)
+	}
+	exec(t, pool, "UPDATE users SET id = 50 WHERE id = 1")
+	exec(t, pool, "UPDATE channels SET id = 70 WHERE id = 2")
+	var choices string
+	var defaults int
+	if err := pool.QueryRow(t.Context(), `SELECT
+		(SELECT string_agg(concat_ws(' ', user_id, channel_id, in_menu), ', ' ORDER BY user_id) FROM channel_menu_choices),
+		(SELECT count(*) FROM channels WHERE in_menu)`).Scan(&choices, &defaults); err != nil {
+		t.Fatal(err)
+	}
+	if choices != "2 1 f, 50 70 f" || defaults != 0 {
+		t.Errorf("choices %q, %d channels in the menu by default", choices, defaults)
+	}
+	if _, err := pool.Exec(t.Context(), "INSERT INTO channel_menu_choices VALUES (2, 1, true)"); err == nil {
+		t.Error("the database accepted two choices of one member for one channel")
+	}
+}
+
 // The import from the old forum changes the IDs of users and channels.
 func TestReferencesFollowID(t *testing.T) {
 	pool, _ := apptest.Start(t)

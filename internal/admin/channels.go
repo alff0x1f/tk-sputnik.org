@@ -179,6 +179,19 @@ func (h handler) hideChannel(hidden bool) http.HandlerFunc {
 	}
 }
 
+func (h handler) setDefaultMenu(w http.ResponseWriter, r *http.Request) {
+	c, ok := h.loadChannel(w, r)
+	if !ok || !parseForm(w, r) {
+		return
+	}
+	inMenu, ok := ui.ReadMenuSwitch(r.PostForm)
+	if !ok {
+		http.Error(w, "Не удалось прочитать форму.", http.StatusBadRequest)
+		return
+	}
+	h.finish(w, r, channelsPath, setDefaultMenu(r.Context(), h.db, c.ID, inMenu))
+}
+
 // loadChannel answers the request itself and returns false if there is no such channel.
 func (h handler) loadChannel(w http.ResponseWriter, r *http.Request) (channel, bool) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)

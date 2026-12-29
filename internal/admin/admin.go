@@ -29,6 +29,7 @@ func Routes(router *routegroup.Bundle, log *slog.Logger, db DB) {
 	mux.HandleFunc("POST "+channelsPath+"{id}/down", h.moveChannel(down))
 	mux.HandleFunc("POST "+channelsPath+"{id}/hide", h.hideChannel(true))
 	mux.HandleFunc("POST "+channelsPath+"{id}/show", h.hideChannel(false))
+	mux.HandleFunc("POST "+channelsPath+"{id}/menu", h.setDefaultMenu)
 	mux.HandleFunc("GET "+groupsPath+"{$}", h.groups)
 	mux.HandleFunc("POST "+groupsPath+"{$}", h.createGroup)
 	mux.HandleFunc("GET "+groupsPath+"{id}/{$}", h.group)
