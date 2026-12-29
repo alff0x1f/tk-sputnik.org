@@ -47,10 +47,10 @@ func TestAccess(t *testing.T) {
 		t.Fatal(err)
 	}
 	exec(t, pool, "INSERT INTO channels (name, description, position, audience) VALUES ('Походы', '', 1, 'all'), ('Снаряжение', '', 2, 'all')")
-	const channels = "SELECT string_agg(name || audience || position || (hidden_at IS NULL), ' ' ORDER BY id) FROM channels"
+	const channels = "SELECT string_agg(name || audience || position || (hidden_at IS NULL) || in_menu, ' ' ORDER BY id) FROM channels"
 	channelsBefore := queryText(t, pool, channels)
 	paths := []string{"/admin/channels/", "/admin/channels/new", "/admin/channels/1/edit", "/admin/channels/2/up",
-		"/admin/channels/1/down", "/admin/channels/1/hide", "/admin/channels/1/show",
+		"/admin/channels/1/down", "/admin/channels/1/hide", "/admin/channels/1/show", "/admin/channels/1/menu",
 		"/admin", "/admin/", "/admin/users/", "/admin/users/1/role/", "/admin/unknown",
 		"/admin/groups/", "/admin/groups/1/", "/admin/groups/1/members", "/admin/groups/1/members/1/remove", "/admin/groups/1/delete"}
 	closed := map[string]apptest.Browser{"guest": apptest.NewBrowser(t, address), "member": member}
@@ -62,7 +62,7 @@ func TestAccess(t *testing.T) {
 			resp, body := b.Get(path)
 			expectUnknown(t, b, name+" GET "+path, path, resp, body)
 			for _, origin := range []string{address, "https://evil.example"} {
-				resp, body := b.Post(path, origin, url.Values{"role": {"admin"}, "name": {"Чужое"}, "username": {"member"}, "audience": {"members"}})
+				resp, body := b.Post(path, origin, url.Values{"action": {"add"}, "role": {"admin"}, "name": {"Чужое"}, "username": {"member"}, "audience": {"members"}})
 				expectUnknown(t, b, name+" POST "+path+" from "+origin, path, resp, body)
 			}
 		}

@@ -82,11 +82,11 @@ Every task includes tests for its behaviour, and all these commands pass before 
 
 This task adds the migration, the new contents of the menu and the switch in the admin list and on the public pages. All the rules apply.
 
-- [ ] the migration on a database with channels and removals keeps the removals and turns no channel on, and the choices follow a change of the user ID and the channel ID
-- [ ] the menu and the tab «В меню» are correct for a guest, a member without choices, and a member who added one channel and removed another, before and after an admin changes the default; closed and hidden channels stay out
-- [ ] an admin can turn the default on and off, a repeated request changes nothing, and a guest and a member get 404
-- [ ] the switch replaces the old button in all three places and gives its state and the name of the channel to screen readers
-- [ ] the public and admin pages are checked in a browser at widths of 375, 800 and 1440 pixels, with names of 40 characters and without horizontal scroll
+- [x] the migration on a database with channels and removals keeps the removals and turns no channel on, and the choices follow a change of the user ID and the channel ID
+- [x] the menu and the tab «В меню» are correct for a guest, a member without choices, and a member who added one channel and removed another, before and after an admin changes the default; closed and hidden channels stay out
+- [x] an admin can turn the default on and off, a repeated request changes nothing, and a guest and a member get 404
+- [x] the switch replaces the old button in all three places and gives its state and the name of the channel to screen readers
+- [x] the public and admin pages are checked in a browser at widths of 375, 800 and 1440 pixels, with names of 40 characters and without horizontal scroll
 
 ## Post-Completion
 

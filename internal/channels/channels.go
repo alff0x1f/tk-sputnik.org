@@ -121,17 +121,13 @@ func (h handler) changeMenu(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Не удалось прочитать форму.", http.StatusBadRequest)
 		return
 	}
-	change := addToMenu
-	switch r.PostForm.Get("action") {
-	case "add":
-	case "remove":
-		change = removeFromMenu
-	default:
+	inMenu, ok := ui.ReadMenuSwitch(r.PostForm)
+	if !ok {
 		http.Error(w, "Не удалось прочитать форму.", http.StatusBadRequest)
 		return
 	}
 	user, _ := auth.CurrentUser(r.Context())
-	if err := change(r.Context(), h.db, user.ID, c.ID); err != nil {
+	if err := chooseMenu(r.Context(), h.db, user.ID, c.ID, inMenu); err != nil {
 		h.fail(w, r, err)
 		return
 	}
@@ -168,6 +164,8 @@ func serverError(w http.ResponseWriter) {
 }
 
 func cleanSearch(value string) string { return strings.TrimSpace(db.CleanText(value)) }
+
+func menuURL(id int64) string { return ui.ChannelURL(id) + "menu" }
 
 func listURL(inMenu bool, search string) string {
 	query := url.Values{}

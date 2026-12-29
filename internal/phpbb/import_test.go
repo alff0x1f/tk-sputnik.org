@@ -79,7 +79,7 @@ func (s site) state() string {
 	s.t.Helper()
 	var parts []string
 	for _, table := range []string{"users", "channels", "topics", "posts", "phpbb_forums", "phpbb_moved_topics", "sessions", "events",
-		"event_people", "group_members", "channel_menu_removals"} {
+		"event_people", "group_members", "channel_menu_choices"} {
 		parts = append(parts, table+": "+queryText(s.t, s.pool, "SELECT string_agg(x::text, E'\n' ORDER BY x::text) FROM "+table+" x"))
 	}
 	for _, table := range []string{"users", "channels", "topics", "posts"} {
@@ -112,7 +112,7 @@ func TestImport(t *testing.T) {
 	s.exec("INSERT INTO groups (name) VALUES ('Орг')")
 	s.exec("INSERT INTO group_members VALUES (1, 1), (1, 2)")
 	s.exec(`INSERT INTO channels (name, description, position, audience) VALUES ('поХоды', 'Новое описание', 2, 'members'), ('Наш', '', 1, 'all')`)
-	s.exec("INSERT INTO channel_menu_removals VALUES (1, 1), (2, 2)")
+	s.exec("INSERT INTO channel_menu_choices VALUES (1, 1, true), (2, 2, false)")
 	s.exec(`INSERT INTO events (author_id, type, title, place, description, starts_on, ends_on, members_only)
 		VALUES (2, 'hike', 'Таганай', 'Вокзал', '', '2027-01-01', '2027-01-01', false)`)
 	s.exec("INSERT INTO event_people VALUES (1, 1), (1, 2)")
@@ -173,14 +173,15 @@ func TestImport(t *testing.T) {
 	s.expectQuery("data of the accounts", `SELECT concat_ws(' ', (SELECT string_agg(user_id::text, ',' ORDER BY user_id) FROM sessions),
 		(SELECT string_agg(user_id::text, ',' ORDER BY user_id) FROM group_members), (SELECT author_id FROM events),
 		(SELECT string_agg(user_id::text, ',' ORDER BY user_id) FROM event_people),
-		(SELECT string_agg(user_id || '-' || channel_id, ',' ORDER BY user_id) FROM channel_menu_removals))`,
-		"40,91,92 40,91 91 40,91 40-3,91-21")
+		(SELECT string_agg(user_id || '-' || channel_id || '-' || in_menu, ',' ORDER BY user_id) FROM channel_menu_choices))`,
+		"40,91,92 40,91 91 40,91 40-3-true,91-21-false")
 	s.expectQuery("channels", "SELECT string_agg(concat_ws(' ', id, name, description, audience, hidden_at IS NOT NULL), E'\\n' ORDER BY position) FROM channels",
 		`21 Наш  all f
 3 поХоды Новое описание members f
 19 Орг Кухня all t
 2 Вода & лёд «Реки» all f
 7 Пустой  all f`)
+	s.expectQuery("channels in the menu by default", "SELECT count(*) FROM channels WHERE in_menu", "0")
 	s.expectQuery("topics", "SELECT string_agg(concat_ws(' ', id, phpbb_id, channel_id, title, pinned, closed), E'\\n' ORDER BY id) FROM topics",
 		"10 10 3 Река <Инзер> f f\n11 11 3 Правила t t\n12 12 19 Секрет t f")
 	s.expectQuery("posts", "SELECT string_agg(concat_ws(' ', id, phpbb_id, topic_id, author_id, guest_name, extract(epoch FROM created_at)::int, source IS NULL), E'\\n' ORDER BY id) FROM posts",
@@ -218,7 +219,7 @@ func TestImport(t *testing.T) {
 		"t 22 18 108")
 
 	s.exec("UPDATE topics SET pinned = false, closed = false, channel_id = 21 WHERE id = 11")
-	s.exec("UPDATE channels SET name = 'Вода', audience = 'members', position = 50 WHERE id = 2")
+	s.exec("UPDATE channels SET name = 'Вода', audience = 'members', position = 50, in_menu = true WHERE id = 2")
 	s.exec("UPDATE channels SET name = 'Борис' WHERE id = 7")
 	before = s.state()
 	report = s.run(false)

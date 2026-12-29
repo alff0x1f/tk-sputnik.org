@@ -28,9 +28,11 @@ type channel struct {
 	GroupID   *int64
 	GroupName string
 	Hidden    bool
+	// InMenu is the default for people without their own choice.
+	InMenu bool
 }
 
-const selectChannels = `SELECT c.id, c.name, c.description, c.audience, c.group_id, coalesce(g.name, ''), c.hidden_at IS NOT NULL
+const selectChannels = `SELECT c.id, c.name, c.description, c.audience, c.group_id, coalesce(g.name, ''), c.hidden_at IS NOT NULL, c.in_menu
 	FROM channels c LEFT JOIN groups g ON g.id = c.group_id`
 
 func listChannels(ctx context.Context, db DB) ([]channel, error) {
@@ -118,6 +120,13 @@ func hideChannel(ctx context.Context, db DB, id int64, hidden bool) error {
 	_, err := db.Exec(ctx, "UPDATE channels SET hidden_at = CASE WHEN $2 THEN coalesce(hidden_at, now()) END WHERE id = $1", id, hidden)
 	if err != nil {
 		return fmt.Errorf("hide channel: %w", err)
+	}
+	return nil
+}
+
+func setDefaultMenu(ctx context.Context, db DB, id int64, inMenu bool) error {
+	if _, err := db.Exec(ctx, "UPDATE channels SET in_menu = $2 WHERE id = $1", id, inMenu); err != nil {
+		return fmt.Errorf("set default menu: %w", err)
 	}
 	return nil
 }

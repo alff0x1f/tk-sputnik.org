@@ -34,8 +34,8 @@ const (
 		OR EXISTS (SELECT FROM group_members m WHERE m.group_id = c.group_id AND m.user_id = $1)
 		OR EXISTS (SELECT FROM users u WHERE u.id = $1 AND u.role IN ('owner', 'admin')))`
 
-	// inMenu is always true for a guest.
-	inMenu = "NOT EXISTS (SELECT FROM channel_menu_removals r WHERE r.channel_id = c.id AND r.user_id = $1)"
+	// inMenu uses the default of the admins if the person made no choice. A guest never has a choice.
+	inMenu = "coalesce((SELECT m.in_menu FROM channel_menu_choices m WHERE m.channel_id = c.id AND m.user_id = $1), c.in_menu)"
 
 	selectChannels = `SELECT c.id, c.name, c.description,
 			CASE c.audience WHEN 'all' THEN '' WHEN 'members' THEN 'Только участники' ELSE g.name END, ` + inMenu + `
@@ -76,20 +76,13 @@ func listMenu(ctx context.Context, db DB, userID int64) ([]ui.MenuChannel, error
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[ui.MenuChannel])
 }
 
-func addToMenu(ctx context.Context, db DB, userID, id int64) error {
-	_, err := db.Exec(ctx, `DELETE FROM channel_menu_removals r USING channels c
-		WHERE r.channel_id = c.id AND r.user_id = $1 AND c.id = $2 AND `+visible, userID, id)
+// chooseMenu saves the choice also if it is the same as the default, so a later change of the default does not affect it.
+func chooseMenu(ctx context.Context, db DB, userID, id int64, inMenu bool) error {
+	_, err := db.Exec(ctx, `INSERT INTO channel_menu_choices (user_id, channel_id, in_menu)
+		SELECT $1, c.id, $3 FROM channels c WHERE c.id = $2 AND `+visible+`
+		ON CONFLICT (user_id, channel_id) DO UPDATE SET in_menu = excluded.in_menu`, userID, id, inMenu)
 	if err != nil {
-		return fmt.Errorf("add to menu: %w", err)
-	}
-	return nil
-}
-
-func removeFromMenu(ctx context.Context, db DB, userID, id int64) error {
-	_, err := db.Exec(ctx, `INSERT INTO channel_menu_removals (user_id, channel_id)
-		SELECT $1, c.id FROM channels c WHERE c.id = $2 AND `+visible+" ON CONFLICT DO NOTHING", userID, id)
-	if err != nil {
-		return fmt.Errorf("remove from menu: %w", err)
+		return fmt.Errorf("choose menu: %w", err)
 	}
 	return nil
 }
