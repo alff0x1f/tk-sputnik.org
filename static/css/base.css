@@ -365,7 +365,7 @@ svg {
   height: 2.5rem;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: 25%;
   background: var(--avatar);
   color: var(--avatar-text);
   font-size: 0.875rem;
@@ -1268,8 +1268,9 @@ dialog h2 {
   align-self: start;
   width: 2.5rem;
   height: 2.5rem;
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--channel) 12%, var(--background));
+  border-radius: 25%;
+  background: var(--channel);
+  color: var(--background);
 }
 
 .channel-data {
@@ -1819,7 +1820,7 @@ a.row-name:hover,
 
   .account-button {
     padding: 0;
-    border-radius: 50%;
+    border-radius: 25%;
   }
 
   .account-label {
