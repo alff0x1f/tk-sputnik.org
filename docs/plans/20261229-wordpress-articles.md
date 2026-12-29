@@ -165,10 +165,10 @@ This task adds the tables, the smaller images, the addresses of the files and `w
 
 This task adds the page «Статьи», the marks, the links between articles and topics, and the new order in the channels. The rules "Pages" apply.
 
-- [ ] a guest, a member, a group member and an admin see only the articles and the connected topics of channels that they can see
-- [ ] an old article is not above a recent discussion in its channel, and the order of the forum topics is the same as before
-- [ ] on the real data, each page of `/articles/` and of the largest channel opens in less than 200 ms
-- [ ] the list, an article with 203 images and an article with a table are checked in a browser at widths of 375, 800 and 1440 pixels, without horizontal scroll of the page
+- [x] a guest, a member, a group member and an admin see only the articles and the connected topics of channels that they can see
+- [x] an old article is not above a recent discussion in its channel, and the order of the forum topics is the same as before
+- [x] on the real data, each page of `/articles/` and of the largest channel opens in less than 200 ms
+- [x] the list, an article with 203 images and an article with a table are checked in a browser at widths of 375, 800 and 1440 pixels, without horizontal scroll of the page
 
 ## Post-Completion
 

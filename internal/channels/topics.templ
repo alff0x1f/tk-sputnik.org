@@ -44,6 +44,9 @@ templ topicItem(c channel, t topicRow) {
 					</span>
 				}
 				<a href={ templ.URL(topicURL(t.ID)) }>{ t.Title }</a>
+				if t.Kind == kindArticle {
+					<span class="topic-kind">Статья</span>
+				}
 			</h2>
 			<p>
 				if t.Comments > 0 {
@@ -88,6 +91,7 @@ templ topicPage(v topicView) {
 						<div class="post-body">
 							@templ.Raw(v.leader.HTML)
 						</div>
+						@connectedTopics(v.connected)
 						if v.Closed {
 							<p class="topic-closed">
 								@lock()

@@ -1469,6 +1469,89 @@ dialog h2 {
   vertical-align: -0.125rem;
 }
 
+.topic-kind {
+  padding: 1px var(--space-2);
+  border-radius: var(--radius);
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.article-row {
+  display: flex;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.article-cover {
+  flex: none;
+  width: 10rem;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  align-self: flex-start;
+  border-radius: var(--radius);
+  object-fit: cover;
+}
+
+.article-data {
+  flex: 1;
+  min-width: 0;
+}
+
+.article-row h2 {
+  font-size: 1.125rem;
+}
+
+.article-row h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.article-row h2 a:hover {
+  color: var(--accent);
+}
+
+.article-excerpt {
+  display: -webkit-box;
+  margin: var(--space-1) 0 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.article-about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.article-about a {
+  color: inherit;
+}
+
+.connected {
+  margin: var(--space-6) 0 0;
+}
+
+.connected h2 {
+  font-size: 1.125rem;
+}
+
+.connected ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-6);
+}
+
+.connected a {
+  color: var(--accent);
+}
+
 .topic-activity {
   flex: none;
   min-width: 5.5rem;
@@ -2098,6 +2181,14 @@ a.row-name:hover,
   .topic > .avatar,
   .topic-channel {
     display: none;
+  }
+
+  .article-row {
+    gap: var(--space-3);
+  }
+
+  .article-cover {
+    width: 6rem;
   }
 
   .list-head {
