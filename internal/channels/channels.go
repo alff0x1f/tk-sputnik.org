@@ -1,9 +1,7 @@
-// Package channels serves the list of the channels and the side menu of each person.
+// Package channels serves the channels with their topics and the side menu of each person.
 package channels
 
 import (
-	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -12,7 +10,6 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/go-pkgz/routegroup"
-	"github.com/jackc/pgx/v5"
 
 	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
 	"github.com/alff0x1f/tk-sputnik.org/internal/db"
@@ -48,8 +45,15 @@ func Routes(router *routegroup.Bundle, log *slog.Logger, db DB) {
 	mux.HandleFunc("GET "+path+"{$}", h.list)
 	mux.HandleFunc("GET "+path+"{id}/{$}", h.show)
 	mux.HandleFunc("POST "+path+"{id}/menu", h.changeMenu)
+	mux.HandleFunc("GET "+topicsPath+"{id}/{$}", h.showTopic)
+	mux.HandleFunc("GET "+postsPath+"{id}/{$}", h.showPost)
+	mux.HandleFunc("GET "+oldPath+"viewtopic.php", h.showOld(true))
+	mux.HandleFunc("GET "+oldPath+"viewforum.php", h.showOld(false))
 
-	router.Handle(path, h.guard(http.NewCrossOriginProtection().Handler(mux)))
+	section := h.guard(http.NewCrossOriginProtection().Handler(mux))
+	for _, prefix := range []string{path, topicsPath, postsPath, oldPath} {
+		router.Handle(prefix, section)
+	}
 }
 
 // LoadMenu reads the channels of the side menu. The router must load the user first.
@@ -107,15 +111,6 @@ func (h handler) list(w http.ResponseWriter, r *http.Request) {
 	templ.Handler(listPage(view)).ServeHTTP(w, r)
 }
 
-func (h handler) show(w http.ResponseWriter, r *http.Request) {
-	c, ok := h.load(w, r)
-	if !ok {
-		return
-	}
-	_, member := auth.CurrentUser(r.Context())
-	templ.Handler(channelPage(c, member)).ServeHTTP(w, r)
-}
-
 func (h handler) changeMenu(w http.ResponseWriter, r *http.Request) {
 	c, ok := h.load(w, r)
 	if !ok {
@@ -156,12 +151,8 @@ func (h handler) load(w http.ResponseWriter, r *http.Request) (channel, bool) {
 	}
 	user, _ := auth.CurrentUser(r.Context())
 	c, err := findChannel(r.Context(), h.db, user.ID, id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		http.NotFound(w, r)
-		return channel{}, false
-	}
 	if err != nil {
-		h.fail(w, r, fmt.Errorf("find channel: %w", err))
+		h.failFind(w, r, "channel", err)
 		return channel{}, false
 	}
 	return c, true

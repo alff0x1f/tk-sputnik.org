@@ -174,3 +174,26 @@ func TestVisits(t *testing.T) {
 	}
 	expectHome(t, b, `<p class="account-name">tourist</p>`)
 }
+
+func TestUserWithoutPassword(t *testing.T) {
+	pool, address := apptest.Start(t)
+	owner := apptest.Register(t, address, "owner")
+	if _, err := pool.Exec(t.Context(), "INSERT INTO users (username, phpbb_id, email) VALUES ('Старожил', 7, 'secret@example.com')"); err != nil {
+		t.Fatal(err)
+	}
+	for name, tt := range map[string]struct{ path, password, message string }{
+		"login":           {"/login/", "long password", "Неверный никнейм или пароль."},
+		"login, no bytes": {"/login/", "\x00", "Неверный никнейм или пароль."},
+		"registration":    {"/register/", "long password", "Этот никнейм уже занят."},
+	} {
+		b := apptest.NewBrowser(t, address)
+		resp, body := b.Post(tt.path, address, apptest.Credentials("сТАРОЖИЛ", tt.password))
+		if resp.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(body, tt.message) || len(resp.Cookies) != 0 {
+			t.Errorf("%s: status %d, body %q", name, resp.StatusCode, body)
+		}
+	}
+	_, body := owner.Get("/admin/users/")
+	if strings.Count(body, "Со старого форума") != 1 || strings.Contains(body, "secret@") {
+		t.Error("wrong marks in the list of users")
+	}
+}

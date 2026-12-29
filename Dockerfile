@@ -6,9 +6,9 @@ COPY . .
 ARG TARGETOS TARGETARCH
 ARG VERSION=dev
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -trimpath -ldflags="-s -w -X main.version=$VERSION" -o /sputnik ./cmd/sputnik
+    go build -trimpath -ldflags="-s -w -X main.version=$VERSION" -o /out/ ./cmd/sputnik ./cmd/phpbb-import
 
 FROM gcr.io/distroless/static-debian12:nonroot
-COPY --from=build /sputnik /sputnik
+COPY --from=build /out/ /
 EXPOSE 8000
 ENTRYPOINT ["/sputnik"]

@@ -101,7 +101,9 @@ func violates(err error, index string) bool {
 func verifyUser(ctx context.Context, db DB, username, password string) (int64, error) {
 	var id int64
 	hash := dummyHash
-	err := db.QueryRow(ctx, "SELECT id, password_hash FROM users WHERE lower(username) = lower($1)", username).Scan(&id, &hash)
+	// An author from the old forum has no password. For the login form, such a user does not exist.
+	err := db.QueryRow(ctx, "SELECT id, password_hash FROM users WHERE lower(username) = lower($1) AND password_hash IS NOT NULL",
+		username).Scan(&id, &hash)
 	unknown := errors.Is(err, pgx.ErrNoRows)
 	if err != nil && !unknown {
 		return 0, fmt.Errorf("select user: %w", err)
