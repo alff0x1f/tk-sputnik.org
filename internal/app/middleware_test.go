@@ -60,3 +60,18 @@ func TestSecurityHeaders(t *testing.T) {
 		}
 	}
 }
+
+func TestContentSecurityPolicyImages(t *testing.T) {
+	rec := httptest.NewRecorder()
+	New(slog.New(slog.DiscardHandler), fakeDB{}, t.TempDir()).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+
+	for directive := range strings.SplitSeq(rec.Header().Get("Content-Security-Policy"), ";") {
+		if sources, ok := strings.CutPrefix(strings.TrimSpace(directive), "img-src "); ok {
+			if sources != "'self' blob:" {
+				t.Errorf("images are allowed from %q", sources)
+			}
+			return
+		}
+	}
+	t.Error("the policy has no img-src")
+}
