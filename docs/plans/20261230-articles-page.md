@@ -100,9 +100,9 @@ The new list replaces the old one. See "Access", "Filters", "List" and "Appearan
 
 ### Task 3: The page shows the article of the day
 See "Article of the day". The tests give the date to the code and do not wait.
-- [ ] The article changes at midnight in club time, and a full cycle shows each candidate one time
-- [ ] The block is not there on page 2, with a filter or without candidates, and never shows an article that the person cannot see
-- [ ] The block is correct at 375, 800 and 1440 px
+- [x] The article changes at midnight in club time, and a full cycle shows each candidate one time
+- [x] The block is not there on page 2, with a filter or without candidates, and never shows an article that the person cannot see
+- [x] The block is correct at 375, 800 and 1440 px
 
 ## Post-Completion
 

@@ -1573,22 +1573,41 @@ dialog h2 {
   margin-top: var(--space-8);
 }
 
-.article-card {
+.article-card,
+.article-lead {
   position: relative;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
+.article-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-8);
+  align-items: center;
+  margin-bottom: var(--space-8);
+}
+
+.article-lead + .list-head {
+  border-top: 1px solid var(--line);
+}
+
+.article-lead > img,
 .article-card > img,
 .article-plate {
   display: block;
   width: 100%;
   height: auto;
-  margin-bottom: var(--space-3);
   aspect-ratio: 3 / 2;
   border-radius: var(--radius-large);
 }
 
+.article-card > img,
+.article-plate {
+  margin-bottom: var(--space-3);
+}
+
+.article-lead > img,
 .article-card > img {
   background: var(--line);
   object-fit: cover;
@@ -1610,28 +1629,46 @@ dialog h2 {
   font-size: 1.375rem;
 }
 
-.article-card h2 a {
+.article-lead h2 {
+  font-size: 1.875rem;
+}
+
+.article-mark {
+  margin: 0 0 var(--space-3);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.article-excerpt {
+  display: -webkit-box;
+  margin: var(--space-3) 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+:is(.article-card, .article-lead) h2 a {
   color: inherit;
   text-decoration: none;
 }
 
-.article-card h2 a:hover {
+:is(.article-card, .article-lead) h2 a:hover {
   color: var(--accent);
 }
 
 /* The link covers the full card. */
-.article-card h2 a::after {
+:is(.article-card, .article-lead) h2 a::after {
   position: absolute;
   inset: 0;
   border-radius: var(--radius-large);
   content: "";
 }
 
-.article-card h2 a:focus-visible {
+:is(.article-card, .article-lead) h2 a:focus-visible {
   outline: none;
 }
 
-.article-card h2 a:focus-visible::after {
+:is(.article-card, .article-lead) h2 a:focus-visible::after {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
@@ -2316,6 +2353,25 @@ a.row-name:hover,
     padding-inline: var(--space-4);
     box-shadow: inset 0 -1px var(--line);
     font-size: 0.875rem;
+  }
+
+  .article-lead {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
+  }
+
+  .article-lead h2 {
+    font-size: 1.5rem;
+  }
+
+  .article-mark {
+    margin-bottom: var(--space-1);
+  }
+
+  .article-excerpt {
+    margin-block: var(--space-2);
+    -webkit-line-clamp: 3;
   }
 
   .list-head {

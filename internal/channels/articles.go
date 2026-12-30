@@ -1,8 +1,10 @@
 package channels
 
 import (
+	"bytes"
 	"cmp"
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"maps"
@@ -37,6 +39,8 @@ type articleKey struct {
 	PublishedAt time.Time
 	ChannelID   int64
 	ChannelName string
+	// HasLargeCover is true for the candidates for the article of the day.
+	HasLargeCover bool
 }
 
 func (a articleKey) channel() string { return strconv.FormatInt(a.ChannelID, 10) }
@@ -48,7 +52,9 @@ type articleRow struct {
 	ID          int64
 	Title       string
 	Cover       string
+	CoverLarge  string
 	Author      string
+	Excerpt     string
 	PublishedAt time.Time
 	ChannelID   int64
 	ChannelName string
@@ -70,10 +76,12 @@ type articleTopic struct {
 type articlesView struct {
 	filter articleFilter
 	// total and since describe all articles that the person can see.
-	total    int
-	since    string
-	topics   []articleTopic
-	years    []string
+	total  int
+	since  string
+	topics []articleTopic
+	years  []string
+	// ofDay is nil on a page without the large block.
+	ofDay    *articleRow
 	articles []articleRow
 	pages    pages
 }
@@ -187,6 +195,29 @@ func articleYears(keys []articleKey, selected string) []string {
 	return years
 }
 
+// articleOfDay returns 0 if there are no candidates. Each day in club time has the next article in an order that looks
+// random, but depends only on the IDs. So an article comes again only after all the others.
+func articleOfDay(keys []articleKey, now time.Time) int64 {
+	type candidate struct {
+		id   int64
+		hash [sha256.Size]byte
+	}
+	var candidates []candidate
+	for _, key := range keys {
+		if key.HasLargeCover {
+			candidates = append(candidates, candidate{key.ID, sha256.Sum256(strconv.AppendInt(nil, key.ID, 10))})
+		}
+	}
+	if len(candidates) == 0 {
+		return 0
+	}
+	slices.SortFunc(candidates, func(a, b candidate) int { return bytes.Compare(a.hash[:], b.hash[:]) })
+	const secondsInDay = 24 * 60 * 60
+	_, offset := now.In(clubtime.Zone).Zone()
+	day := (now.Unix() + int64(offset)) / secondsInDay
+	return candidates[day%int64(len(candidates))].id
+}
+
 func (h handler) listArticles(w http.ResponseWriter, r *http.Request) {
 	filter, filterOK := parseArticleFilter(r.URL.Query())
 	page, pageOK := ui.ParsePage(r.URL.Query().Get("page"))
@@ -218,6 +249,16 @@ func (h handler) listArticles(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
+	if id := articleOfDay(keys, time.Now()); id != 0 && page == 1 && filter == (articleFilter{}) {
+		ofDay, err := listArticles(r.Context(), h.db, user.ID, []int64{id})
+		if err != nil {
+			h.fail(w, r, err)
+			return
+		}
+		if len(ofDay) > 0 {
+			view.ofDay = &ofDay[0]
+		}
+	}
 	templ.Handler(articlesPage(view)).ServeHTTP(w, r)
 }
 
@@ -232,7 +273,7 @@ const (
 
 // listArticleKeys returns all articles that the person can see, from the newest one.
 func listArticleKeys(ctx context.Context, db DB, userID int64) ([]articleKey, error) {
-	rows, err := db.Query(ctx, "SELECT t.id, p.created_at, c.id, c.name"+fromArticles+articleOrder, userID)
+	rows, err := db.Query(ctx, "SELECT t.id, p.created_at, c.id, c.name, t.cover_large IS NOT NULL"+fromArticles+articleOrder, userID)
 	if err != nil {
 		return nil, fmt.Errorf("select the keys of articles: %w", err)
 	}
@@ -244,7 +285,7 @@ func listArticleKeys(ctx context.Context, db DB, userID int64) ([]articleKey, er
 }
 
 func listArticles(ctx context.Context, db DB, userID int64, ids []int64) ([]articleRow, error) {
-	rows, err := db.Query(ctx, `SELECT t.id, t.title, coalesce(t.cover, ''), `+postAuthor+`, p.created_at, c.id, c.name,
+	rows, err := db.Query(ctx, `SELECT t.id, t.title, coalesce(t.cover, ''), coalesce(t.cover_large, ''), `+postAuthor+`, p.excerpt, p.created_at, c.id, c.name,
 			(SELECT count(*) - 1 FROM posts WHERE topic_id = t.id)`+fromArticles+" AND t.id = ANY($2)"+articleOrder, userID, ids)
 	if err != nil {
 		return nil, fmt.Errorf("select articles: %w", err)

@@ -269,6 +269,52 @@ func TestArticleFilters(t *testing.T) {
 	}
 }
 
+func TestArticleOfDayBlock(t *testing.T) {
+	t.Parallel()
+	pool, _, p := start(t)
+	for id := range int64(25) {
+		addArticle(t, pool, 100+id, 1, "Номер "+strconv.FormatInt(id, 10), int(id))
+	}
+	exec(t, pool, "UPDATE topics SET cover = 'small.jpeg' WHERE id = 100")
+	const block = "Из архива"
+	if _, body := p.guest.Get("/articles/"); strings.Contains(body, block) {
+		t.Error("the block is there without candidates")
+	}
+
+	// Closed candidates must not come to the block, whatever the day is.
+	exec(t, pool, "UPDATE topics SET cover_large = 'large.jpeg' WHERE id = 100")
+	for i, channel := range []int64{2, 3, 4} {
+		addArticle(t, pool, 200+int64(i), channel, "Секрет", 0)
+		exec(t, pool, "UPDATE topics SET cover_large = 'secret.jpeg' WHERE id = $1", 200+i)
+	}
+	for _, query := range []string{"", "?page=1", "?channel=&year="} {
+		_, body := p.guest.Get("/articles/" + query)
+		lead, list, _ := strings.Cut(body, `class="list-head"`)
+		_, lead, found := strings.Cut(lead, block)
+		if !found || texts(topicName, lead) != "Номер 0" || !strings.Contains(body, `src="/article-files/large.jpeg"`) ||
+			!strings.Contains(lead, "Начало &lt;b&gt;") || !strings.Contains(lead, "2 комментария") || !strings.Contains(lead, "Походы") {
+			t.Errorf("%q: wrong block: %s", query, lead)
+		}
+		if strings.Contains(body, "secret.jpeg") || strings.Contains(body, "Секрет") {
+			t.Errorf("%q: a guest sees a closed article", query)
+		}
+		if got := len(topicName.FindAllString(list, -1)); got != 24 {
+			t.Errorf("%q: %d articles in the list, want 24", query, got)
+		}
+	}
+	_, body := p.guest.Get("/articles/?page=2")
+	expect(t, "the article of the day in the list", texts(topicName, body), "Номер 0")
+	for _, query := range []string{"?page=2", "?channel=1", "?year=2010", "?channel=other", "?channel=1&year=2010"} {
+		if _, body := p.guest.Get("/articles/" + query); strings.Contains(body, block) || strings.Contains(body, "large.jpeg") {
+			t.Errorf("%s: the block is there", query)
+		}
+	}
+	exec(t, pool, "UPDATE channels SET hidden_at = now() WHERE id = 1")
+	if _, body := p.guest.Get("/articles/"); strings.Contains(body, block) {
+		t.Error("a guest without articles sees the block")
+	}
+}
+
 func TestTopicOrder(t *testing.T) {
 	t.Parallel()
 	pool, _, p := start(t)

@@ -23,6 +23,9 @@ templ articlesPage(v articlesView) {
 					if len(v.articles) == 0 {
 						<p>Таких статей нет. <a class="articles-all" href={ templ.URL(ui.ArticlesPath) }>Показать все</a></p>
 					} else {
+						if v.ofDay != nil {
+							@articleLead(*v.ofDay)
+						}
 						if v.pages.last > 1 {
 							<div class="list-head">
 								@pageNumbers("Страницы статей", v.pages, "")
@@ -78,6 +81,22 @@ templ articleTopicLink(filter articleFilter, t articleTopic) {
 			<small>{ strconv.Itoa(t.count) }</small>
 		}
 	</a>
+}
+
+// articleLead has no ID, because the same article is also in the list.
+templ articleLead(a articleRow) {
+	<article class={ "article-lead", ui.ChannelClass(a.ChannelID) }>
+		<img src={ media.ArticleURL(a.CoverLarge) } width="1024" height="683" alt=""/>
+		<div>
+			<p class="article-mark">Из архива</p>
+			<p class="article-channel">{ a.ChannelName }</p>
+			@articleTitle(a)
+			if a.Excerpt != "" {
+				<p class="article-excerpt">{ a.Excerpt }</p>
+			}
+			@articleAbout(a)
+		</div>
+	</article>
 }
 
 // articleCard has one link, which covers the full card.
