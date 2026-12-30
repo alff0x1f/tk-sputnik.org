@@ -23,7 +23,8 @@ import (
 var (
 	rowName    = regexp.MustCompile(`<h2><a href="/channels/\d+/">([^<]*)</a></h2>`)
 	menuBlock  = regexp.MustCompile(`(?s)<div class="menu-channels">(.*?)</div>`)
-	menuName   = regexp.MustCompile(`<span>([^<]*)</span></a>`)
+	menuName   = regexp.MustCompile(`<span>([^<]*)</span>\s*<small>\d+</small></a>`)
+	menuTopics = regexp.MustCompile(`<span>([^<]*)</span>\s*<small>(\d+)</small></a>`)
 	menuSwitch = regexp.MustCompile(`role="switch" aria-checked="(\w+)" aria-label="В меню · ([^"]*)" name="action" value="(\w+)"`)
 	tabCount   = regexp.MustCompile(`>([^<>]*) <span class="count">(\d+)</span></a>`)
 )
@@ -309,7 +310,7 @@ func (b *logBuffer) take() string {
 type brokenMenu struct{ *pgxpool.Pool }
 
 func (db brokenMenu) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
-	if strings.HasPrefix(sql, "SELECT c.id, c.name FROM channels") {
+	if strings.HasPrefix(sql, "SELECT c.id, c.name, (SELECT count(*) FROM topics") {
 		return nil, errors.New("the menu is broken")
 	}
 	return db.Pool.Query(ctx, sql, args...)
@@ -357,4 +358,13 @@ func TestMenuOnPages(t *testing.T) {
 	exec(t, pool, "ALTER TABLE sessions RENAME TO broken")
 	resp, _ = p.member.Get("/channels/")
 	expectStatus(t, "no sessions", resp, http.StatusInternalServerError)
+}
+
+func TestMenuTopicCounts(t *testing.T) {
+	t.Parallel()
+	pool, _, p := start(t)
+	addTopic(t, pool, 1, 1, "Урал", 2)
+	addTopic(t, pool, 2, 1, "Алтай", 1)
+	_, body := p.member.Get("/")
+	expect(t, "counts", texts(menuTopics, menuBlock.FindString(body)), "Склад 0, Походы 2")
 }
