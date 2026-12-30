@@ -93,7 +93,11 @@ templ channelPage(v channelView) {
 							@ui.MenuSwitch(menuURL(v.ID), v.Name, v.InMenu)
 						}
 					</div>
-					@topicList(v)
+					if len(v.topics) == 0 {
+						<p>Тем пока нет.</p>
+					} else {
+						@topicList(v.Name, v.ID, v.topics, v.count, v.pages)
+					}
 				</div>
 			</main>
 		</div>

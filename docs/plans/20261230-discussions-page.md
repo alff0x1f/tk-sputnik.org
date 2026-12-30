@@ -84,11 +84,11 @@ The database has the new fields and keeps them correct by itself, and the channe
 
 ### Task 2: The page «Обсуждения» works
 The page, its tabs and the menu link are ready. See "Addresses", "Contents and access" and "Appearance".
-- [ ] A guest, a member, a person in the group of a channel and an admin each see the correct discussions, articles and counts
-- [ ] Both tabs work alone and with page numbers, and bad addresses and empty results give the answers from the rules
-- [ ] In a row, the channel link opens the channel and the rest of the row opens the topic. Pinned topics are in date order
-- [ ] On the local database, the query for the first page of «Все темы» uses the new index and does not read all posts
-- [ ] The page is correct at 375, 800 and 1440 px, with and without JavaScript
+- [x] A guest, a member, a person in the group of a channel and an admin each see the correct discussions, articles and counts
+- [x] Both tabs work alone and with page numbers, and bad addresses and empty results give the answers from the rules
+- [x] In a row, the channel link opens the channel and the rest of the row opens the topic. Pinned topics are in date order
+- [x] On the local database, the query for the first page of «Все темы» uses the new index and does not read all posts
+- [x] The page is correct at 375, 800 and 1440 px, with and without JavaScript
 
 ## Post-Completion
 

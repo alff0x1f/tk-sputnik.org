@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// topicRow is a topic in the list of its channel. The fields have the order of the columns in listTopics.
+// topicRow is a topic in a list. The fields have the order of the columns in selectTopics.
 type topicRow struct {
 	ID             int64
 	Title          string
@@ -22,6 +22,13 @@ type topicRow struct {
 	LastExcerpt    string
 	LastAt         time.Time
 	Comments       int
+	ChannelID      int64
+	ChannelName    string
+}
+
+// topicCounts has the fields in the order of the columns in countVisibleTopics.
+type topicCounts struct {
+	All, Unanswered int
 }
 
 // topic has the fields in the order of the columns in findTopic.
@@ -61,21 +68,32 @@ func countTopics(ctx context.Context, db DB, channelID int64) (int, error) {
 	return count, nil
 }
 
-// listTopics reads the texts and the names only for the topics of the page.
+const (
+	newestFirst = "t.last_post_at DESC, t.last_post_id DESC"
+	hasOnePost  = "NOT EXISTS (SELECT FROM posts WHERE topic_id = t.id AND id < t.last_post_id)"
+)
+
 func listTopics(ctx context.Context, db DB, channelID int64, page int) ([]topicRow, error) {
+	return selectTopics(ctx, db, "t.channel_id = $1", "t.pinned DESC, "+newestFirst, channelID, page)
+}
+
+// selectTopics returns one page of topics. The argument of the condition is $1.
+// It reads the texts and the names only for the topics of the page. Without NOT MATERIALIZED, it reads all posts.
+func selectTopics(ctx context.Context, db DB, condition, order string, arg int64, page int) ([]topicRow, error) {
 	rows, err := db.Query(ctx, `WITH t AS (
-			SELECT t.id, t.title, t.kind, t.pinned, t.closed, t.last_post_id, t.last_post_at
-			FROM topics t WHERE t.channel_id = $1 AND t.last_post_id IS NOT NULL
-			ORDER BY t.pinned DESC, t.last_post_at DESC, t.last_post_id DESC LIMIT $2 OFFSET $3
-		), names AS (
+			SELECT t.id, t.title, t.kind, t.pinned, t.closed, t.last_post_id, t.last_post_at, c.id AS channel_id, c.name AS channel_name
+			FROM topics t JOIN channels c ON c.id = t.channel_id
+			WHERE t.last_post_id IS NOT NULL AND `+condition+`
+			ORDER BY `+order+` LIMIT $2 OFFSET $3
+		), names AS NOT MATERIALIZED (
 			SELECT p.id, p.created_at, p.excerpt, `+postAuthor+` AS author, coalesce(u.avatar, '') AS avatar FROM posts p LEFT JOIN users u ON u.id = p.author_id
 		)
 		SELECT t.id, t.title, t.kind, t.pinned, t.closed, leader.author, leader.avatar, leader.created_at, last.author, last.avatar, last.excerpt, t.last_post_at,
-			(SELECT count(*) - 1 FROM posts WHERE topic_id = t.id)
+			(SELECT count(*) - 1 FROM posts WHERE topic_id = t.id), t.channel_id, t.channel_name
 		FROM t
 		JOIN names leader ON leader.id = (SELECT min(id) FROM posts WHERE topic_id = t.id)
 		JOIN names last ON last.id = t.last_post_id
-		ORDER BY t.pinned DESC, t.last_post_at DESC, t.last_post_id DESC`, channelID, topicsOnPage, (page-1)*topicsOnPage)
+		ORDER BY `+order, arg, topicsOnPage, (page-1)*topicsOnPage)
 	if err != nil {
 		return nil, fmt.Errorf("select topics: %w", err)
 	}
@@ -84,6 +102,29 @@ func listTopics(ctx context.Context, db DB, channelID int64, page int) ([]topicR
 		return nil, fmt.Errorf("read topics: %w", err)
 	}
 	return topics, nil
+}
+
+// countVisibleTopics counts the topics of all channels that the person can see.
+func countVisibleTopics(ctx context.Context, db DB, userID int64) (topicCounts, error) {
+	rows, err := db.Query(ctx, "SELECT count(*), count(*) FILTER (WHERE "+hasOnePost+`)
+		FROM topics t JOIN channels c ON c.id = t.channel_id WHERE t.last_post_id IS NOT NULL AND `+visible, userID)
+	if err != nil {
+		return topicCounts{}, fmt.Errorf("count visible topics: %w", err)
+	}
+	counts, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[topicCounts])
+	if err != nil {
+		return topicCounts{}, fmt.Errorf("read the counts of visible topics: %w", err)
+	}
+	return counts, nil
+}
+
+// listVisibleTopics returns the topics of all channels that the person can see. Pinned topics have no special place.
+func listVisibleTopics(ctx context.Context, db DB, userID int64, onlyUnanswered bool, page int) ([]topicRow, error) {
+	condition := visible
+	if onlyUnanswered {
+		condition += " AND " + hasOnePost
+	}
+	return selectTopics(ctx, db, condition, newestFirst, userID, page)
 }
 
 // findTopic returns pgx.ErrNoRows if the person cannot see the topic.
