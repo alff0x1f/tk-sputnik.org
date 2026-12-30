@@ -28,7 +28,9 @@ type channelView struct {
 	channel
 	member bool
 	topics []topicRow
-	pages  pages
+	// count is the number of topics on all pages.
+	count int
+	pages pages
 }
 
 type topicView struct {
@@ -117,7 +119,7 @@ func (h handler) show(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
-	view := channelView{channel: c, pages: newPages(ui.ChannelURL(c.ID), page, count, topicsOnPage)}
+	view := channelView{channel: c, count: count, pages: newPages(ui.ChannelURL(c.ID), page, count, topicsOnPage)}
 	if page > view.pages.last {
 		http.NotFound(w, r)
 		return

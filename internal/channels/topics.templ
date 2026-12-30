@@ -14,19 +14,24 @@ templ topicList(v channelView) {
 	} else {
 		if v.pages.last > 1 {
 			<div class="list-head">
+				<p class="list-name">
+					@ui.ChannelMark(v.ID)
+					<b>{ v.Name }</b>
+					<span class="list-count">· { strconv.Itoa(v.count) } { plural(v.count, "тема", "темы", "тем") }</span>
+				</p>
 				@pageNumbers("Страницы тем", v.pages, "")
 			</div>
 		}
 		<div data-page={ strconv.Itoa(v.pages.current) }>
 			for _, t := range v.topics {
-				@topicItem(v.channel, t)
+				@topicItem(t)
 			}
 		</div>
 		@nextPage(v.pages)
 	}
 }
 
-templ topicItem(c channel, t topicRow) {
+templ topicItem(t topicRow) {
 	<section class="topic" id={ "topic-" + strconv.FormatInt(t.ID, 10) }>
 		<div class="topic-data">
 			<h2>
@@ -50,11 +55,6 @@ templ topicItem(c channel, t topicRow) {
 			<div class="topic-author">
 				@avatars.Avatar(t.Author, t.AuthorAvatar)
 				<b>{ t.Author }</b>
-				<span aria-hidden="true">›</span>
-				<span class="topic-channel">
-					@ui.ChannelMark(c.ID)
-					{ c.Name }
-				</span>
 				if year := t.oldYear(); year != "" {
 					<span>· <span class="sr-only">тема создана в</span> { year }</span>
 				}

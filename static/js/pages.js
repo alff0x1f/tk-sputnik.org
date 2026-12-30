@@ -5,6 +5,8 @@ const historyInterval = 400;
 
 const nav = document.querySelector('.page-numbers');
 const navs = new Map();
+const listName = document.querySelector('.list-name');
+const heading = document.querySelector('.page-header h1');
 let shownPage;
 let historyTimer;
 
@@ -25,6 +27,16 @@ function currentBlock() {
   return blocks().findLast(block => block.getBoundingClientRect().top <= line) || blocks()[0];
 }
 
+function centerMark() {
+  const mark = nav.querySelector('[aria-current]');
+  if (mark) nav.scrollLeft = mark.offsetLeft - nav.offsetLeft - (nav.clientWidth - mark.offsetWidth) / 2;
+}
+
+// The name in the sticky line replaces the heading that is out of view.
+function showName() {
+  listName?.classList.toggle('is-shown', heading.getBoundingClientRect().bottom <= 0);
+}
+
 function update() {
   const page = currentBlock().dataset.page;
   if (page !== shownPage) {
@@ -32,9 +44,9 @@ function update() {
     shownPage = page;
     nav.replaceChildren(...navs.get(page));
     if (focused) [...nav.querySelectorAll('a')].find(link => link.href === focused)?.focus({preventScroll: true});
-    const mark = nav.querySelector('[aria-current]');
-    if (mark) nav.scrollLeft = mark.offsetLeft - (nav.clientWidth - mark.offsetWidth) / 2;
+    centerMark();
   }
+  showName();
   historyTimer ||= setTimeout(savePosition, historyInterval);
 }
 
@@ -97,7 +109,10 @@ if (nav && blocks().length) {
   shownPage = blocks()[0].dataset.page;
   history.scrollRestoration = 'manual';
   restorePosition();
+  centerMark();
+  showName();
   addEventListener('popstate', restorePosition);
   addEventListener('scroll', update, {passive: true});
+  addEventListener('resize', centerMark);
   if (nextLink(document)) observer.observe(nextLink(document));
 }
