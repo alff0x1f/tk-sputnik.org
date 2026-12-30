@@ -15,44 +15,117 @@ templ articlesPage(v articlesView) {
 				@ui.PageHeader(ui.ArticlesPath) {
 					<h1>Статьи</h1>
 				}
-				if len(v.articles) == 0 {
+				if v.total == 0 {
 					<p>Статей пока нет.</p>
 				} else {
-					if v.pages.last > 1 {
-						<div class="list-head">
-							@pageNumbers("Страницы статей", v.pages, "")
-						</div>
-					}
-					<div data-page={ strconv.Itoa(v.pages.current) }>
-						for _, a := range v.articles {
-							@articleItem(a)
+					<p class="articles-total">{ strconv.Itoa(v.total) } { plural(v.total, "статья", "статьи", "статей") } с { v.since } года</p>
+					@articleFilters(v)
+					if len(v.articles) == 0 {
+						<p>Таких статей нет. <a class="articles-all" href={ templ.URL(ui.ArticlesPath) }>Показать все</a></p>
+					} else {
+						if v.ofDay != nil {
+							@articleLead(*v.ofDay)
 						}
-					</div>
-					@nextPage(v.pages)
+						if v.pages.last > 1 {
+							<div class="list-head">
+								@pageNumbers("Страницы статей", v.pages, "")
+							</div>
+						}
+						<div class="article-cards" data-page={ strconv.Itoa(v.pages.current) }>
+							for _, a := range v.articles {
+								@articleCard(a)
+							}
+						</div>
+						@nextPage(v.pages)
+					}
 				}
 			</main>
 		</div>
 	}
 }
 
-templ articleItem(a articleRow) {
-	<section class="article-row" id={ "topic-" + strconv.FormatInt(a.ID, 10) }>
-		if a.Cover != "" {
-			<img class="article-cover" src={ media.ArticleURL(a.Cover) } width="160" height="107" alt="" loading="lazy"/>
+templ articleFilters(v articlesView) {
+	<div class="article-filters">
+		<nav aria-label="Темы статей">
+			@articleTopicLink(v.filter, articleTopic{name: "Все"})
+			for _, t := range v.topics {
+				@articleTopicLink(v.filter, t)
+			}
+		</nav>
+		<form id="article-years" action={ templ.URL(ui.ArticlesPath) }>
+			if v.filter.channel != "" {
+				<input type="hidden" name="channel" value={ v.filter.channel }/>
+			}
+			<select name="year" aria-label="Год" autocomplete="off">
+				<option value="">Все годы</option>
+				for _, year := range v.years {
+					<option value={ year } selected?={ year == v.filter.year }>{ year }</option>
+				}
+			</select>
+			<button class="button">Показать</button>
+		</form>
+		// It is not a module, so it hides the button before the browser shows the page.
+		<script src="/static/js/articles.js"></script>
+	</div>
+}
+
+templ articleTopicLink(filter articleFilter, t articleTopic) {
+	<a
+		href={ templ.URL(filter.withChannel(t.channel).url()) }
+		if t.channel == filter.channel {
+			aria-current="true"
 		}
-		<div class="article-data">
-			<h2><a href={ templ.URL(topicURL(a.ID)) }>{ a.Title }</a></h2>
+	>
+		{ t.name }
+		if t.count > 0 {
+			<small>{ strconv.Itoa(t.count) }</small>
+		}
+	</a>
+}
+
+// articleLead has no ID, because the same article is also in the list.
+templ articleLead(a articleRow) {
+	<article class={ "article-lead", ui.ChannelClass(a.ChannelID) }>
+		<img src={ media.ArticleURL(a.CoverLarge) } width="1024" height="683" alt=""/>
+		<div>
+			<p class="article-mark">Из архива</p>
+			<p class="article-channel">{ a.ChannelName }</p>
+			@articleTitle(a)
 			if a.Excerpt != "" {
 				<p class="article-excerpt">{ a.Excerpt }</p>
 			}
-			<p class="article-about">
-				<b>{ a.Author }</b>
-				@moment(a.PublishedAt, clubtime.FormatDate(a.PublishedAt.In(clubtime.Zone)))
-				<a href={ templ.URL(ui.ChannelURL(a.ChannelID)) }>{ a.ChannelName }</a>
-				<span>{ strconv.Itoa(a.Comments) } { plural(a.Comments, "комментарий", "комментария", "комментариев") }</span>
-			</p>
+			@articleAbout(a)
 		</div>
-	</section>
+	</article>
+}
+
+// articleCard has one link, which covers the full card.
+templ articleCard(a articleRow) {
+	<article class={ "article-card", templ.KV("article-plain", a.Cover == ""), ui.ChannelClass(a.ChannelID) } id={ "topic-" + strconv.FormatInt(a.ID, 10) }>
+		if a.Cover != "" {
+			<img src={ media.ArticleURL(a.Cover) } width="480" height="320" alt="" loading="lazy"/>
+		}
+		<p class="article-channel">{ a.ChannelName }</p>
+		@articleTitle(a)
+		if a.Cover == "" && a.Excerpt != "" {
+			<p class="article-excerpt">{ a.Excerpt }</p>
+		}
+		@articleAbout(a)
+	</article>
+}
+
+templ articleTitle(a articleRow) {
+	<h2><a href={ templ.URL(topicURL(a.ID)) }>{ a.Title }</a></h2>
+}
+
+templ articleAbout(a articleRow) {
+	<p class="article-about">
+		<span>{ a.Author }</span>
+		@moment(a.PublishedAt, clubtime.FormatDate(a.PublishedAt.In(clubtime.Zone)))
+		if a.Comments > 0 {
+			<span>{ strconv.Itoa(a.Comments) } { plural(a.Comments, "комментарий", "комментария", "комментариев") }</span>
+		}
+	</p>
 }
 
 // connectedTopics is below the text of the leader.

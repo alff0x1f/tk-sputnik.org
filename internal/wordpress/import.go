@@ -123,7 +123,7 @@ func stop(format string, args ...any) error { return stopError(fmt.Sprintf(forma
 func (im *importer) check(ctx context.Context) error {
 	var free, hasCopy, hasTables bool
 	if err := im.tx.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock($1, hashtext(current_schema())),
-			to_regclass($2) IS NOT NULL AND to_regclass($3) IS NOT NULL, to_regclass('article_topics') IS NOT NULL`,
+			to_regclass($2) IS NOT NULL AND to_regclass($3) IS NOT NULL, EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('topics') AND attname = 'cover_large')`,
 		phpbb.ImportLock, im.schema+".posts", im.schema+".files").Scan(&free, &hasCopy, &hasTables); err != nil {
 		return err
 	}
@@ -298,8 +298,11 @@ func (im *importer) saveFiles(ctx context.Context) error {
 		for _, match := range articleFile.FindAllStringSubmatch(content, -1) {
 			names[match[1]] = true
 		}
-		if cover := im.cover(p); cover != nil {
-			names[*cover] = true
+		cover, large := im.covers(p)
+		for _, name := range []*string{cover, large} {
+			if name != nil {
+				names[*name] = true
+			}
 		}
 	}
 	for _, comment := range im.comments {
@@ -328,14 +331,19 @@ func (im *importer) sources(post func(string, int64) (string, bool), forum func(
 	}
 }
 
-// cover returns the name of the thumbnail, or nil if there is none.
-func (im *importer) cover(p oldPost) *string {
+// covers returns the names of the thumbnail and of the image for the large block. A name is nil if there is no such image.
+func (im *importer) covers(p oldPost) (cover, large *string) {
 	photo, ok := im.library.photos[uploads+im.attachments.byID[p.Cover].File]
 	if !ok {
-		return nil
+		return nil, nil
 	}
-	name := strings.TrimPrefix(photo.Thumbnail.Address, media.ArticleURL(""))
-	return &name
+	name := func(picture Picture) *string {
+		return new(strings.TrimPrefix(picture.Address, media.ArticleURL("")))
+	}
+	if photo.Medium.Width >= minLargeCover {
+		large = name(photo.Medium)
+	}
+	return name(photo.Thumbnail), large
 }
 
 func (im *importer) importAuthors(ctx context.Context) error {
@@ -387,16 +395,17 @@ func (im *importer) importTopics(ctx context.Context) error {
 		return err
 	}
 	for _, p := range im.posts {
-		title, cover, mapped := strings.TrimSpace(html.UnescapeString(p.Title)), im.cover(p), im.Mapping.Posts[p.ID]
+		title, mapped := strings.TrimSpace(html.UnescapeString(p.Title)), im.Mapping.Posts[p.ID]
+		cover, large := im.covers(p)
 		if cover == nil && mapped.Kind == kindArticle {
 			im.report.withoutCover = append(im.report.withoutCover, p.ID)
 		}
 		if err := im.upsert(ctx, &im.report.topics,
-			"UPDATE topics SET title = $2, cover = $3 WHERE wordpress_id = $1 AND (title, cover) IS DISTINCT FROM ($2, $3)",
-			[]any{p.ID, title, cover},
-			`INSERT INTO topics (wordpress_id, title, cover, channel_id, kind) SELECT $1, $2, $3, $4, $5
+			"UPDATE topics SET title = $2, cover = $3, cover_large = $4 WHERE wordpress_id = $1 AND (title, cover, cover_large) IS DISTINCT FROM ($2, $3, $4)",
+			[]any{p.ID, title, cover, large},
+			`INSERT INTO topics (wordpress_id, title, cover, cover_large, channel_id, kind) SELECT $1, $2, $3, $4, $5, $6
 				WHERE NOT EXISTS (SELECT FROM topics WHERE wordpress_id = $1)`,
-			[]any{p.ID, title, cover, im.channels[mapped.Forum], mapped.Kind}); err != nil {
+			[]any{p.ID, title, cover, large, im.channels[mapped.Forum], mapped.Kind}); err != nil {
 			return fmt.Errorf("post %d: %w", p.ID, err)
 		}
 	}
