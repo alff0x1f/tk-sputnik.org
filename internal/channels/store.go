@@ -42,7 +42,7 @@ const (
 		FROM channels c LEFT JOIN groups g ON g.id = c.group_id
 		WHERE ` + visible
 
-	selectMenu = "SELECT c.id, c.name FROM channels c WHERE " + visible + " AND " + inMenu + " ORDER BY c.position"
+	selectMenu = "SELECT c.id, c.name, (SELECT count(*) FROM topics t WHERE t.channel_id = c.id) FROM channels c WHERE " + visible + " AND " + inMenu + " ORDER BY c.position"
 )
 
 // listChannels returns all visible channels for an empty search. strpos has no special characters, unlike LIKE.
