@@ -1,0 +1,42 @@
+.album-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 20px}
+.album-card {display:block}
+.album-cover {display:grid;grid-template:repeat(2,minmax(0,1fr))/2fr 1fr;gap:3px;aspect-ratio:3/2;margin-bottom:12px;border-radius:14px;overflow:hidden}
+.album-cover img {display:block;width:100%;height:100%;object-fit:cover;background:var(--line)}
+.album-cover img:first-child {grid-row:span 2}
+.album-card strong {display:block;margin-bottom:4px;font-size:16px;line-height:22px;overflow-wrap:anywhere}
+.album-card small {display:block;line-height:20px}
+
+.album .avatar {flex:none;border-radius:50%}
+.album-back {padding:6px 0;color:var(--muted);font-size:14px}
+.album-back svg {width:16px;height:16px}
+.album h2 {margin:10px 0 6px;font-size:28px;line-height:1.2;letter-spacing:-.6px;overflow-wrap:anywhere}
+.album-facts {color:var(--muted)}
+.album-dates {white-space:nowrap}
+.album-author {display:flex;align-items:center;gap:12px;margin:18px 0 12px}
+.album-members span {color:var(--muted)}
+.album-text {margin-top:8px}
+.album :is(.album-members,.album-text) {max-width:760px;overflow-wrap:anywhere}
+.album-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.album h3 {margin:28px 0 12px;font-size:18px;line-height:24px}
+.album .remarks {max-width:760px;margin-top:40px}
+.album .remarks h3 {margin:0 0 16px;font-size:20px;line-height:28px}
+.album-report {display:grid;gap:12px;margin-top:12px}
+.album-report p {margin:0}
+dialog:has(.album-report) {width:min(92vw,640px)}
+
+.album-photos {container-type:inline-size;margin-top:24px}
+/* On a narrow screen two landscape photos fit in one row. */
+.photo-rows {--row:min(186px,(100cqw - 8px)/3.02);display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px}
+.photo-rows a {display:block;flex:var(--ratio) 1 calc(var(--ratio)*var(--row));min-width:0;max-width:100%;aspect-ratio:var(--ratio);border-radius:4px;overflow:hidden;background:var(--line)}
+.photo-rows a:hover {opacity:.9}
+/* Takes the free space of the last row, so its photos do not stretch. */
+.photo-rows::after {flex:1000000 0 0;content:""}
+.photo-rows img {display:block;width:100%;height:100%;object-fit:cover}
+
+@media(max-width:1100px) {
+  .album-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px) {
+  .album-grid {grid-template-columns:minmax(0,1fr);gap:28px}
+  .album h2 {font-size:23px}
+}

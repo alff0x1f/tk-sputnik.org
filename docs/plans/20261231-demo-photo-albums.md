@@ -126,11 +126,11 @@ The image files and the data of the six albums are ready, and the user approved 
 
 The new list replaces the old one, and each album opens at its own address. See "List", "Album page" and "Code".
 
-- [ ] The list shows six albums, and the filters and the search work together
-- [ ] An album opens from a card and from a direct link, and "Back" restores the filter, search and scroll position
-- [ ] The grid fills the rows at all three widths, and the page does not move while photos load
-- [ ] Likes, sharing, the report dialog and comments work, and an unknown album opens the list
-- [ ] The video section and the feed on the demo home page work as before
+- [x] The list shows six albums, and the filters and the search work together
+- [x] An album opens from a card and from a direct link, and "Back" restores the filter, search and scroll position
+- [x] The grid fills the rows at all three widths, and the page does not move while photos load
+- [x] Likes, sharing, the report dialog and comments work, and an unknown album opens the list
+- [x] The video section and the feed on the demo home page work as before
 
 ### Task 3: Full-screen view
 

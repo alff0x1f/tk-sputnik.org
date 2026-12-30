@@ -1,7 +1,8 @@
 // Real club trips. The facts come from the articles of the old site; the likes and comments are invented.
+// The cover has the numbers of one large and two small photos.
 // Each photo is [width, height, caption] of its large file. The files are numbered in the order of the album.
 const albums = [
-  {folder:'iremel', title:'На Иремель — наш велоолимп', place:'Белорецк – Иремель – Кропачево',
+  {folder:'iremel', cover:[11, 7, 14], title:'На Иремель — наш велоолимп', place:'Белорецк – Иремель – Кропачево',
    dates:'10–12 июня 2012', kind:'Велопоходы', author:'Артур', likes:34,
    members:['Татьяна', 'Михалыч', 'Артур'],
    text:'Втроём за три дня доехали от Белорецка до Кропачева. На второй день подняли на вершину Иремеля первый найнер: по курумнику его несли за спиной. Иремель прозвали ВелоОлимпом, ведь туда должен вознести свой вел каждый велобог. Фото — Татьяна.',
@@ -20,7 +21,7 @@ const albums = [
        [1600, 638]]},
      {title:'День 3', photos:[
        [1200, 800], [1200, 800]]}]},
-  {folder:'vorobinye', title:'Лыжный ПВД на Воробьиные горы', place:'Аша – Воробьиные горы – Миньяр',
+  {folder:'vorobinye', cover:[8, 1, 12], title:'Лыжный ПВД на Воробьиные горы', place:'Аша – Воробьиные горы – Миньяр',
    dates:'Середина декабря 2011', kind:'Зима', author:'Макс (Drive)', likes:27,
    members:['Ильнур (Oposum)', 'Рустик (ARM)', 'Рустик (Smit)', 'Руслан (Fess)', 'Вадим (Encarcelado)', 'Аня (Annika)',
      'Юля (Люк)', 'Макс (Drive)'],
@@ -34,7 +35,7 @@ const albums = [
      {photos:[
        [1600, 1065], [1600, 1065], [1600, 1065], [1600, 1065], [1600, 1065], [1600, 1065], [1600, 1065],
        [1600, 1065], [1600, 1065], [1600, 1065], [1600, 1065], [1600, 1065], [1600, 1065], [1600, 1065], [1600, 1065]]}]},
-  {folder:'snezhinka', title:'Снежинка 2011', place:'Станция 1753 км, недалеко от Миньяра',
+  {folder:'snezhinka', cover:[4, 8, 14], title:'Снежинка 2011', place:'Станция 1753 км, недалеко от Миньяра',
    dates:'13 февраля 2011', kind:'Зима', author:'Uralla', likes:41,
    members:[],
    text:'Ежегодный лыжный праздник клуба для всех возрастов. Несмотря на 30-градусный мороз, на поляну Голодный приехали более 100 человек. Их ждали тёплые палатки, лыжни от 5 до 15 км, катание на ватрушках, соревнования и детский праздник с Дедом Морозом.',
@@ -49,7 +50,7 @@ const albums = [
      {photos:[
        [800, 530], [530, 800], [800, 533], [800, 530], [800, 530], [530, 800], [530, 800], [800, 530], [800, 533],
        [800, 533], [800, 533], [800, 600], [1000, 667], [1000, 667], [1000, 667]]}]},
-  {folder:'pamir', title:'Памирский Тракт', place:'Таджикистан – Киргизстан',
+  {folder:'pamir', cover:[12, 10, 4], title:'Памирский Тракт', place:'Таджикистан – Киргизстан',
    dates:'1–19 мая 2010', kind:'Велопоходы', author:'Uralla', likes:58,
    members:['Тихомиров Алексей', 'Безруков Андрей', 'Мурсалимов Тимур', 'Штинов Владимир'],
    text:'Велосипедный поход III категории сложности по Памиру и Памиро-Алаю, 810 км. Маршрут пересекает много перевалов, среди них Акбайтал (4655 м) — самый высокий автомобильный перевал бывшего СССР. Самым сложным препятствием оказался перевал Кокбай: он был покрыт снегом, который днём проваливался до пояса.',
@@ -76,7 +77,7 @@ const albums = [
        [1600, 1075, 'Кара-Куль'], [1600, 1075, 'Долина смерти']]},
      {title:'День 10. Сары-Таш – Гульча', photos:[
        [1600, 1075, 'Спуск с перевала Талдык'], [1600, 1075, 'Алайский хребет'], [1600, 1075, 'Лошади']]}]},
-  {folder:'krym', title:'ВелоУфимская пятерка в Крымской тройке', place:'Крым',
+  {folder:'krym', cover:[4, 5, 13], title:'ВелоУфимская пятерка в Крымской тройке', place:'Крым',
    dates:'26 апреля – 9 мая 2010', kind:'Велопоходы', author:'Павел Gourry', likes:46,
    members:['Руслан', 'Паша', 'Полина', 'Марат', 'Аня'],
    text:'Впятером на велосипедах через Крым: от Новоалексеевки по Арабатской стрелке к Феодосии и Судаку, затем через Караби-Яйлу, Демерджи и Ай-Петри к Севастополю. По дороге осмотрели Генуэзскую крепость, Чуфут-Кале и Херсонес. Фото — Полина Оптимистка.',
@@ -108,7 +109,7 @@ const albums = [
        [1600, 1067], [1600, 1200]]},
      {title:'День 12. Севастополь', photos:[
        [1600, 1067], [1600, 1067]]}]},
-  {folder:'abhazia', title:'Новогодняя Абхазия. Абаалдеть...', place:'Адлер – Новый Афон',
+  {folder:'abhazia', cover:[1, 8, 10], title:'Новогодняя Абхазия. Абаалдеть...', place:'Адлер – Новый Афон',
    dates:'29 декабря 2008 – 7 января 2009', kind:'Велопоходы', author:'Таня muscka', likes:39,
    members:['Timmy', 'Vovachka', 'vixenka', 'Оптимистка', 'Ирина Степанова', 'Марсель', 'baclazhan', 'muska', 'Алина',
      'Паша', 'IDDQD', 'Никитос', 'Дженифер'],
@@ -132,3 +133,114 @@ const albums = [
      {title:'6 января. Новый Афон', photos:[
        [683, 1024], [683, 1024], [1024, 683]]}]}
 ].map((album, i) => ({...album, key:'album-' + (i + 1), photos:album.days.flatMap(day => day.photos)}));
+
+const albumFromKey = key => albums.find(album => album.key === key);
+
+function photoFile(album, number, small = false) {
+  return `/static/demo/albums/${album.folder}/${String(number).padStart(2, '0')}${small ? '-small' : ''}.jpg`;
+}
+
+const albumFacts = album => `${escapeText(album.place)} · <span class="album-dates">${album.dates}</span>`;
+
+function renderAlbums() {
+  if (tab === 'Свежее') tab = 'Все';
+  for (const kind of ['Все', ...new Set(albums.map(album => album.kind))]) {
+    $('#tabs').append(button(kind, () => { tab = kind; render(); }, tab === kind));
+  }
+  const search = searchText(query.value.trim());
+  const grid = document.createElement('div');
+  grid.className = 'album-grid';
+  for (const album of albums) {
+    if (tab !== 'Все' && tab !== album.kind) continue;
+    const years = album.dates.match(/\d{4}/g);
+    if (!searchText([album.title, album.place, album.author, ...years].join(' ')).includes(search)) continue;
+    const card = document.createElement('a');
+    card.className = 'album-card';
+    card.href = '#' + album.key;
+    card.innerHTML = `<span class="album-cover">${album.cover.map(number => `<img src="${photoFile(album, number, true)}" alt="">`).join('')}</span>
+      <strong>${escapeText(album.title)}</strong>
+      <small>${albumFacts(album)}</small>
+      <small>${escapeText(album.author)} · ${album.photos.length} фото</small>`;
+    rememberList(card, 'photo');
+    grid.append(card);
+  }
+  if (grid.childElementCount) feed.append(grid);
+  else feed.textContent = 'Ничего не найдено. Попробуйте другую тему или год.';
+}
+
+function restoreAlbum(section) {
+  const [key] = section.split('/');
+  if (!albumFromKey(key)) {
+    history.replaceState({key:'photo'}, '', '#photo');
+    select('photo');
+    return;
+  }
+  if (section !== key) history.replaceState({key}, '', '#' + key);
+  if (filter !== key || !feed.querySelector('.album')) select(key);
+}
+
+function renderAlbum(album) {
+  const page = document.createElement('div');
+  page.className = 'album';
+  page.dataset.key = album.key;
+  page.innerHTML = `
+    <a class="album-back" href="#photo">${icon('left')}Все альбомы</a>
+    <h2>${escapeText(album.title)}</h2>
+    <p class="album-facts">${albumFacts(album)} · ${album.photos.length}&nbsp;фото</p>
+    <div class="album-author">${videoAvatar(album.author.replace('(', ''))}<strong>${escapeText(album.author)}</strong></div>
+    ${album.members.length ? `<p class="album-members"><span>Участники:</span> ${escapeText(album.members.join(', '))}</p>` : ''}
+    <p class="album-text">${escapeText(album.text)}</p>
+    <div class="album-actions">
+      <button class="pill" data-action="like" aria-label="Нравится"></button>
+      <button class="pill" data-action="share" aria-live="polite"></button>
+      <button class="pill" data-action="report">${icon('articles')}Читать отчёт</button>
+    </div>
+    <div class="album-photos"></div>
+    ${commentsHtml}`;
+  const find = selector => page.querySelector(selector);
+
+  const like = find('[data-action=like]');
+  function refresh() {
+    like.innerHTML = icon('like') + (album.likes + Number(!!album.liked));
+    like.setAttribute('aria-pressed', !!album.liked);
+  }
+  like.onclick = () => { album.liked = !album.liked; refresh(); };
+  refresh();
+  setUpShare(find('[data-action=share]'), icon('share') + 'Поделиться', 'Ссылка на альбом');
+  find('[data-action=report]').onclick = () => show(album.title, `<div class="album-report">
+    ${album.report.map(text => `<p>${escapeText(text)}</p>`).join('')}
+    <p class="note">В демо доступно только начало статьи.</p></div>`);
+
+  let number = 0;
+  for (const day of album.days) {
+    if (day.title) {
+      const title = document.createElement('h3');
+      title.textContent = day.title;
+      find('.album-photos').append(title);
+    }
+    const rows = document.createElement('div');
+    rows.className = 'photo-rows';
+    rows.append(...day.photos.map(photo => photoLink(album, photo, ++number)));
+    find('.album-photos').append(rows);
+  }
+
+  setUpComments(page, (text, reset) => asMember(() => {
+    album.comments.unshift({mine:true, time:'только что', text});
+    reset();
+    renderComments(page, album);
+  }));
+  renderComments(page, album);
+  feed.append(page);
+}
+
+function photoLink(album, [width, height, caption], number) {
+  const link = document.createElement('a');
+  link.href = `#${album.key}/${number}`;
+  // The security policy blocks style attributes in HTML.
+  link.style.setProperty('--ratio', width / height);
+  const image = document.createElement('img');
+  Object.assign(image, {loading:'lazy', width, height, alt:'Фото ' + number + (caption ? '. ' + caption : '')});
+  image.src = photoFile(album, number, true);
+  link.append(image);
+  return link;
+}

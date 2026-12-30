@@ -115,34 +115,40 @@ function videoLink(item, className, html) {
   return link;
 }
 
+const searchText = value => value.toLowerCase().replaceAll('ё', 'е');
+
+// The Back button returns to the list with the same filter, search and scroll position.
+function rememberList(card, key) {
+  card.addEventListener('click', () => {
+    history.replaceState({key, tab, search:query.value, scroll:window.scrollY}, '');
+  });
+}
+
 function renderVideos() {
   if (tab === 'Свежее') tab = 'Все';
   for (const kind of ['Все', ...videoKinds]) {
     $('#tabs').append(button(kind, () => { tab = kind; render(); }, tab === kind));
   }
-  const normalize = value => value.toLowerCase().replaceAll('ё', 'е');
-  const search = normalize(query.value.trim());
+  const search = searchText(query.value.trim());
   const grid = document.createElement('div');
   grid.className = 'video-grid';
   for (const item of videos) {
     if (tab !== 'Все' && tab !== item.kind) continue;
-    if (!normalize([item.title, authorName(item), item.label, item.kind, item.year, item.region, item.text].join(' ')).includes(search)) continue;
+    if (!searchText([item.title, authorName(item), item.label, item.kind, item.year, item.region, item.text].join(' ')).includes(search)) continue;
     const card = videoLink(item, 'video-card', `${videoCover(item)}
       ${videoAvatar(authorName(item))}
       <span class="video-info"><strong>${escapeText(item.title)}</strong>
         <small>${escapeText(authorName(item))}</small><small>${item.label} · ${item.year}</small></span>`);
-    card.addEventListener('click', () => {
-      history.replaceState({key:'video', tab, search:query.value, scroll:window.scrollY}, '');
-    });
+    rememberList(card, 'video');
     grid.append(card);
   }
   if (grid.childElementCount) feed.append(grid);
   else feed.textContent = 'Ничего не найдено. Попробуйте другую тему или год.';
 }
 
-function restoreVideos() {
+function restoreList(key) {
   const saved = history.state;
-  select('video');
+  select(key);
   if (!saved?.tab) return;
   tab = saved.tab;
   query.value = saved.search;
@@ -221,14 +227,7 @@ function renderVideo(item) {
         <button aria-expanded="false" aria-controls="video-text">Ещё</button>
       </div>
       ${item.why ? '<section class="why"><h3>Почему стоит посмотреть</h3><div></div></section>' : ''}
-      <section class="remarks">
-        <h3></h3>
-        <form><span class="me"></span>
-          <textarea rows="1" required placeholder="Введите комментарий…" aria-label="Комментарий"></textarea>
-          <div class="send" hidden><button type="button" class="pill">Отмена</button><button class="pill">Отправить</button></div>
-        </form>
-        <div class="remark-list"></div>
-      </section>
+      ${commentsHtml}
     </div>
     <aside class="next-videos" aria-label="Другие видео"><div class="chips"></div><div class="next-list"></div></aside>`;
   const find = selector => page.querySelector(selector);
@@ -253,23 +252,7 @@ function renderVideo(item) {
   save.onclick = () => { item.saved = !item.saved; refresh(); };
   refresh();
 
-  const shareLabel = icon('share') + 'Поделиться';
-  let shareTimer;
-  share.innerHTML = shareLabel;
-  share.onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(location.href);
-    } catch {
-      show('Ссылка на видео', '<input readonly aria-label="Ссылка на видео">');
-      const field = $('#content input');
-      field.value = location.href;
-      field.select();
-      return;
-    }
-    share.innerHTML = icon('tick') + 'Ссылка скопирована';
-    clearTimeout(shareTimer);
-    shareTimer = setTimeout(() => { share.innerHTML = shareLabel; }, 2000);
-  };
+  setUpShare(share, icon('share') + 'Поделиться', 'Ссылка на видео');
 
   const more = find('.about button');
   more.onclick = () => {
@@ -279,29 +262,11 @@ function renderVideo(item) {
     if (!item.mine) find('.about a').hidden = !open;
   };
 
-  const form = find('form');
-  const field = form.querySelector('textarea');
-  const send = form.querySelector('.send');
-  function fit() {
-    field.style.height = 'auto';
-    field.style.height = field.scrollHeight + 'px';
-  }
-  function reset() {
-    form.reset();
-    fit();
-    send.hidden = true;
-  }
-  field.onfocus = () => { send.hidden = false; };
-  field.oninput = fit;
-  send.querySelector('[type=button]').onclick = reset;
-  form.onsubmit = event => {
-    event.preventDefault();
-    const text = field.value.trim();
-    if (!text) return;
+  setUpComments(page, (text, reset) => {
     item.comments.unshift({mine:true, time:'только что', text});
     reset();
     renderVideoPeople(page, item);
-  };
+  });
 
   const related = other => other.kind === item.kind || !!item.region && other.region === item.region;
   const others = videos.filter(other => other !== item).sort((a, b) => related(b) - related(a));
@@ -328,6 +293,62 @@ function renderVideoPeople(page, item) {
     const name = authorName(item.why);
     page.querySelector('.why div').innerHTML = `${videoAvatar(name)}<p><strong>${escapeText(name)}</strong>${escapeText(item.why.text)}</p>`;
   }
+  renderComments(page, item);
+}
+
+function setUpShare(share, label, title) {
+  let timer;
+  share.innerHTML = label;
+  share.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(location.href);
+    } catch {
+      show(title, `<input readonly aria-label="${title}">`);
+      const field = $('#content input');
+      field.value = location.href;
+      field.select();
+      return;
+    }
+    share.innerHTML = icon('tick') + 'Ссылка скопирована';
+    clearTimeout(timer);
+    timer = setTimeout(() => { share.innerHTML = label; }, 2000);
+  };
+}
+
+const commentsHtml = `<section class="remarks">
+  <h3></h3>
+  <form><span class="me"></span>
+    <textarea rows="1" required placeholder="Введите комментарий…" aria-label="Комментарий"></textarea>
+    <div class="send" hidden><button type="button" class="pill">Отмена</button><button class="pill">Отправить</button></div>
+  </form>
+  <div class="remark-list"></div>
+</section>`;
+
+function setUpComments(page, add) {
+  const form = page.querySelector('.remarks form');
+  const field = form.querySelector('textarea');
+  const send = form.querySelector('.send');
+  function fit() {
+    field.style.height = 'auto';
+    field.style.height = field.scrollHeight + 'px';
+  }
+  function reset() {
+    form.reset();
+    fit();
+    send.hidden = true;
+  }
+  field.onfocus = () => { send.hidden = false; };
+  field.oninput = fit;
+  send.querySelector('[type=button]').onclick = reset;
+  form.onsubmit = event => {
+    event.preventDefault();
+    const text = field.value.trim();
+    if (!text) return;
+    add(text, reset);
+  };
+}
+
+function renderComments(page, item) {
   const count = item.comments.length;
   const word = {one:'комментарий', few:'комментария'}[new Intl.PluralRules('ru').select(count)] || 'комментариев';
   page.querySelector('.remarks h3').textContent = count + ' ' + word;
