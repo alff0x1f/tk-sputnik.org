@@ -77,10 +77,10 @@ Every task includes tests for its behaviour, and all these commands pass before 
 
 ### Task 1: Topics keep their last post
 The database has the new fields and keeps them correct by itself, and the channel page uses them. See "Last post".
-- [ ] The migration fills the fields for topics that exist, also when the post with the highest ID does not have the newest date
-- [ ] The fields are correct after an insert of many posts in one statement, a date change, a move to a different topic, and a delete of the last post and of all posts
-- [ ] After each of the two imports, and after a second run of each, every topic has the correct fields
-- [ ] The channel page gives the same topics in the same order as before
+- [x] The migration fills the fields for topics that exist, also when the post with the highest ID does not have the newest date
+- [x] The fields are correct after an insert of many posts in one statement, a date change, a move to a different topic, and a delete of the last post and of all posts
+- [x] After each of the two imports, and after a second run of each, every topic has the correct fields
+- [x] The channel page gives the same topics in the same order as before
 
 ### Task 2: The page «Обсуждения» works
 The page, its tabs and the menu link are ready. See "Addresses", "Contents and access" and "Appearance".

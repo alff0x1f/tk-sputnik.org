@@ -170,6 +170,12 @@ func (s site) expectQuery(name, query, want string) {
 	expect(s.t, name, queryText(s.t, s.pool, query), want)
 }
 
+func (s site) expectLastPosts(name string) {
+	s.t.Helper()
+	s.expectQuery(name, `SELECT count(*) > 0 AND bool_and((t.last_post_id, t.last_post_at) IS NOT DISTINCT FROM (p.id, p.created_at))
+		FROM topics t LEFT JOIN posts p ON p.id = (SELECT max(id) FROM posts WHERE topic_id = t.id)`, "true")
+}
+
 func TestImport(t *testing.T) {
 	t.Parallel()
 	s := startSite(t)
@@ -209,6 +215,7 @@ func TestImport(t *testing.T) {
 `)
 	s.expectQuery("topics", "SELECT string_agg(concat_ws(' ', wordpress_id, title, channel_id, kind, cover IS NOT NULL), '; ' ORDER BY id) FROM topics WHERE wordpress_id IS NOT NULL",
 		"5 Поход & река 11 article t; 6 Видео 11 discussion f")
+	s.expectLastPosts("last posts")
 	s.expectQuery("order and authors of the posts", `SELECT string_agg(concat_ws(' ', p.wordpress_id, p.wordpress_comment_id, coalesce(u.username, '(' || p.guest_name || ')'), p.excerpt), '; ' ORDER BY p.id)
 		FROM posts p LEFT JOIN users u ON u.id = p.author_id JOIN topics t ON t.id = p.topic_id AND t.wordpress_id IS NOT NULL WHERE p.wordpress_comment_id IS NOT NULL`,
 		"6 (Борис) Первый; 5 Вера Второй; 4 (Вера & Ко) Третий, без входа; 7 Новый автор Мой ответ")
@@ -229,6 +236,7 @@ func TestImport(t *testing.T) {
 		t.Errorf("second report:\n%s", again)
 	}
 	expect(t, "state after the second import", s.state(), state)
+	s.expectLastPosts("last posts after the second import")
 	expect(t, "files after the second import", strings.Join(s.files(), " "), strings.Join(files, " "))
 	s.exec("UPDATE topics SET channel_id = 19, kind = 'discussion', pinned = true, closed = true, title = 'x' WHERE wordpress_id = 5")
 	s.exec("UPDATE posts SET html = 'x' WHERE wordpress_comment_id = 5")
@@ -238,6 +246,7 @@ func TestImport(t *testing.T) {
 		t.Errorf("third report:\n%s", changed)
 	}
 	s.expectQuery("changes of the admins", "SELECT concat_ws(' ', title, channel_id, kind, pinned, closed) FROM topics WHERE wordpress_id = 5", "Поход & река 19 discussion t t")
+	s.expectLastPosts("last posts after a change")
 	s.expectQuery("updated comment", "SELECT html FROM posts WHERE wordpress_comment_id = 5", "<p>Второй</p>")
 	s.expectQuery("new connected topics", "SELECT string_agg(topic_id::text, ' ') FROM article_topics", "70")
 }
