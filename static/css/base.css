@@ -1863,7 +1863,7 @@ dialog h2 {
   }
 }
 
-/* This line takes no space and appears above the cards after the scroll. Without JavaScript, it is a usual line. */
+/* This line takes no space and appears above the list after the scroll. Without JavaScript, it is a usual line. */
 @media (scripting: enabled) {
   .list-head-late {
     height: 3.375rem;

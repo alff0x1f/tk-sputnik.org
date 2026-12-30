@@ -116,6 +116,9 @@ func TestDiscussions(t *testing.T) {
 		expect(t, tt.address+": first topic", names[0], tt.first)
 		expect(t, tt.address+": last topic", names[len(names)-1], tt.last)
 		expect(t, tt.address+": tab", texts(openTab, body), tt.tab)
+		if !strings.Contains(body, `class="list-head list-head-late"`) {
+			t.Errorf("%s: the page numbers do not wait for the scroll", tt.address)
+		}
 		if !strings.Contains(body, tt.name) {
 			t.Errorf("%s: no name of the tab above the list", tt.address)
 		}

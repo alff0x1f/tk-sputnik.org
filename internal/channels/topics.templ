@@ -11,7 +11,7 @@ import (
 // topicList shows the topics of one page. The channelID is 0 for a list of all channels.
 templ topicList(name string, channelID int64, topics []topicRow, count int, p pages) {
 	if p.last > 1 {
-		<div class="list-head">
+		<div class={ "list-head", templ.KV("list-head-late", channelID == 0) }>
 			<p class="list-name">
 				if channelID != 0 {
 					@ui.ChannelMark(channelID)
