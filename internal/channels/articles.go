@@ -5,7 +5,6 @@ import (
 	"cmp"
 	"context"
 	"crypto/sha256"
-	"errors"
 	"fmt"
 	"maps"
 	"net/http"
@@ -31,7 +30,10 @@ const (
 	otherChannels = "other"
 )
 
-var yearFormat = regexp.MustCompile(`^\d{4}$`)
+var (
+	yearFormat    = regexp.MustCompile(`^\d{4}$`)
+	channelFormat = regexp.MustCompile(`^\d+$`)
+)
 
 // articleKey has the data for the filters and the counts. The fields have the order of the columns in listArticleKeys.
 type articleKey struct {
@@ -110,9 +112,9 @@ func parseArticleFilter(query url.Values) (articleFilter, bool) {
 		return articleFilter{}, false
 	}
 	if filter.channel != "" && filter.channel != otherChannels {
-		id, err := strconv.ParseInt(filter.channel, 10, 64)
-		// A number that is too large is also the ID of a channel that does not exist.
-		if err != nil && !errors.Is(err, strconv.ErrRange) || id <= 0 {
+		// A number that is too large gives the largest ID, which is also a channel that does not exist.
+		id, _ := strconv.ParseInt(filter.channel, 10, 64)
+		if !channelFormat.MatchString(filter.channel) || id == 0 {
 			return articleFilter{}, false
 		}
 		filter.channel = strconv.FormatInt(id, 10)
@@ -219,9 +221,11 @@ func articleOfDay(keys []articleKey, now time.Time) int64 {
 }
 
 func (h handler) listArticles(w http.ResponseWriter, r *http.Request) {
-	filter, filterOK := parseArticleFilter(r.URL.Query())
-	page, pageOK := ui.ParsePage(r.URL.Query().Get("page"))
-	if !filterOK || !pageOK {
+	// URL.Query drops a damaged parameter, so the page would show articles that the address does not ask for.
+	query, err := url.ParseQuery(r.URL.RawQuery)
+	filter, filterOK := parseArticleFilter(query)
+	page, pageOK := ui.ParsePage(query.Get("page"))
+	if err != nil || !filterOK || !pageOK {
 		http.NotFound(w, r)
 		return
 	}

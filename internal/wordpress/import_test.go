@@ -422,6 +422,33 @@ func TestImportLargeCovers(t *testing.T) {
 	}
 }
 
+func TestImportStopsAtLargeCover(t *testing.T) {
+	t.Parallel()
+	s := startSite(t)
+	apptest.Register(t, s.address, "Владелец")
+	s.exec(forum)
+	s.exec("UPDATE " + s.options.Schema + ".posts SET post_content = 'Текст' WHERE id = 5")
+	s.run()
+
+	// The thumbnail is already there, so only the large cover needs the original, which has a size but no end.
+	content := encodeImage(t, 2000, 1000, "jpeg")
+	name := media.Name(content, "jpeg")
+	large := smaller(name, "-1024.jpeg")
+	if err := os.Remove(filepath.Join(media.ArticlesDir(s.options.MediaDir), large)); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(s.options.FilesDir, name), content[:len(content)/2], 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s.exec("UPDATE topics SET cover_large = NULL, title = 'x' WHERE wordpress_id = 5")
+	state, files := s.state(), strings.Join(s.files(), " ")
+	if _, err := wordpress.Import(t.Context(), s.pool, s.options); err == nil || !strings.Contains(err.Error(), "resize "+name) {
+		t.Errorf("error %v, want an error with the large cover", err)
+	}
+	expect(t, "state", s.state(), state)
+	expect(t, "files", strings.Join(s.files(), " "), files)
+}
+
 func smaller(name, end string) string {
 	hash, _, _ := strings.Cut(name, ".")
 	return hash + end

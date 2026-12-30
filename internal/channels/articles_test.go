@@ -250,7 +250,7 @@ func TestArticleFilters(t *testing.T) {
 			t.Errorf("%s: wrong message", tt.query)
 		}
 	}
-	for _, query := range []string{"channel=0", "channel=-1", "channel=x", "channel=Other", "channel=1.5", "channel=-99999999999999999999", "year=13", "year=02013", "year=201x",
+	for _, query := range []string{"channel=0", "channel=-1", "channel=x", "channel=Other", "channel=1.5", "channel=-99999999999999999999", "channel=99999999999999999999x", "channel=2;", "year=2013;", "year=%zz", "page=1;", "year=13", "year=02013", "year=201x",
 		"year=-201", "year=2013%0A", "page=0", "page=x", "page=3", "channel=2&page=2", "year=2011&page=2", "channel=1&year=2010&page=3"} {
 		resp, _ := p.guest.Get("/articles/?" + query)
 		expectStatus(t, query, resp, http.StatusNotFound)
