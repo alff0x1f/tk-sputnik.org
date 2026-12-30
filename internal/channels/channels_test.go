@@ -365,6 +365,9 @@ func TestMenuTopicCounts(t *testing.T) {
 	pool, _, p := start(t)
 	addTopic(t, pool, 1, 1, "Урал", 2)
 	addTopic(t, pool, 2, 1, "Алтай", 1)
+	addTopic(t, pool, 3, 1, "Без постов", 0)
 	_, body := p.member.Get("/")
 	expect(t, "counts", texts(menuTopics, menuBlock.FindString(body)), "Склад 0, Походы 2")
+	_, body = p.member.Get("/channels/1/")
+	expect(t, "topics", texts(topicName, body), "Алтай, Урал")
 }

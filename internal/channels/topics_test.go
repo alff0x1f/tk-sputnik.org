@@ -55,7 +55,7 @@ func TestTopicAccess(t *testing.T) {
 			}
 		}
 	}
-	for _, page := range []string{"/topics/99/", "/topics/x/", "/topics/99999999999999999999/", "/posts/99/", "/posts/x/", "/topics/", "/posts/"} {
+	for _, page := range []string{"/topics/99/", "/topics/x/", "/topics/99999999999999999999/", "/posts/99/", "/posts/x/", "/posts/"} {
 		resp, _ := p.admin.Get(page)
 		expectStatus(t, page, resp, http.StatusNotFound)
 	}

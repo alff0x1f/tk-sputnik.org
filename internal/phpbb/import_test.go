@@ -127,6 +127,12 @@ func (s site) expectQuery(name, query, want string) {
 	expect(s.t, name, queryText(s.t, s.pool, query), want)
 }
 
+func (s site) expectLastPosts(name string) {
+	s.t.Helper()
+	s.expectQuery(name, `SELECT count(*) > 0 AND bool_and((t.last_post_id, t.last_post_at) IS NOT DISTINCT FROM (p.id, p.created_at))
+		FROM topics t LEFT JOIN posts p ON p.id = (SELECT max(id) FROM posts WHERE topic_id = t.id)`, "true")
+}
+
 func TestImport(t *testing.T) {
 	t.Parallel()
 	s := startSite(t)
@@ -212,6 +218,7 @@ func TestImport(t *testing.T) {
 19 Орг Кухня all t
 2 Вода & лёд «Реки» all f
 7 Пустой  all f`)
+	s.expectLastPosts("last posts")
 	s.expectQuery("channels in the menu by default", "SELECT count(*) FROM channels WHERE in_menu", "0")
 	s.expectQuery("topics", "SELECT string_agg(concat_ws(' ', id, phpbb_id, channel_id, title, pinned, closed), E'\\n' ORDER BY id) FROM topics",
 		"10 10 3 Река <Инзер> f f\n11 11 3 Правила t t\n12 12 19 Секрет t f")
@@ -274,6 +281,7 @@ func TestImport(t *testing.T) {
 	before = s.state()
 	report = s.run(false)
 	expect(t, "a second import changes the data", s.state(), before)
+	s.expectLastPosts("last posts after the second import")
 	expect(t, "second report", strings.Split(report, "\n\n")[0], `Пользователи: новых 0, обновлено 0, без изменений 3
 Аватарки: новых 0, обновлено 0, без изменений 2
 Каналы: новых 0, обновлено 0, без изменений 4
@@ -301,6 +309,7 @@ func TestImport(t *testing.T) {
 	expect(t, "report after a change", strings.Join(strings.Split(report, "\n")[3:5], "\n"),
 		"Темы: новых 0, обновлено 1, без изменений 2\nПосты: новых 0, обновлено 1, без изменений 5")
 	s.expectQuery("changed topic", "SELECT concat_ws(' ', title, pinned, closed, channel_id) FROM topics WHERE id = 11", "Новые правила f f 21")
+	s.expectLastPosts("last posts after a change")
 	s.expectQuery("changed post", "SELECT concat_ws(' ', html, author_id, guest_name IS NULL, extract(epoch FROM created_at)::int) FROM posts WHERE id = 103", "Правка 2 t 1276284901")
 }
 

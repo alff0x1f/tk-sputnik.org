@@ -17,7 +17,6 @@ import (
 )
 
 const (
-	topicsPath   = "/topics/"
 	postsPath    = "/posts/"
 	topicsOnPage = 25
 	// commentsOnPage does not include the leader, which is on every page.
@@ -92,7 +91,7 @@ func (t topicRow) oldYear() string {
 	return strconv.Itoa(year)
 }
 
-func topicURL(id int64) string { return topicsPath + strconv.FormatInt(id, 10) + "/" }
+func topicURL(id int64) string { return ui.TopicsPath + strconv.FormatInt(id, 10) + "/" }
 
 func postURL(id int64) string { return postsPath + strconv.FormatInt(id, 10) + "/" }
 
