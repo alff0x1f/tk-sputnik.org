@@ -30,6 +30,8 @@ const (
 	thumbnailSide = 320
 	mediumSide    = 1024
 	jpegQuality   = 82
+	// minLargeCover is the smallest width of an image that is sharp in the large block of the articles page.
+	minLargeCover = 640
 )
 
 // articleFile finds the names of the files in the converted text.

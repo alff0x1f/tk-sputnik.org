@@ -363,6 +363,65 @@ func TestImportedFiles(t *testing.T) {
 	}
 }
 
+func TestImportLargeCovers(t *testing.T) {
+	t.Parallel()
+	s := startSite(t)
+	apptest.Register(t, s.address, "Владелец")
+	s.exec(forum)
+	schema := s.options.Schema
+	attach := func(file string) {
+		t.Helper()
+		s.exec("UPDATE "+schema+".postmeta SET meta_value = $1 WHERE meta_key = '_wp_attached_file'", file)
+	}
+	large := func() string {
+		t.Helper()
+		return queryText(t, s.pool, "SELECT coalesce(cover_large, 'NULL') FROM topics WHERE wordpress_id = 5")
+	}
+	big := media.Name(encodeImage(t, 2000, 1000, "jpeg"), "jpeg")
+	limit := s.addFile("limit.jpg", encodeImage(t, 640, 480, "jpeg"), "jpeg")
+	s.addFile("narrow.jpg", encodeImage(t, 639, 480, "jpeg"), "jpeg")
+	s.addFile("tall.jpg", encodeImage(t, 1000, 2000, "jpeg"), "jpeg")
+	// The text must not need the files, so that only the cover saves them.
+	s.exec("UPDATE " + schema + ".posts SET post_content = 'Текст' WHERE id = 5")
+
+	guest := apptest.NewBrowser(t, s.address)
+	for _, tt := range []struct {
+		file, want string
+		width      int
+	}{
+		{"big.jpg", smaller(big, "-1024.jpeg"), 1024}, {"limit.jpg", limit, 640}, {"narrow.jpg", "NULL", 0}, {"tall.jpg", "NULL", 0},
+		{"missing.jpg", "NULL", 0},
+	} {
+		attach(tt.file)
+		s.run()
+		name := large()
+		expect(t, tt.file, name, tt.want)
+		if tt.width == 0 {
+			continue
+		}
+		resp, body := guest.Get(media.ArticleURL(name))
+		if config, _, err := image.DecodeConfig(strings.NewReader(body)); err != nil || resp.StatusCode != http.StatusOK || config.Width != tt.width {
+			t.Errorf("%s: status %d, width %d, error %v", tt.file, resp.StatusCode, config.Width, err)
+		}
+	}
+
+	attach("big.jpg")
+	s.run()
+	state, files := s.state(), strings.Join(s.files(), " ")
+	// An earlier import did not have the field and did not save the file.
+	s.exec("UPDATE topics SET cover_large = NULL")
+	if err := os.Remove(filepath.Join(media.ArticlesDir(s.options.MediaDir), smaller(big, "-1024.jpeg"))); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"Темы: новых 0, обновлено 1, без изменений 1", "Темы: новых 0, обновлено 0, без изменений 2"} {
+		if report := s.run(); !strings.Contains(report, want) {
+			t.Errorf("no %q in the report:\n%s", want, report)
+		}
+		expect(t, "state", s.state(), state)
+		expect(t, "files", strings.Join(s.files(), " "), files)
+	}
+}
+
 func smaller(name, end string) string {
 	hash, _, _ := strings.Cut(name, ".")
 	return hash + end

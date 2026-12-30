@@ -87,9 +87,9 @@ Every task includes tests for its behaviour, and all these commands pass before 
 
 ### Task 1: The import saves large covers
 The database has the new field and the import fills it. See "Large cover". The section about the article import in the README says that an import after this release is necessary for the block «Из архива», and that the page works without it.
-- [ ] After an import, a photo larger than 1024 px has a 1024 px file in `cover_large`, a photo from 640 to 1024 px has its original there, and a photo less than 640 px wide has NULL
-- [ ] An import on data from an earlier import fills the field, and the next import changes nothing
-- [ ] `make wordpress-import` on the local database gives about 132 articles with `cover_large`, and each of these files exists
+- [x] After an import, a photo larger than 1024 px has a 1024 px file in `cover_large`, a photo from 640 to 1024 px has its original there, and a photo less than 640 px wide has NULL
+- [x] An import on data from an earlier import fills the field, and the next import changes nothing
+- [x] `make wordpress-import` on the local database gives about 132 articles with `cover_large`, and each of these files exists
 
 ### Task 2: The page has filters and cards
 The new list replaces the old one. See "Access", "Filters", "List" and "Appearance".
