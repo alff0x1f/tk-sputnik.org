@@ -1564,7 +1564,7 @@ dialog h2 {
   top: var(--space-3);
   flex-direction: row;
   align-items: start;
-  justify-content: center;
+  justify-content: start;
   height: 0;
   padding: 0;
   border: 0;
