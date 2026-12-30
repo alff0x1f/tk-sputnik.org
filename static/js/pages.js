@@ -36,7 +36,11 @@ function centerMark() {
 // The name in the sticky line replaces the heading that is out of view.
 function showName() {
   listName?.classList.toggle('is-shown', heading.getBoundingClientRect().bottom <= 0);
-  lateLine?.classList.toggle('is-shown', blocks()[0].getBoundingClientRect().top < 0);
+  const top = blocks()[0].getBoundingClientRect().top;
+  lateLine?.classList.toggle('is-shown', top < 0);
+  // A short last page cannot scroll far enough for the late line, so there it is a usual line.
+  const maxScroll = document.documentElement.scrollHeight - innerHeight;
+  if (!nextLink(document) && maxScroll <= top + scrollY) lateLine?.classList.remove('list-head-late');
 }
 
 function update() {
@@ -115,6 +119,9 @@ if (nav && blocks().length) {
   showName();
   addEventListener('popstate', restorePosition);
   addEventListener('scroll', update, {passive: true});
-  addEventListener('resize', centerMark);
+  addEventListener('resize', () => {
+    centerMark();
+    showName();
+  });
   if (nextLink(document)) observer.observe(nextLink(document));
 }
