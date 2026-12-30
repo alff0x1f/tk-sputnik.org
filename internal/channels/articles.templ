@@ -27,7 +27,11 @@ templ articlesPage(v articlesView) {
 							@articleLead(*v.ofDay)
 						}
 						if v.pages.last > 1 {
-							<div class="list-head">
+							<div class="list-head list-head-late">
+								<p class="list-name">
+									<b>{ v.name }</b>
+									<span class="list-count">{ strconv.Itoa(v.count) }</span>
+								</p>
 								@pageNumbers("Страницы статей", v.pages, "")
 							</div>
 						}

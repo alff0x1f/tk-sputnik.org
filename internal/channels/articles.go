@@ -85,7 +85,10 @@ type articlesView struct {
 	// ofDay is nil on a page without the large block.
 	ofDay    *articleRow
 	articles []articleRow
-	pages    pages
+	// name and count describe the articles for the filter on all pages.
+	name  string
+	count int
+	pages pages
 }
 
 // connectedTopic has the fields in the order of the columns in listConnected.
@@ -154,6 +157,20 @@ func (f articleFilter) apply(keys []articleKey, topics []articleTopic) []article
 		}
 	}
 	return found
+}
+
+// name describes the found articles. A channel that has none keeps the general name, so its own name stays closed.
+func (f articleFilter) name(found []articleKey) string {
+	name := "Статьи"
+	if f.channel == otherChannels {
+		name = "Другое"
+	} else if f.channel != "" && len(found) > 0 {
+		name = found[0].ChannelName
+	}
+	if f.year != "" {
+		name += " за " + f.year
+	}
+	return name
 }
 
 // articleTopics returns the channels with the most articles, and one button for all others.
@@ -237,7 +254,8 @@ func (h handler) listArticles(w http.ResponseWriter, r *http.Request) {
 	}
 	view := articlesView{filter: filter, total: len(keys), topics: articleTopics(keys), years: articleYears(keys, filter.year)}
 	found := filter.apply(keys, view.topics)
-	view.pages = newPages(filter.url(), page, len(found), articlesOnPage)
+	view.name, view.count = filter.name(found), len(found)
+	view.pages = newPages(filter.url(), page, view.count, articlesOnPage)
 	if page > view.pages.last {
 		http.NotFound(w, r)
 		return

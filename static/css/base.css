@@ -1601,32 +1601,6 @@ dialog h2 {
   font-size: 0.875rem;
 }
 
-/* With JavaScript, the page numbers float above the cards and take no space. */
-.has-floating-pages ~ .list-head {
-  top: var(--space-3);
-  flex-direction: row;
-  align-items: start;
-  justify-content: start;
-  height: 0;
-  padding: 0;
-  border: 0;
-}
-
-.has-floating-pages ~ .list-head .page-numbers {
-  padding: var(--space-1);
-  border-radius: var(--radius-large);
-  background: var(--background);
-  box-shadow: var(--shadow);
-  transition:
-    opacity 0.15s,
-    visibility 0.15s;
-}
-
-.has-floating-pages ~ .list-head:not(.is-shown, :focus-within) .page-numbers {
-  opacity: 0;
-  visibility: hidden;
-}
-
 .article-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.25rem), 1fr));
@@ -1635,10 +1609,6 @@ dialog h2 {
 
 .list-head + .article-cards {
   margin-top: var(--space-6);
-}
-
-.has-floating-pages ~ .article-lead + .list-head + .article-cards {
-  margin-top: 0;
 }
 
 .article-cards + .article-cards {
@@ -1658,10 +1628,6 @@ dialog h2 {
   gap: var(--space-8);
   align-items: center;
   margin-bottom: var(--space-8);
-}
-
-.article-filters:not(.has-floating-pages) ~ .article-lead + .list-head {
-  border-top: 1px solid var(--line);
 }
 
 .article-lead > img,
@@ -1845,6 +1811,34 @@ dialog h2 {
   .list-name:not(.is-shown) {
     opacity: 0;
     visibility: hidden;
+  }
+}
+
+/* This line takes no space and appears above the cards after the scroll. Without JavaScript, it is a usual line. */
+@media (scripting: enabled) {
+  .list-head-late {
+    height: 3.375rem;
+    margin-bottom: -3.375rem;
+    transition:
+      opacity 0.15s,
+      visibility 0.15s;
+  }
+
+  .list-head-late:not(.is-shown, :focus-within) {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .list-head-late:not(.is-shown, :focus-within) .list-name {
+    visibility: hidden;
+  }
+
+  .list-head-late + .article-cards {
+    margin-top: 0;
+  }
+
+  .article-filters:has(+ .list-head-late) {
+    margin-bottom: var(--space-6);
   }
 }
 
