@@ -39,9 +39,11 @@ func listIsCurrent(channels []MenuChannel, current string) bool {
 	return strings.HasPrefix(current, channelsPath)
 }
 
-// ChannelMark has a color that depends only on the ID, so it does not change with the order of the channels.
+// ChannelClass selects the color of a channel. It depends only on the ID, so it does not change with the order of the channels.
+func ChannelClass(id int64) string { return "channel-" + strconv.FormatInt((id-1)%channelColors+1, 10) }
+
 templ ChannelMark(id int64) {
-	<span class={ "channel-mark", "channel-" + strconv.FormatInt((id-1)%channelColors+1, 10) } aria-hidden="true">
+	<span class={ "channel-mark", ChannelClass(id) } aria-hidden="true">
 		<svg viewBox="0 0 24 24"><path d="M10 4 6 20M18 4l-4 16M4 9h17M3 15h17"></path></svg>
 	</span>
 }

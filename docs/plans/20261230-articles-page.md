@@ -93,10 +93,10 @@ The database has the new field and the import fills it. See "Large cover". The s
 
 ### Task 2: The page has filters and cards
 The new list replaces the old one. See "Access", "Filters", "List" and "Appearance".
-- [ ] A guest, a member, a person in the group of a channel and an admin each see the correct articles, topic buttons, counts, years and total
-- [ ] Each filter works alone, with the other one and with page numbers. Bad values and empty results give the answers from the rules
-- [ ] Cards are correct with and without a cover, with zero comments and with HTML characters in the title
-- [ ] The page works with and without JavaScript, and has no horizontal scroll at 375, 800 and 1440 px
+- [x] A guest, a member, a person in the group of a channel and an admin each see the correct articles, topic buttons, counts, years and total
+- [x] Each filter works alone, with the other one and with page numbers. Bad values and empty results give the answers from the rules
+- [x] Cards are correct with and without a cover, with zero comments and with HTML characters in the title
+- [x] The page works with and without JavaScript, and has no horizontal scroll at 375, 800 and 1440 px
 
 ### Task 3: The page shows the article of the day
 See "Article of the day". The tests give the date to the code and do not wait.

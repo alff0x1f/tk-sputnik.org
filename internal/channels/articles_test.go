@@ -80,8 +80,9 @@ func TestArticles(t *testing.T) {
 	exec(t, pool, "INSERT INTO topics (id, channel_id, title) VALUES (600, 1, 'Не статья')")
 	_, body = p.guest.Get("/articles/")
 	expect(t, "order", texts(topicName, body), "Новая &amp;lt;b&amp;gt;, Старая")
-	for text, count := range map[string]int{`src="/article-files/cover.jpeg"`: 1, "article-cover": 1, "Начало &lt;b&gt;": 2, "<b>member</b>": 2, "2 комментария": 2,
-		"1 янв 2010": 0, "2 янв 2010": 1, `<a href="/channels/1/">Походы</a>`: 2, "Страницы статей": 0, "Дальше": 0} {
+	for text, count := range map[string]int{`src="/article-files/cover.jpeg"`: 1, "<img src=\"/article-files/": 1, "article-plate": 1, "Начало": 0,
+		"<span>member</span>": 2, "2 комментария": 2, "1 янв 2010": 0, "2 янв 2010": 1, `<p class="article-channel">Походы</p>`: 2,
+		"2 статьи с 2010 года": 1, "Страницы статей": 0, "Дальше": 0, "/static/js/articles.js": 1, "It is not a module": 0} {
 		if got := strings.Count(body, text); got != count {
 			t.Errorf("%q: %d times, want %d", text, got, count)
 		}
@@ -97,12 +98,17 @@ func TestArticles(t *testing.T) {
 		t.Error("wrong name of a discussion")
 	}
 
-	for id := range int64(25) {
+	exec(t, pool, "DELETE FROM posts WHERE topic_id = 100 AND id > 1000")
+	if _, body = p.guest.Get("/articles/"); strings.Count(body, "комментари") != 0 {
+		t.Error("a card shows zero comments")
+	}
+
+	for id := range int64(24) {
 		addArticle(t, pool, 200+id, 1, "Номер "+strconv.FormatInt(id, 10), 10)
 	}
 	_, body = p.guest.Get("/articles/")
 	names := strings.Split(texts(topicName, body), ", ")
-	if len(names) != 25 || names[0] != "Номер 24" || names[24] != "Номер 0" || !strings.Contains(body, `href="/articles/?page=2">Дальше</a>`) || !strings.Contains(body, "/static/js/pages.js") {
+	if len(names) != 24 || names[0] != "Номер 23" || names[23] != "Номер 0" || !strings.Contains(body, `href="/articles/?page=2">Дальше</a>`) || !strings.Contains(body, "/static/js/pages.js") {
 		t.Errorf("wrong first page: %q", names)
 	}
 	_, body = p.guest.Get("/articles/?page=2")
@@ -114,6 +120,153 @@ func TestArticles(t *testing.T) {
 	}
 	resp, _ = p.guest.Post("/articles/", p.guest.URL, nil)
 	expectStatus(t, "POST from a guest", resp, http.StatusNotFound)
+}
+
+var (
+	articleTopic = regexp.MustCompile(`<a href="(/articles/[^"]*)"(?: aria-current="(true)")?>([^<]*?) ?(?:<small>(\d+)</small>)?</a>`)
+	articleYear  = regexp.MustCompile(`<option value="(\d*)"( selected)?>`)
+	articleTotal = regexp.MustCompile(`<p class="articles-total">([^<]*)</p>`)
+)
+
+// filters returns the marked topics in brackets and the years, for example «Все [Походы 2] | 2010 [2009]».
+func filters(body string) string {
+	var topics, years []string
+	_, nav, _ := strings.Cut(body, `<nav aria-label="Темы статей">`)
+	nav, _, _ = strings.Cut(nav, "</nav>")
+	for _, match := range articleTopic.FindAllStringSubmatch(nav, -1) {
+		name := strings.TrimSpace(match[3] + " " + match[4])
+		if match[2] != "" {
+			name = "[" + name + "]"
+		}
+		topics = append(topics, name)
+	}
+	for _, match := range articleYear.FindAllStringSubmatch(body, -1) {
+		if match[2] != "" {
+			match[1] = "[" + match[1] + "]"
+		}
+		if match[1] != "" {
+			years = append(years, match[1])
+		}
+	}
+	return strings.Join(topics, ", ") + " | " + strings.Join(years, " ")
+}
+
+// setYear moves an article. The time is one hour after the new year in the club, which is the old year in UTC.
+func setYear(t *testing.T, pool *pgxpool.Pool, id int64, year int) {
+	t.Helper()
+	exec(t, pool, "UPDATE posts SET created_at = make_timestamptz($2 - 1, 12, 31, 20, 0, 0, 'UTC') WHERE id = $1 * 10", id, year)
+}
+
+func TestArticleFilterAccess(t *testing.T) {
+	t.Parallel()
+	pool, _, p := start(t)
+	exec(t, pool, "INSERT INTO channels (id, name, description, position, audience) VALUES (15, 'Вода', '', 5, 'all'), (16, 'Горы', '', 6, 'all')")
+	id := int64(0)
+	add := func(channel int64, years ...int) {
+		for _, year := range years {
+			id++
+			addArticle(t, pool, id, channel, "Статья "+strconv.FormatInt(id, 10), 0)
+			setYear(t, pool, id, year)
+		}
+	}
+	add(1, 2010, 2011)
+	add(2, 2008, 2009, 2010)
+	add(3, 2007, 2006, 2012, 2012)
+	add(4, 2001, 2002, 2003, 2004, 2005)
+	add(15, 2011)
+	add(16, 2011)
+	for _, tt := range []struct {
+		name                         string
+		b                            apptest.Browser
+		total, filters, other, years string
+	}{
+		{"guest", p.guest, "4 статьи с 2010 года", "[Все], Походы 2, Вода 1, Горы 1 | 2011 2010", "", "Статья 16, Статья 15, Статья 2"},
+		{"member", p.member, "7 статей с 2008 года", "[Все], Склад 3, Походы 2, Вода 1, Другое 1 | 2011 2010 2009 2008", "Статья 16", "Статья 16, Статья 15, Статья 2"},
+		{"insider", p.insider, "11 статей с 2006 года", "[Все], Тайна 4, Склад 3, Походы 2, Другое 2 | 2012 2011 2010 2009 2008 2007 2006", "Статья 16, Статья 15", "Статья 16, Статья 15, Статья 2"},
+		{"admin", p.admin, "11 статей с 2006 года", "[Все], Тайна 4, Склад 3, Походы 2, Другое 2 | 2012 2011 2010 2009 2008 2007 2006", "Статья 16, Статья 15", "Статья 16, Статья 15, Статья 2"},
+	} {
+		_, body := tt.b.Get("/articles/")
+		expect(t, tt.name+" total", texts(articleTotal, body), tt.total)
+		expect(t, tt.name+" filters", filters(body), tt.filters)
+		_, body = tt.b.Get("/articles/?channel=other")
+		expect(t, tt.name+" other", texts(topicName, body), tt.other)
+		_, body = tt.b.Get("/articles/?year=2011")
+		expect(t, tt.name+" year", texts(topicName, body), tt.years)
+		expect(t, tt.name+" total with a filter", texts(articleTotal, body), tt.total)
+	}
+
+	// The closed channel 3 and the hidden channel 4 are the same as the channel 99, which does not exist.
+	for _, query := range []string{"", "&year=2012", "&page=2"} {
+		wantResp, want := p.guest.Get("/articles/?channel=99" + query)
+		for _, channel := range []string{"2", "3", "4"} {
+			resp, body := p.guest.Get("/articles/?channel=" + channel + query)
+			expectStatus(t, channel+query, resp, wantResp.StatusCode)
+			replacer := strings.NewReplacer("channel="+channel, "channel=99", `name="channel" value="`+channel+`"`, `name="channel" value="99"`)
+			expect(t, "page of the closed channel "+channel+query, replacer.Replace(body), want)
+		}
+	}
+}
+
+func TestArticleFilters(t *testing.T) {
+	t.Parallel()
+	pool, _, p := start(t)
+	resp, body := p.guest.Get("/articles/?year=2010&channel=other")
+	expectStatus(t, "filter without articles", resp, http.StatusOK)
+	if !strings.Contains(body, "Статей пока нет.") || strings.Contains(body, "article-filters") || strings.Contains(body, "articles-total") {
+		t.Error("a site without articles has filters")
+	}
+
+	exec(t, pool, "UPDATE channels SET audience = 'all', group_id = NULL, hidden_at = NULL")
+	exec(t, pool, "INSERT INTO channels (id, name, description, position, audience) VALUES (15, 'Вода', '', 5, 'all')")
+	for id := range int64(26) {
+		addArticle(t, pool, 100+id, 1, "Поход "+strconv.FormatInt(id, 10), 0)
+		setYear(t, pool, 100+id, 2010)
+	}
+	for i, channel := range []int64{1, 2, 3, 4, 15} {
+		addArticle(t, pool, 200+int64(i), channel, "Новая "+strconv.FormatInt(channel, 10), 0)
+		setYear(t, pool, 200+int64(i), 2013)
+	}
+	const topics = "Походы 27, Склад 1, Тайна 1, Другое 2 | "
+	for _, tt := range []struct{ query, found, filters string }{
+		{"channel=2", "Новая 2", "Все, Походы 27, [Склад 1], Тайна 1, Другое 2 | 2013 2010"},
+		{"channel=2&year=", "Новая 2", "Все, Походы 27, [Склад 1], Тайна 1, Другое 2 | 2013 2010"},
+		{"channel=other", "Новая 15, Новая 4", "Все, Походы 27, Склад 1, Тайна 1, [Другое 2] | 2013 2010"},
+		{"channel=15", "Новая 15", "Все, " + topics + "2013 2010"},
+		{"year=2013&channel=", "Новая 15, Новая 4, Новая 3, Новая 2, Новая 1", "[Все], " + topics + "[2013] 2010"},
+		{"channel=1&year=2013", "Новая 1", "Все, [Походы 27], Склад 1, Тайна 1, Другое 2 | [2013] 2010"},
+		{"channel=1&year=2010&page=2", "Поход 1, Поход 0", "Все, [Походы 27], Склад 1, Тайна 1, Другое 2 | 2013 [2010]"},
+		{"channel=other&year=2013", "Новая 15, Новая 4", "Все, Походы 27, Склад 1, Тайна 1, [Другое 2] | [2013] 2010"},
+		{"channel=2&year=2010", "", "Все, Походы 27, [Склад 1], Тайна 1, Другое 2 | 2013 [2010]"},
+		{"year=2011", "", "[Все], " + topics + "2013 [2011] 2010"},
+		{"year=0000", "", "[Все], " + topics + "2013 2010 [0000]"},
+		{"channel=99999999999999999999", "", "Все, " + topics + "2013 2010"},
+	} {
+		resp, body := p.guest.Get("/articles/?" + tt.query)
+		expectStatus(t, tt.query, resp, http.StatusOK)
+		expect(t, tt.query, texts(topicName, body), tt.found)
+		expect(t, tt.query+" filters", filters(body), tt.filters)
+		isEmpty := strings.Contains(body, "Таких статей нет.") && strings.Contains(body, `href="/articles/">Показать все</a>`)
+		if isEmpty != (tt.found == "") {
+			t.Errorf("%s: wrong message", tt.query)
+		}
+	}
+	for _, query := range []string{"channel=0", "channel=-1", "channel=x", "channel=Other", "channel=1.5", "channel=-99999999999999999999", "year=13", "year=02013", "year=201x",
+		"year=-201", "year=2013%0A", "page=0", "page=x", "page=3", "channel=2&page=2", "year=2011&page=2", "channel=1&year=2010&page=3"} {
+		resp, _ := p.guest.Get("/articles/?" + query)
+		expectStatus(t, query, resp, http.StatusNotFound)
+	}
+
+	_, body = p.guest.Get("/articles/?channel=1&year=2010&page=2")
+	for _, want := range []string{`href="/articles/?year=2010"`, `href="/articles/?channel=2&amp;year=2010"`, `href="/articles/?channel=other&amp;year=2010"`,
+		`<input type="hidden" name="channel" value="1">`, `href="/articles/?channel=1&amp;year=2010">1</a>`, `href="/articles/?channel=1&amp;year=2010&amp;page=2" aria-current="page">2</a>`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("no %s", want)
+		}
+	}
+	_, body = p.guest.Get("/articles/?year=2010")
+	if !strings.Contains(body, `href="/articles/?year=2010&amp;page=2">Дальше</a>`) || strings.Contains(body, `type="hidden"`) {
+		t.Error("wrong link to the next page or a hidden field without a topic")
+	}
 }
 
 func TestTopicOrder(t *testing.T) {

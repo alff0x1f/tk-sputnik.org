@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/jackc/pgx/v5"
@@ -44,7 +45,7 @@ type comment struct {
 	Number int
 }
 
-// pages are the page numbers of a list. The address is the first page of the list.
+// pages are the page numbers of a list. The address is the first page of the list, and it can have a query.
 type pages struct {
 	address       string
 	current, last int
@@ -58,7 +59,11 @@ func (p pages) url(page int) string {
 	if page == 1 {
 		return p.address
 	}
-	return p.address + "?page=" + strconv.Itoa(page)
+	separator := "?"
+	if strings.Contains(p.address, "?") {
+		separator = "&"
+	}
+	return p.address + separator + "page=" + strconv.Itoa(page)
 }
 
 // numbers returns the first two pages, the last two, and two on each side of the open page. A zero is a gap.

@@ -21,6 +21,8 @@
   --type-other: #66717f;
   --channel-1: #29815f;
   --channel-2: #bd710c;
+  /* --channel-2 is too light for a text. */
+  --channel-2-text: #9c5a05;
   --channel-3: #426fc2;
   --channel-4: #8857b6;
   --channel-5: #b4533b;

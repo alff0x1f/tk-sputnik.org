@@ -1,19 +1,47 @@
 package channels
 
 import (
+	"cmp"
 	"context"
+	"errors"
 	"fmt"
+	"maps"
 	"net/http"
+	"net/url"
+	"regexp"
+	"slices"
+	"strconv"
 	"time"
 
 	"github.com/a-h/templ"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
+	"github.com/alff0x1f/tk-sputnik.org/internal/clubtime"
 	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
 )
 
-const kindArticle = "article"
+const (
+	kindArticle    = "article"
+	articlesOnPage = 24
+	// topicButtons is the count of the channels that have their own button. The others are together in otherChannels.
+	topicButtons  = 3
+	otherChannels = "other"
+)
+
+var yearFormat = regexp.MustCompile(`^\d{4}$`)
+
+// articleKey has the data for the filters and the counts. The fields have the order of the columns in listArticleKeys.
+type articleKey struct {
+	ID          int64
+	PublishedAt time.Time
+	ChannelID   int64
+	ChannelName string
+}
+
+func (a articleKey) channel() string { return strconv.FormatInt(a.ChannelID, 10) }
+
+func (a articleKey) year() string { return strconv.Itoa(a.PublishedAt.In(clubtime.Zone).Year()) }
 
 // articleRow has the fields in the order of the columns in listArticles.
 type articleRow struct {
@@ -21,14 +49,31 @@ type articleRow struct {
 	Title       string
 	Cover       string
 	Author      string
-	Excerpt     string
 	PublishedAt time.Time
 	ChannelID   int64
 	ChannelName string
 	Comments    int
 }
 
+// articleFilter has the values from the address. An empty value selects everything.
+type articleFilter struct {
+	// channel is an ID or otherChannels.
+	channel, year string
+}
+
+// articleTopic is a button of the filter. The channel is the value for the address.
+type articleTopic struct {
+	channel, name string
+	count         int
+}
+
 type articlesView struct {
+	filter articleFilter
+	// total and since describe all articles that the person can see.
+	total    int
+	since    string
+	topics   []articleTopic
+	years    []string
 	articles []articleRow
 	pages    pages
 }
@@ -49,51 +94,158 @@ func (c connectedTopic) label() string {
 	return "Связанная тема"
 }
 
+// parseArticleFilter returns false for a value that cannot be a filter. An unknown channel is correct,
+// because the answer must not show which channels exist.
+func parseArticleFilter(query url.Values) (articleFilter, bool) {
+	filter := articleFilter{channel: query.Get("channel"), year: query.Get("year")}
+	if filter.year != "" && !yearFormat.MatchString(filter.year) {
+		return articleFilter{}, false
+	}
+	if filter.channel != "" && filter.channel != otherChannels {
+		id, err := strconv.ParseInt(filter.channel, 10, 64)
+		// A number that is too large is also the ID of a channel that does not exist.
+		if err != nil && !errors.Is(err, strconv.ErrRange) || id <= 0 {
+			return articleFilter{}, false
+		}
+		filter.channel = strconv.FormatInt(id, 10)
+	}
+	return filter, true
+}
+
+func (f articleFilter) url() string {
+	query := url.Values{}
+	if f.channel != "" {
+		query.Set("channel", f.channel)
+	}
+	if f.year != "" {
+		query.Set("year", f.year)
+	}
+	if len(query) == 0 {
+		return ui.ArticlesPath
+	}
+	return ui.ArticlesPath + "?" + query.Encode()
+}
+
+func (f articleFilter) withChannel(channel string) articleFilter {
+	f.channel = channel
+	return f
+}
+
+// apply selects the articles. The topics are the buttons for all articles.
+func (f articleFilter) apply(keys []articleKey, topics []articleTopic) []articleKey {
+	var found []articleKey
+	for _, key := range keys {
+		isFound := f.channel == "" || f.channel == key.channel()
+		if f.channel == otherChannels {
+			isFound = !slices.ContainsFunc(topics, func(t articleTopic) bool { return t.channel == key.channel() })
+		}
+		if isFound && (f.year == "" || f.year == key.year()) {
+			found = append(found, key)
+		}
+	}
+	return found
+}
+
+// articleTopics returns the channels with the most articles, and one button for all others.
+func articleTopics(keys []articleKey) []articleTopic {
+	counts := map[int64]int{}
+	names := map[int64]string{}
+	for _, key := range keys {
+		counts[key.ChannelID]++
+		names[key.ChannelID] = key.ChannelName
+	}
+	ids := slices.SortedFunc(maps.Keys(counts), func(a, b int64) int {
+		return cmp.Or(cmp.Compare(counts[b], counts[a]), cmp.Compare(a, b))
+	})
+	var topics []articleTopic
+	other := articleTopic{channel: otherChannels, name: "Другое"}
+	for i, id := range ids {
+		if i < topicButtons {
+			topics = append(topics, articleTopic{strconv.FormatInt(id, 10), names[id], counts[id]})
+		} else {
+			other.count += counts[id]
+		}
+	}
+	if other.count > 0 {
+		topics = append(topics, other)
+	}
+	return topics
+}
+
+// articleYears returns the years from the newest one. The year from the address is always there.
+func articleYears(keys []articleKey, selected string) []string {
+	var years []string
+	if selected != "" {
+		years = append(years, selected)
+	}
+	for _, key := range keys {
+		years = append(years, key.year())
+	}
+	slices.Sort(years)
+	years = slices.Compact(years)
+	slices.Reverse(years)
+	return years
+}
+
 func (h handler) listArticles(w http.ResponseWriter, r *http.Request) {
-	page, ok := ui.ParsePage(r.URL.Query().Get("page"))
-	if !ok {
+	filter, filterOK := parseArticleFilter(r.URL.Query())
+	page, pageOK := ui.ParsePage(r.URL.Query().Get("page"))
+	if !filterOK || !pageOK {
 		http.NotFound(w, r)
 		return
 	}
 	user, _ := auth.CurrentUser(r.Context())
-	count, err := countArticles(r.Context(), h.db, user.ID)
+	keys, err := listArticleKeys(r.Context(), h.db, user.ID)
 	if err != nil {
 		h.fail(w, r, err)
 		return
 	}
-	view := articlesView{pages: newPages(ui.ArticlesPath, page, count, topicsOnPage)}
+	view := articlesView{filter: filter, total: len(keys), topics: articleTopics(keys), years: articleYears(keys, filter.year)}
+	found := filter.apply(keys, view.topics)
+	view.pages = newPages(filter.url(), page, len(found), articlesOnPage)
 	if page > view.pages.last {
 		http.NotFound(w, r)
 		return
 	}
-	if view.articles, err = listArticles(r.Context(), h.db, user.ID, page); err != nil {
+	if len(keys) > 0 {
+		view.since = keys[len(keys)-1].year()
+	}
+	var ids []int64
+	for _, key := range found[(page-1)*articlesOnPage : min(page*articlesOnPage, len(found))] {
+		ids = append(ids, key.ID)
+	}
+	if view.articles, err = listArticles(r.Context(), h.db, user.ID, ids); err != nil {
 		h.fail(w, r, err)
 		return
 	}
 	templ.Handler(articlesPage(view)).ServeHTTP(w, r)
 }
 
-func countArticles(ctx context.Context, db DB, userID int64) (int, error) {
-	rows, err := db.Query(ctx, "SELECT count(*) FROM topics t JOIN channels c ON c.id = t.channel_id WHERE t.kind = 'article' AND "+visible, userID)
-	if err != nil {
-		return 0, fmt.Errorf("count articles: %w", err)
-	}
-	count, err := pgx.CollectExactlyOneRow(rows, pgx.RowTo[int])
-	if err != nil {
-		return 0, fmt.Errorf("read the count of articles: %w", err)
-	}
-	return count, nil
-}
-
-// listArticles uses the date of the leader, which is the date of publication.
-func listArticles(ctx context.Context, db DB, userID int64, page int) ([]articleRow, error) {
-	rows, err := db.Query(ctx, `SELECT t.id, t.title, coalesce(t.cover, ''), `+postAuthor+`, p.excerpt, p.created_at, c.id, c.name,
-			(SELECT count(*) - 1 FROM posts WHERE topic_id = t.id)
-		FROM topics t JOIN channels c ON c.id = t.channel_id
+const (
+	fromArticles = ` FROM topics t JOIN channels c ON c.id = t.channel_id
 		JOIN posts p ON p.id = (SELECT min(id) FROM posts WHERE topic_id = t.id)
 		LEFT JOIN users u ON u.id = p.author_id
-		WHERE t.kind = 'article' AND `+visible+`
-		ORDER BY p.created_at DESC, p.id DESC LIMIT $2 OFFSET $3`, userID, topicsOnPage, (page-1)*topicsOnPage)
+		WHERE t.kind = 'article' AND ` + visible
+	// The date of the leader is the date of publication.
+	articleOrder = " ORDER BY p.created_at DESC, p.id DESC"
+)
+
+// listArticleKeys returns all articles that the person can see, from the newest one.
+func listArticleKeys(ctx context.Context, db DB, userID int64) ([]articleKey, error) {
+	rows, err := db.Query(ctx, "SELECT t.id, p.created_at, c.id, c.name"+fromArticles+articleOrder, userID)
+	if err != nil {
+		return nil, fmt.Errorf("select the keys of articles: %w", err)
+	}
+	keys, err := pgx.CollectRows(rows, pgx.RowToStructByPos[articleKey])
+	if err != nil {
+		return nil, fmt.Errorf("read the keys of articles: %w", err)
+	}
+	return keys, nil
+}
+
+func listArticles(ctx context.Context, db DB, userID int64, ids []int64) ([]articleRow, error) {
+	rows, err := db.Query(ctx, `SELECT t.id, t.title, coalesce(t.cover, ''), `+postAuthor+`, p.created_at, c.id, c.name,
+			(SELECT count(*) - 1 FROM posts WHERE topic_id = t.id)`+fromArticles+" AND t.id = ANY($2)"+articleOrder, userID, ids)
 	if err != nil {
 		return nil, fmt.Errorf("select articles: %w", err)
 	}
