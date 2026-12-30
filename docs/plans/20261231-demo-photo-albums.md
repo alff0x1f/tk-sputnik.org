@@ -20,8 +20,10 @@ selected photos.
   as the topic. Its HTML refers to `/article-files/<sha256>.jpeg`, `<sha256>-320.jpeg` and `<sha256>-1024.jpeg`. The file
   without a suffix is the original.
 - The user `Uralla` published most of these articles, but frequently did not write them. The text shows the real author.
-- The publication date is not the trip date. The ski trip article was published in January 2011 but says «декабря две
-  тысячи одиннадцатого года», which is an error for December 2010.
+- The publication date is not the trip date. The ski trip was in December 2011, as its article says. The publication
+  date in the database, January 2011, is an error: the articles with the next numbers and the first comments are from
+  January 2012.
+- The Iremel article gives no dates. The album takes them from the camera data of the photos.
 
 ## Rules
 
@@ -115,10 +117,10 @@ no errors in the console. All commands pass before a task is done.
 
 The image files and the data of the six albums are ready, and the user approved them. See "Albums and photos".
 
-- [ ] Six albums have 12-20 photos each, in two sizes, within 30 MB and without metadata
-- [ ] The data has the facts from the articles, the width and height of each photo, and captions and days where the
+- [x] Six albums have 12-20 photos each, in two sizes, within 30 MB and without metadata
+- [x] The data has the facts from the articles, the width and height of each photo, and captions and days where the
       article gives them
-- [ ] The user saw all selected photos on one page and approved them before the commit
+- [x] The user saw all selected photos on one page and approved them before the commit
 
 ### Task 2: Album list and album pages
 
