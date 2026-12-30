@@ -101,16 +101,14 @@ templ articleLead(a articleRow) {
 
 // articleCard has one link, which covers the full card.
 templ articleCard(a articleRow) {
-	<article class={ "article-card", ui.ChannelClass(a.ChannelID) } id={ "topic-" + strconv.FormatInt(a.ID, 10) }>
+	<article class={ "article-card", templ.KV("article-plain", a.Cover == ""), ui.ChannelClass(a.ChannelID) } id={ "topic-" + strconv.FormatInt(a.ID, 10) }>
 		if a.Cover != "" {
 			<img src={ media.ArticleURL(a.Cover) } width="480" height="320" alt="" loading="lazy"/>
-			<p class="article-channel">{ a.ChannelName }</p>
-			@articleTitle(a)
-		} else {
-			<div class="article-plate">
-				@articleTitle(a)
-			</div>
-			<p class="article-channel">{ a.ChannelName }</p>
+		}
+		<p class="article-channel">{ a.ChannelName }</p>
+		@articleTitle(a)
+		if a.Cover == "" && a.Excerpt != "" {
+			<p class="article-excerpt">{ a.Excerpt }</p>
 		}
 		@articleAbout(a)
 	</article>

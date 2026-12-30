@@ -83,7 +83,7 @@ func TestArticles(t *testing.T) {
 	exec(t, pool, "INSERT INTO topics (id, channel_id, title) VALUES (600, 1, 'Не статья')")
 	_, body = p.guest.Get("/articles/")
 	expect(t, "order", texts(topicName, body), "Новая &amp;lt;b&amp;gt;, Старая")
-	for text, count := range map[string]int{`src="/article-files/cover.jpeg"`: 1, "<img src=\"/article-files/": 1, "article-plate": 1, "Начало": 0,
+	for text, count := range map[string]int{`src="/article-files/cover.jpeg"`: 1, "<img src=\"/article-files/": 1, "article-plain": 1, "Начало &lt;b&gt;": 1,
 		"<span>member</span>": 2, "2 комментария": 2, "1 янв 2010": 0, "2 янв 2010": 1, `<p class="article-channel">Походы</p>`: 2,
 		"2 статьи с 2010 года": 1, "Страницы статей": 0, "Дальше": 0, "/static/js/articles.js": 1, "It is not a module": 0} {
 		if got := strings.Count(body, text); got != count {

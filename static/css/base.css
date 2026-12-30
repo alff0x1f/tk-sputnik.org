@@ -1623,8 +1623,7 @@ dialog h2 {
 }
 
 .article-lead > img,
-.article-card > img,
-.article-plate {
+.article-card > img {
   display: block;
   width: 100%;
   height: auto;
@@ -1632,8 +1631,7 @@ dialog h2 {
   border-radius: var(--radius-large);
 }
 
-.article-card > img,
-.article-plate {
+.article-card > img {
   margin-bottom: var(--space-3);
 }
 
@@ -1643,9 +1641,36 @@ dialog h2 {
   object-fit: cover;
 }
 
-.article-plate {
+.article-excerpt {
+  display: -webkit-box;
+  margin: var(--space-3) 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+/* Without a photo, the text fills the card, which is as high as the others in its row. */
+.article-plain {
+  display: flex;
+  flex-direction: column;
   padding: var(--space-6);
-  background: color-mix(in srgb, var(--channel) 12%, var(--background));
+  border-radius: var(--radius-large);
+  background: color-mix(in srgb, var(--channel) 7%, var(--background));
+}
+
+.article-plain .article-channel {
+  margin-bottom: var(--space-2);
+  color: color-mix(in srgb, var(--channel-text, var(--channel)) 85%, var(--text));
+}
+
+.article-plain .article-excerpt {
+  color: color-mix(in srgb, var(--text) 50%, var(--muted));
+  font-size: 1rem;
+  -webkit-line-clamp: 6;
+}
+
+.article-plain .article-about {
+  margin-top: auto;
 }
 
 .article-card h2 {
@@ -1655,7 +1680,8 @@ dialog h2 {
   -webkit-line-clamp: 3;
 }
 
-.article-plate h2 {
+.article-plain h2 {
+  flex: none;
   font-size: 1.375rem;
 }
 
@@ -1667,14 +1693,6 @@ dialog h2 {
   margin: 0 0 var(--space-3);
   color: var(--muted);
   font-size: 0.8125rem;
-}
-
-.article-excerpt {
-  display: -webkit-box;
-  margin: var(--space-3) 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
 }
 
 :is(.article-card, .article-lead) h2 a {
