@@ -9,14 +9,21 @@ The work is done when a person opens «Статьи», opens a report from 2010,
 ## Context
 
 - The model for the two steps, the trial mode, the report and the tests is the phpBB import: `internal/phpbb`, `cmd/phpbb-copy`, `cmd/phpbb-import`, and its plan `docs/plans/completed/20261229-topics-and-import.md`.
-- `docs/todo/veloufa-wordpress.md` describes the backups. The dump is `../django/scratch/2022-12-01-mysql/wordpress.gz` (MySQL, prefix `wp_`). The files are in `~/src/veloufa/www/wordpress/wp-content/uploads/`. The source does not change any more. `docs/todo/articles-in-channels.md` is the first draft of this work. Where it is different from this plan, this plan is correct.
+- The source is the dump of 1 December 2022, `../django/scratch/2022-12-01-mysql/wordpress.gz` (MySQL, database `wordpress`, prefix `wp_`). The files are in `~/src/veloufa/www/wordpress/wp-content/uploads/`. The source does not change any more.
+- There is an older dump of 3 August 2020, `~/src/veloufa/db-backup/wordpress.sql`. A comparison of all 19 tables found no more posts, pages, attachments or approved comments in it, so it is not necessary to merge the dumps. The old site is also in the archives `~/src/veloufa/wordpress.tar.gz` and `~/src/veloufa/wp-content.tar.gz`.
+- Keep the dumps private. They have emails, password hashes and session data.
+- `wp_posts` has 2,372 rows, because attachments, revisions and menu items are also there. `post_type` and `post_status` select the published posts and pages.
+- `_wp_attached_file` in `wp_postmeta` gives the path of an attachment in the uploads directory. All 1,564 attachments have a file that is not empty: 1,545 images, 12 PDF, 6 Word documents and 1 KML.
+- `home` and `siteurl` in the dump are `http://old.veloufa.ru`, but some addresses of attachments use `www.veloufa.ru`.
 - The dump loads into `mysql:5.7` with an empty `sql_mode` and `utf8mb4`.
 - The old addresses of posts are `/<post_name>/`. Hosts of the old site: `veloufa.ru`, `www.veloufa.ru`, `old.veloufa.ru`, `static.veloufa.ru`. The forum was at `/forum` and at `forum.veloufa.ru`. `internal/phpbb/links.go` reads the forum addresses.
-- Of the 941 approved comments, 934 are on published posts. 771 of the 941 were written without a login.
+- Of the 941 approved comments, 934 are on published posts. Four are on published pages, and three are on other records. 771 of the 941 were written without a login.
 - The posts have about 6,200 `<img>` tags with these unique addresses: 5,117 on Google (`*.ggpht.com`, `*.googleusercontent.com`) and 899 on the old site. Of the 899, 883 have a local file; most of the others are smilies and files of WordPress itself.
 - A Google address has a size segment, for example `/s144-c/`; about 4,480 have `s144-c` or `s72-c`. With `/s1600/` there, Google gives the large version. In a sample of 60 links, 58 worked, with 273 KB on average. The other two gave 403 and 404.
 - Ten posts have more than 100 images. The largest is post 699, with 203.
 - Shortcodes in the posts: `caption` (204), `gallery` (41), `map` (29), `box` (21), `toggle` (12), `spoiler` (7), `gview` (2), `one_half`, `one_half_last`, `peg-gallery` (1 each). Other square brackets are text. There are 45 iframes, mostly YouTube.
+- 43 posts have links with `viewtopic.php`. The old IDs of topics and posts give their targets.
+- 136 posts have more than one category. There are 23 categories and 175 tags.
 - 10 posts have an empty body and a video in the meta field `siiimple_video`. 456 posts have a cover in `_thumbnail_id`.
 - A comparison of the texts with the first posts of the forum topics, by sequences of five words, found 56 posts with 70% or more in common. 8 of these topics are in the closed forum 19. 34 posts have 20% to 70% in common, and these are different texts. 23 posts have only the same title, and some of these pairs are false.
 - The Content-Security-Policy blocks inline styles and everything from other servers.
