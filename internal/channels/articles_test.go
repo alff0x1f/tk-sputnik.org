@@ -266,6 +266,13 @@ func TestArticleFilters(t *testing.T) {
 			t.Errorf("no %s", want)
 		}
 	}
+	for query, want := range map[string]string{"": "Статьи|31", "?channel=1": "Походы|27", "?year=2010": "Статьи за 2010|26", "?channel=1&year=2010": "Походы за 2010|26"} {
+		_, body := p.guest.Get("/articles/" + query)
+		name, count, _ := strings.Cut(want, "|")
+		if !strings.Contains(body, "<b>"+name+`</b> <span class="list-count">`+count+"</span>") {
+			t.Errorf("%q: no %q above the list", query, want)
+		}
+	}
 	_, body = p.guest.Get("/articles/?year=2010")
 	if !strings.Contains(body, `href="/articles/?year=2010&amp;page=2">Дальше</a>`) || strings.Contains(body, `type="hidden"`) {
 		t.Error("wrong link to the next page or a hidden field without a topic")
@@ -292,7 +299,7 @@ func TestArticleOfDayBlock(t *testing.T) {
 	}
 	for _, query := range []string{"", "?page=1", "?channel=&year="} {
 		_, body := p.guest.Get("/articles/" + query)
-		lead, list, _ := strings.Cut(body, `class="list-head"`)
+		lead, list, _ := strings.Cut(body, `class="list-head `)
 		_, lead, found := strings.Cut(lead, block)
 		if !found || texts(topicName, lead) != "Номер 0" || !strings.Contains(body, `src="/article-files/large.jpeg"`) ||
 			!strings.Contains(lead, "Начало &lt;b&gt;") || !strings.Contains(lead, "2 комментария") || !strings.Contains(lead, "Походы") {

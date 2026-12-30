@@ -6,6 +6,7 @@ const historyInterval = 400;
 const nav = document.querySelector('.page-numbers');
 const navs = new Map();
 const listName = document.querySelector('.list-name');
+const lateLine = document.querySelector('.list-head-late');
 const heading = document.querySelector('.page-header h1');
 let shownPage;
 let historyTimer;
@@ -35,6 +36,7 @@ function centerMark() {
 // The name in the sticky line replaces the heading that is out of view.
 function showName() {
   listName?.classList.toggle('is-shown', heading.getBoundingClientRect().bottom <= 0);
+  lateLine?.classList.toggle('is-shown', blocks()[0].getBoundingClientRect().top < 0);
 }
 
 function update() {
