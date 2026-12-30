@@ -62,6 +62,15 @@ templ SiteSide(current string) {
 			Главная
 		</a>
 		<a
+			href={ templ.URL(ArticlesPath) }
+			if current == ArticlesPath {
+				aria-current="page"
+			}
+		>
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h4"></path></svg>
+			Статьи
+		</a>
+		<a
 			href="/events/"
 			if current == "/events/" {
 				aria-current="page"

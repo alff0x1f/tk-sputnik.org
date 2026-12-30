@@ -1559,6 +1559,32 @@ dialog h2 {
   font-size: 0.875rem;
 }
 
+/* With JavaScript, the page numbers float above the cards and take no space. */
+.has-floating-pages ~ .list-head {
+  top: var(--space-3);
+  flex-direction: row;
+  align-items: start;
+  justify-content: center;
+  height: 0;
+  padding: 0;
+  border: 0;
+}
+
+.has-floating-pages ~ .list-head .page-numbers {
+  padding: var(--space-1);
+  border-radius: var(--radius-large);
+  background: var(--background);
+  box-shadow: var(--shadow);
+  transition:
+    opacity 0.15s,
+    visibility 0.15s;
+}
+
+.has-floating-pages ~ .list-head:not(.is-shown, :focus-within) .page-numbers {
+  opacity: 0;
+  visibility: hidden;
+}
+
 .article-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.25rem), 1fr));
@@ -1567,6 +1593,10 @@ dialog h2 {
 
 .list-head + .article-cards {
   margin-top: var(--space-6);
+}
+
+.has-floating-pages ~ .article-lead + .list-head + .article-cards {
+  margin-top: 0;
 }
 
 .article-cards + .article-cards {
@@ -1588,7 +1618,7 @@ dialog h2 {
   margin-bottom: var(--space-8);
 }
 
-.article-lead + .list-head {
+.article-filters:not(.has-floating-pages) ~ .article-lead + .list-head {
   border-top: 1px solid var(--line);
 }
 

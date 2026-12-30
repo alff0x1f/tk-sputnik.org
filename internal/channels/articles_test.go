@@ -71,6 +71,9 @@ func TestArticles(t *testing.T) {
 	if !strings.Contains(body, "Статей пока нет.") || !strings.Contains(body, `<a href="/articles/" aria-current="page">`) {
 		t.Error("wrong empty list")
 	}
+	if home, calendar := strings.Index(body, "Главная"), strings.Index(body, "Календарь"); !strings.Contains(body[home:calendar], `<a href="/articles/"`) {
+		t.Error("the link in the menu is not between the home page and the calendar")
+	}
 
 	addTopic(t, pool, 500, 1, "Обсуждение", 1)
 	addArticle(t, pool, 100, 1, "Старая", 1)
