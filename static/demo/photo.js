@@ -181,6 +181,7 @@ function restoreAlbum(section) {
   if (section !== key && !photo) history.replaceState({key}, '', '#' + key);
   if (filter !== key || !feed.querySelector('.album')) select(key);
   if (photo) openPhoto(album, Number(number));
+  else viewer?.close();
 }
 
 function renderAlbum(album) {
@@ -255,7 +256,7 @@ function renderAlbum(album) {
 
 function albumAvatar(name) {
   const people = [...new Set(albums.flatMap(album => [album.author, ...album.comments.map(comment => comment.author)]))];
-  return `<span class="avatar tone${people.indexOf(name) % 4}" aria-hidden="true">${escapeText(initials(name.replace('(', '')))}</span>`;
+  return `<span class="avatar tone${people.indexOf(name) % 4}" aria-hidden="true">${escapeText(initials(personName(name).replace('(', '')))}</span>`;
 }
 
 function renderAlbumPeople(page, album) {

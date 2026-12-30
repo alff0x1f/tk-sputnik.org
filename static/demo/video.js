@@ -331,23 +331,29 @@ function renderVideoPeople(page, item) {
 
 function setUpShare(share, label, title) {
   let timer;
+  let attempt = 0;
   share.reset = () => {
+    attempt++;
     clearTimeout(timer);
     share.innerHTML = label;
   };
   share.reset();
   share.onclick = async () => {
+    share.reset();
+    const current = attempt;
+    const url = location.href;
     try {
-      await navigator.clipboard.writeText(location.href);
+      await navigator.clipboard.writeText(url);
     } catch {
       show(title, `<input readonly aria-label="${title}">`);
       const field = $('#content input');
-      field.value = location.href;
+      field.value = url;
       field.select();
       return;
     }
+    // The button can belong to another photo by now.
+    if (current !== attempt) return;
     share.innerHTML = icon('tick') + 'Ссылка скопирована';
-    clearTimeout(timer);
     timer = setTimeout(share.reset, 2000);
   };
 }
