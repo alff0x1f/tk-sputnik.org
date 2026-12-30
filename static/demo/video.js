@@ -227,7 +227,14 @@ function renderVideo(item) {
         <button aria-expanded="false" aria-controls="video-text">Ещё</button>
       </div>
       ${item.why ? '<section class="why"><h3>Почему стоит посмотреть</h3><div></div></section>' : ''}
-      ${commentsHtml}
+      <section class="remarks">
+        <h3></h3>
+        <form><span class="me"></span>
+          <textarea rows="1" required placeholder="Введите комментарий…" aria-label="Комментарий"></textarea>
+          <div class="send" hidden><button type="button" class="pill">Отмена</button><button class="pill">Отправить</button></div>
+        </form>
+        <div class="remark-list"></div>
+      </section>
     </div>
     <aside class="next-videos" aria-label="Другие видео"><div class="chips"></div><div class="next-list"></div></aside>`;
   const find = selector => page.querySelector(selector);
@@ -262,11 +269,29 @@ function renderVideo(item) {
     if (!item.mine) find('.about a').hidden = !open;
   };
 
-  setUpComments(page, (text, reset) => {
+  const form = find('form');
+  const field = form.querySelector('textarea');
+  const send = form.querySelector('.send');
+  function fit() {
+    field.style.height = 'auto';
+    field.style.height = field.scrollHeight + 'px';
+  }
+  function reset() {
+    form.reset();
+    fit();
+    send.hidden = true;
+  }
+  field.onfocus = () => { send.hidden = false; };
+  field.oninput = fit;
+  send.querySelector('[type=button]').onclick = reset;
+  form.onsubmit = event => {
+    event.preventDefault();
+    const text = field.value.trim();
+    if (!text) return;
     item.comments.unshift({mine:true, time:'только что', text});
     reset();
     renderVideoPeople(page, item);
-  });
+  };
 
   const related = other => other.kind === item.kind || !!item.region && other.region === item.region;
   const others = videos.filter(other => other !== item).sort((a, b) => related(b) - related(a));
@@ -293,7 +318,15 @@ function renderVideoPeople(page, item) {
     const name = authorName(item.why);
     page.querySelector('.why div').innerHTML = `${videoAvatar(name)}<p><strong>${escapeText(name)}</strong>${escapeText(item.why.text)}</p>`;
   }
-  renderComments(page, item);
+  const count = item.comments.length;
+  const word = {one:'комментарий', few:'комментария'}[new Intl.PluralRules('ru').select(count)] || 'комментариев';
+  page.querySelector('.remarks h3').textContent = count + ' ' + word;
+  page.querySelector('.me').innerHTML = videoAvatar(authorName({mine:true}));
+  page.querySelector('.remark-list').innerHTML = item.comments.map(comment => {
+    const name = authorName(comment);
+    return `<div class="remark">${videoAvatar(name)}<div><strong>${escapeText(name)}</strong> <time>${comment.time}</time>
+      <p>${escapeText(comment.text)}</p></div></div>`;
+  }).join('');
 }
 
 function setUpShare(share, label, title) {
@@ -317,49 +350,4 @@ function setUpShare(share, label, title) {
     clearTimeout(timer);
     timer = setTimeout(share.reset, 2000);
   };
-}
-
-const commentsHtml = `<section class="remarks">
-  <h3></h3>
-  <form><span class="me"></span>
-    <textarea rows="1" required placeholder="Введите комментарий…" aria-label="Комментарий"></textarea>
-    <div class="send" hidden><button type="button" class="pill">Отмена</button><button class="pill">Отправить</button></div>
-  </form>
-  <div class="remark-list"></div>
-</section>`;
-
-function setUpComments(page, add) {
-  const form = page.querySelector('.remarks form');
-  const field = form.querySelector('textarea');
-  const send = form.querySelector('.send');
-  function fit() {
-    field.style.height = 'auto';
-    field.style.height = field.scrollHeight + 'px';
-  }
-  function reset() {
-    form.reset();
-    fit();
-    send.hidden = true;
-  }
-  field.onfocus = () => { send.hidden = false; };
-  field.oninput = fit;
-  send.querySelector('[type=button]').onclick = reset;
-  form.onsubmit = event => {
-    event.preventDefault();
-    const text = field.value.trim();
-    if (!text) return;
-    add(text, reset);
-  };
-}
-
-function renderComments(page, item) {
-  const count = item.comments.length;
-  const word = {one:'комментарий', few:'комментария'}[new Intl.PluralRules('ru').select(count)] || 'комментариев';
-  page.querySelector('.remarks h3').textContent = count + ' ' + word;
-  page.querySelector('.me').innerHTML = videoAvatar(authorName({mine:true}));
-  page.querySelector('.remark-list').innerHTML = item.comments.map(comment => {
-    const name = authorName(comment);
-    return `<div class="remark">${videoAvatar(name)}<div><strong>${escapeText(name)}</strong> <time>${comment.time}</time>
-      <p>${escapeText(comment.text)}</p></div></div>`;
-  }).join('');
 }

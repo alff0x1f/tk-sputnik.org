@@ -347,7 +347,7 @@ function render() {
   const album = albumFromKey(filter);
   const albumPage = album && feed.querySelector('.album');
   if (albumPage?.dataset.key === filter) {
-    renderComments(albumPage, album);
+    renderAlbumPeople(albumPage, album);
     return;
   }
   const newTopic = newTopicFromKey(filter);

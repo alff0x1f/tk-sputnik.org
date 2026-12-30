@@ -11,8 +11,8 @@ const albums = [
      'Состав группы: Татьяна, Михалыч, Артур.',
      'Заброска поездом Белорецк. Уфа провожала нас грозой, ливнем, в общем я снова пропустил погоду "чтобы промокнуть до нитки и потом сушиться дома попивая горячий чай". Я и Таня добирались до вокзала на машинах. Михалыч доблестно прорывался сквозь ливень и реки на дорогах.*крут как всегда*. На вокзале собрали велы, пока ждали, когда подадут поезд к платформе. Погрузились в поезд. С соседями по купе повезло: спокойные попались. Поезд тронулся. Легкий перекус, и вперед… спать) Утром нас уже ждал Белорецк.'],
    comments:[
-     {author:'Марина Белова', time:'2 дня назад', text:'Велосипед над головой на вершине — лучший кадр сезона!'},
-     {author:'Павел Котов', time:'3 дня назад', text:'Каменная река на снимках как настоящая. Сколько времени через неё шли?'}],
+     {author:'Павел Котов', time:'3 дня назад', text:'Каменная река на снимках как настоящая. Сколько времени через неё шли?'},
+     {author:'Марина Белова', time:'2 дня назад', text:'Велосипед над головой на вершине — лучший кадр сезона!'}],
    days:[
      {title:'День 1', photos:[
        [1200, 800], [1200, 800], [800, 1200], [1200, 800], [1200, 800], [1200, 800]]},
@@ -43,9 +43,9 @@ const albums = [
      'Лыжи, несколько бутербродов и термос — это почти все что нужно, чтобы провести один день в зимнем лесу среди громадных заснеженных елок, между которыми только зайцы да лоси за всю зиму оставляют свои следы. Не все городские жители догадываются о том, какая красота скрывается в диких зимних лесах, какое там царит спокойствие, и какое глубокое душевное удовлетворение может принести прогулка в таком лесу вдали от города. И не всем это доступно, потому что нужно уметь не замерзнуть, не заблудиться, уметь прокладывать свою лыжню. А тем, кто знает и умеет, порой не хватает компании или небольшого толчка, чтобы забросить на один воскресный день домашние заботы и сесть в электричку.',
      'В былые года такая традиция поддерживалась на официальном уровне. Каждые выходные февраля специальная электричка с названием «Снежинка» везла любителей активного отдыха без остановок до станции Биянки и каждый мог гулять в лесу до вечера, кататься с гор, жечь костры. Теперь эта традиция утрачена. Люди меньше катаются на лыжах, у многих слово «лыжи» уже ассоциируется со словом «горные». Нет, существуют еще обычные деревянные лесные лыжи! Чтобы напомнить об этом, а так же подарить мир зимней сказки подрастающему поколению, туристический клуб Спутник взялся за проведение «Снежинки» - ежегодного всевозрастного лыжного праздника на станции 1753км, следующая остановка за Биянками недалеко от города Миньяр.'],
    comments:[
-     {author:'Ирина Зорина', time:'4 дня назад', text:'Гуманоиды в лесу — это сильно. Кто был в костюмах?'},
+     {author:'Елена Миронова', time:'неделю назад', text:'Давайте повторим этой зимой!'},
      {author:'Антон Орлов', time:'5 дней назад', text:'Щенок главный участник праздника.'},
-     {author:'Елена Миронова', time:'неделю назад', text:'Давайте повторим этой зимой!'}],
+     {author:'Ирина Зорина', time:'4 дня назад', text:'Гуманоиды в лесу — это сильно. Кто был в костюмах?'}],
    days:[
      {photos:[
        [800, 530], [530, 800], [800, 533], [800, 530], [800, 530], [530, 800], [530, 800], [800, 530], [800, 533],
@@ -58,8 +58,8 @@ const albums = [
      'Велосипедный поход III категории сложности по Восточному и Западному Памиру и Памиро-Алаю.',
      'Основной целью маршрута, было проехать на велосипедах по основной высокогороной части Памирского тракта. При этом маршрут был построен таким образом что проходил вблизи пиков Энгельса и Маркса, находящихся поотдаль от самого тракта. К тому же сам тракт проходит вблизи пика Ленина, и в хорошую погоду его можно увидеть с озера каракуль. Еще одной из целей было ознакомление с бытом жителей горной части Таджикистана. Маршрут пересекает большое количество перевалов, включаю самый высокий автомобильные перевал бывшего СССР Акбайтал(4655 м). Окончание маршрута находиться в Киргизстане.'],
    comments:[
-     {author:'Илья Волков', time:'вчера', text:'Спасибо за перевалы! Кокбай в мае выглядит серьёзно.'},
-     {author:'Сергей Новиков', time:'3 дня назад', text:'Парусная регата на велосипедах — отличная идея.'}],
+     {author:'Сергей Новиков', time:'3 дня назад', text:'Парусная регата на велосипедах — отличная идея.'},
+     {author:'Илья Волков', time:'вчера', text:'Спасибо за перевалы! Кокбай в мае выглядит серьёзно.'}],
    days:[
      {title:'День 1. Поршнев – Занудж', photos:[
        [1600, 1075, 'Цветущие деревья'], [1600, 1075, 'Остатки асфальта']]},
@@ -86,8 +86,8 @@ const albums = [
      'Вообще, 141/142 поезд, которым мы ехали, проезжает кучу интересных мест. В частности это плотина Саратовской ГЭС, по которой поезд едет две минуты; огромное на вид Цимлянское водохранилище, другой берег которого еле виден на горизонте, и, разумеется, статуя «Родина-мать» в Волгограде. Из-за своих грандиозных размеров она даже из поездов видна в течении нескольких минут, причем далеко не в виде силуэта где-то вдалеке.',
      'Поезд немного опаздывает, мы нервничаем, от нас заражается и проводница. Шутка ли – из вверенного ей вагона за время двухминутной стоянки должны выгрузиться четверо велосипедистов с рюкзаками. А машинист может и попробовать сократить стоянку, чтобы нагнать расписание. Она вместе с проводницей следующего вагона готовит красный флажок, мы же – напрочь закупориваем своими велосипедами тамбур, чтобы быть готовыми вылезти очень быстро. Женщина, также выходящая в Новоалексеевке, смотрит на наши приготовления и решает не рисковать жизнью и выходить через соседний вагон, где едет только Марат.'],
    comments:[
-     {author:'Марина Белова', time:'5 дней назад', text:'Лошади под Пчелиным — моя любимая фотография.'},
-     {author:'Андрей Соколов', time:'неделю назад', text:'Хорошо видно, где на Караби приходилось идти пешком.'}],
+     {author:'Андрей Соколов', time:'неделю назад', text:'Хорошо видно, где на Караби приходилось идти пешком.'},
+     {author:'Марина Белова', time:'5 дней назад', text:'Лошади под Пчелиным — моя любимая фотография.'}],
    days:[
      {title:'День 2. Арабатская стрелка', photos:[
        [1600, 1067], [1600, 1067]]},
@@ -158,6 +158,7 @@ function renderAlbums() {
     card.className = 'album-card';
     card.href = '#' + album.key;
     card.innerHTML = `<span class="album-cover">${album.cover.map(number => `<img src="${photoFile(album, number, true)}" alt="">`).join('')}</span>
+      <span class="album-kind" data-kind="${album.kind}">${album.kind}</span>
       <strong>${escapeText(album.title)}</strong>
       <small>${albumFacts(album)}</small>
       <small>${escapeText(album.author)} · ${album.photos.length} фото</small>`;
@@ -188,29 +189,39 @@ function renderAlbum(album) {
   page.dataset.key = album.key;
   page.innerHTML = `
     <a class="album-back" href="#photo">${icon('left')}Все альбомы</a>
-    <h2>${escapeText(album.title)}</h2>
-    <p class="album-facts">${albumFacts(album)} · ${album.photos.length}&nbsp;фото</p>
-    <div class="album-author">${videoAvatar(album.author.replace('(', ''))}<strong>${escapeText(album.author)}</strong></div>
-    ${album.members.length ? `<p class="album-members"><span>Участники:</span> ${escapeText(album.members.join(', '))}</p>` : ''}
-    <p class="album-text">${escapeText(album.text)}</p>
-    <div class="album-actions">
-      <button class="pill" data-action="like" aria-label="Нравится"></button>
-      <button class="pill" data-action="share" aria-live="polite"></button>
-      <button class="pill" data-action="report">${icon('articles')}Читать отчёт</button>
+    <div class="album-text">
+      <div class="album-author">${albumAvatar(album.author)}
+        <div><strong>${escapeText(album.author)}</strong><br><small>${album.photos.length} фото</small></div></div>
+      <h2>${escapeText(album.title)}</h2>
+      <p class="album-facts">${albumFacts(album)}</p>
+      <p>${escapeText(album.text)}</p>
+      ${album.members.length ? `<p class="album-members">Участники: ${escapeText(album.members.join(', '))}</p>` : ''}
+      <button class="album-more">Читать отчёт${icon('right')}</button>
     </div>
     <div class="album-photos"></div>
-    ${commentsHtml}`;
+    <footer>
+      <button aria-label="Нравится"></button>
+      <button aria-label="Комментарии"></button>
+      <button aria-live="polite"></button>
+    </footer>
+    <section class="album-comments">
+      <h2 tabindex="-1"></h2>
+      <div></div>
+      <form><textarea required maxlength="1000" placeholder="Ваш комментарий" aria-label="Ваш комментарий"></textarea>
+        <button class="primary">Отправить</button></form>
+    </section>`;
   const find = selector => page.querySelector(selector);
 
-  const like = find('[data-action=like]');
+  const [like, comments, share] = page.querySelectorAll('footer button');
   function refresh() {
-    like.innerHTML = icon('like') + (album.likes + Number(!!album.liked));
+    like.innerHTML = icon('heart') + (album.likes + Number(!!album.liked));
     like.setAttribute('aria-pressed', !!album.liked);
   }
   like.onclick = () => { album.liked = !album.liked; refresh(); };
   refresh();
-  setUpShare(find('[data-action=share]'), icon('share') + 'Поделиться', 'Ссылка на альбом');
-  find('[data-action=report]').onclick = () => show(album.title, `<div class="album-report">
+  comments.onclick = () => find('.album-comments h2').focus();
+  setUpShare(share, icon('link') + 'Скопировать ссылку', 'Ссылка на альбом');
+  find('.album-more').onclick = () => show(album.title, `<div class="album-report">
     ${album.report.map(text => `<p>${escapeText(text)}</p>`).join('')}
     <p class="note">В демо доступно только начало статьи.</p></div>`);
 
@@ -227,13 +238,33 @@ function renderAlbum(album) {
     find('.album-photos').append(rows);
   }
 
-  setUpComments(page, (text, reset) => asMember(() => {
-    album.comments.unshift({mine:true, time:'только что', text});
-    reset();
-    renderComments(page, album);
-  }));
-  renderComments(page, album);
+  const form = find('form');
+  form.onsubmit = event => {
+    event.preventDefault();
+    const text = form.querySelector('textarea').value.trim();
+    if (!text) return;
+    asMember(() => {
+      album.comments.push({author:me, time:'только что', text});
+      form.reset();
+      renderAlbumPeople(page, album);
+    });
+  };
+  renderAlbumPeople(page, album);
   feed.append(page);
+}
+
+function albumAvatar(name) {
+  const people = [...new Set(albums.flatMap(album => [album.author, ...album.comments.map(comment => comment.author)]))];
+  return `<span class="avatar tone${people.indexOf(name) % 4}" aria-hidden="true">${escapeText(initials(name.replace('(', '')))}</span>`;
+}
+
+function renderAlbumPeople(page, album) {
+  const count = album.comments.length;
+  const word = {one:'комментарий', few:'комментария'}[new Intl.PluralRules('ru').select(count)] || 'комментариев';
+  page.querySelector('.album-comments h2').textContent = count + ' ' + word;
+  page.querySelectorAll('footer button')[1].innerHTML = icon('chat') + count;
+  page.querySelector('.album-comments>div').innerHTML = album.comments.map(({author, time, text}) => `<div class="album-comment">${albumAvatar(author)}
+    <div><strong>${escapeText(personName(author))}</strong> <time>${time}</time><p>${escapeText(text)}</p></div></div>`).join('');
 }
 
 function photoLink(album, [width, height, caption], number) {
