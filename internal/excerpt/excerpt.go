@@ -11,7 +11,7 @@ import (
 
 const maxLength = 200
 
-// FromHTML returns the start of the text in one line. It leaves out quotes, spoilers and images.
+// FromHTML returns the start of the text in one line. It leaves out quotes, spoilers, images and their captions.
 // The result is not escaped.
 func FromHTML(source string) string {
 	var b strings.Builder
@@ -25,14 +25,14 @@ func FromHTML(source string) string {
 		token := tokens.Token()
 		if kind != html.TextToken {
 			switch token.DataAtom {
-			case atom.Blockquote, atom.Details:
+			case atom.Blockquote, atom.Details, atom.Figure:
 				if kind == html.StartTagToken {
 					hidden++
 				} else if kind == html.EndTagToken && hidden > 0 {
 					hidden--
 				}
 				space = true
-			case atom.Br, atom.Div, atom.P, atom.Pre, atom.Ul, atom.Ol, atom.Li, atom.Img:
+			case atom.Br, atom.Div, atom.P, atom.Pre, atom.Ul, atom.Ol, atom.Li, atom.Img, atom.H2, atom.H3, atom.H4, atom.H5, atom.H6, atom.Td, atom.Th:
 				space = true
 			}
 			continue

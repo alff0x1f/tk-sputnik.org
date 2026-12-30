@@ -104,3 +104,68 @@ make phpbb-import > phpbb-import.txt
 5. Удалите `phpbb.dump`: в нём почта пользователей.
 
 Старые адреса `/forum/viewtopic.php` и `/forum/viewforum.php` ведут на перенесённые темы, посты и каналы.
+
+## Статьи старого сайта
+
+Статьи WordPress с veloufa.ru переносятся тоже в два шага. Сначала `make wordpress-copy` делает сырую копию: читает MySQL,
+создаёт в PostgreSQL схему `wordpress` и складывает картинки и документы в папку `wordpress-files`. Команда нужна только
+на компьютере разработчика. Сайт работает и без этой схемы.
+
+Дамп загружается в отдельный контейнер:
+
+```bash
+docker run -d --name sputnik-wordpress-db -e MYSQL_ALLOW_EMPTY_PASSWORD=yes -e MYSQL_DATABASE=wordpress \
+  mysql:5.7 --sql-mode= --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+docker exec sputnik-wordpress-db mysql -h127.0.0.1 -uroot -e "SELECT 1"     # повторяйте, пока MySQL не ответит
+gunzip -c ../django/scratch/2022-12-01-mysql/wordpress.gz |
+  docker exec -i sputnik-wordpress-db mysql -uroot --default-character-set=utf8mb4 wordpress
+make wordpress-copy | tee wordpress-copy.txt
+```
+
+Файлы старого сайта команда берёт из `~/src/veloufa/www/wordpress/wp-content/uploads`, а фотографии скачивает с Google.
+Она делает не больше двух запросов в секунду, поэтому первый запуск идёт около 45 минут. Его можно прервать: повторный
+запуск заменяет таблицы, но скачивает только то, чего ещё нет. Адреса без файла команда печатает в конце. Другой
+контейнер или папку задают флаги, их покажет `go run ./cmd/wordpress-copy -help`.
+
+Паролей, ключей, сессий и IP-адресов в копии нет, но есть почта людей: **не публикуйте схему `wordpress` и её дампы**.
+Сделайте вторую копию папки `wordpress-files`: Google может удалить фотографии.
+
+### Импорт статей
+
+Сначала перенесите форум: каналы и авторы берутся оттуда. Затем запустите сайт этой версии, чтобы он применил миграции, и:
+
+```bash
+make wordpress-trial > wordpress-trial.txt     # всё, как в настоящем импорте, но без сохранения
+make wordpress-import > wordpress-import.txt
+```
+
+Импорту нужны только PostgreSQL и папка `wordpress-files`, интернет не нужен. Он идёт одной транзакцией: при любой ошибке
+база остаётся прежней. Сайт при этом работает, только в самом конце недолго ждёт регистрация. Картинки импорт уменьшает
+и пишет в `MEDIA_DIR/articles`, поэтому первый запуск идёт несколько минут. Пробный импорт файлов не пишет.
+
+Что куда попадёт, решают два файла в `internal/wordpress`, они встроены в программу:
+
+- `articles.tsv`: канал (ID старого форума), вид (`article`, `discussion` или `skip`) и темы форума для каждой записи.
+- `authors.tsv`: пользователь старого форума для каждого автора. Пустая колонка `user` значит, что это новый пользователь
+  без пароля. Пометка `nickname` в колонке `check` значит, что совпал только ник. Пока она есть, настоящий импорт
+  не запустится: проверьте, что это тот же человек, и сотрите её.
+
+Повторный импорт не создаёт копий и не меняет ID. Он обновляет заголовки, тексты, даты, авторов, обложки и связи с темами
+форума, но не трогает канал, вид, закрепление и закрытие. В отчёте везде ID старого сайта, почты в нём нет.
+
+На сервере порядок такой же, как у форума:
+
+1. Сделайте резервную копию базы. Форум к этому моменту должен быть уже перенесён.
+2. Перенесите схему `wordpress` (`pg_dump --schema=wordpress --no-owner -Fc`, затем `pg_restore`) и папку `wordpress-files`.
+   Для картинок в томе сайта нужно около 2 ГБ, и столько же для их резервной копии. Файлы папки должны читаться всеми
+   (`chmod -R a+rX wordpress-files`), потому что программа в образе работает не от root.
+3. Запустите импорт из образа сайта, сначала пробный:
+
+   ```bash
+   docker run --rm -e DATABASE_URL -v "$PWD/wordpress-files:/files:ro" --entrypoint /wordpress-import \
+     registry.lab.tk-sputnik.org/sputnik-server -files /files -trial
+   docker run --rm -e DATABASE_URL -v "$PWD/wordpress-files:/files:ro" -v sputnik-media:/data/media \
+     --entrypoint /wordpress-import registry.lab.tk-sputnik.org/sputnik-server -files /files
+   ```
+
+4. Удалите дамп схемы: в нём почта людей.

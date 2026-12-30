@@ -2,23 +2,14 @@
 package avatars
 
 import (
-	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
-	"errors"
-	"fmt"
-	"image"
-	// These formats are permitted.
-	_ "image/gif"
-	_ "image/jpeg"
-	_ "image/png"
-	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
 
 	"github.com/go-pkgz/routegroup"
+
+	"github.com/alff0x1f/tk-sputnik.org/internal/media"
 )
 
 const (
@@ -42,39 +33,10 @@ func Routes(router *routegroup.Bundle, mediaDir string) {
 	})
 }
 
-// Name returns the file name for an image. It has the hash of the content, so a new image has a new address.
-func Name(content []byte) (string, error) {
-	_, format, err := image.DecodeConfig(bytes.NewReader(content))
-	if err != nil {
-		return "", fmt.Errorf("read image: %w", err)
-	}
-	sum := sha256.Sum256(content)
-	return hex.EncodeToString(sum[:]) + "." + format, nil
-}
+// Name returns the file name for an image. A new image has a new address.
+func Name(content []byte) (string, error) { return media.ImageName(content) }
 
-// Save writes an image with a name from Name. An existing file has the same content and stays.
-func Save(mediaDir, name string, content []byte) (err error) {
-	dir := filepath.Join(mediaDir, directory)
-	target := filepath.Join(dir, name)
-	if _, err := os.Stat(target); !errors.Is(err, fs.ErrNotExist) {
-		return err
-	}
-	if err := os.MkdirAll(dir, 0o750); err != nil {
-		return err
-	}
-	// The rename makes sure that nobody sees a part of the file.
-	file, err := os.CreateTemp(dir, ".new-*")
-	if err != nil {
-		return err
-	}
-	defer func() {
-		if err != nil {
-			_ = os.Remove(file.Name())
-		}
-	}()
-	_, err = file.Write(content)
-	if err := errors.Join(err, file.Close()); err != nil {
-		return err
-	}
-	return os.Rename(file.Name(), target)
+// Save writes an image with a name from Name.
+func Save(mediaDir, name string, content []byte) error {
+	return media.Save(filepath.Join(mediaDir, directory), name, content)
 }

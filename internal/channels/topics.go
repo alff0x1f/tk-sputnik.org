@@ -34,6 +34,8 @@ type topicView struct {
 	leader   post
 	comments []comment
 	pages    pages
+	// connected are the articles of a forum topic, or the forum topics of an article.
+	connected []connectedTopic
 }
 
 // comment has its number in the topic. The leader is not in the count.
@@ -133,6 +135,10 @@ func (h handler) showTopic(w http.ResponseWriter, r *http.Request) {
 	first := (page-1)*commentsOnPage + 1
 	posts, err := listPosts(r.Context(), h.db, id, first)
 	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	if view.connected, err = listConnected(r.Context(), h.db, user.ID, id); err != nil {
 		h.fail(w, r, err)
 		return
 	}

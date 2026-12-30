@@ -24,6 +24,8 @@ Website of the «Спутник» tourism club. Go, PostgreSQL, server-rendered 
 - `internal/<feature>`: one package per feature, with its handlers and templates. It exposes `Routes`. See `internal/home`.
 - `internal/phpbb`: raw copy and import of the old forum, with the commands `cmd/phpbb-copy` and `cmd/phpbb-import`.
   Posts in the database have ready HTML, which the pages do not escape.
+- `internal/wordpress`: raw copy and import of the articles from the old club site, with the commands `cmd/wordpress-copy`
+  and `cmd/wordpress-import`. A person decides about the channel and the kind of each post in `articles.tsv`.
 - `internal/ui`: layout and shared templ components.
 - `static`: assets, embedded into the binary.
 

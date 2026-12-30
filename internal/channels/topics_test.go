@@ -75,7 +75,7 @@ func TestTopicList(t *testing.T) {
 	addTopic(t, pool, 30, 1, "Закреплённая", 2)
 	addTopic(t, pool, 40, 2, "Чужая", 1)
 	exec(t, pool, "UPDATE topics SET pinned = true, closed = true WHERE id = 30")
-	exec(t, pool, "INSERT INTO posts (id, topic_id, guest_name, html, source) VALUES (900, 20, '', 'x', '')")
+	exec(t, pool, "INSERT INTO posts (id, topic_id, guest_name, html, source, created_at) VALUES (900, 20, '', 'x', '', '2010-12-30 19:30+00')")
 	exec(t, pool, "INSERT INTO posts (id, topic_id, author_id, html, source, created_at) VALUES (901, 10, 1, 'x', '', '2010-12-31 19:30+00')")
 	exec(t, pool, "UPDATE posts SET excerpt = 'Соль & <b>спички</b>' WHERE id = 901")
 	_, body := p.guest.Get("/channels/1/")
@@ -90,6 +90,7 @@ func TestTopicList(t *testing.T) {
 	for id := range int64(24) {
 		addTopic(t, pool, 100+id, 1, "Тема "+strconv.FormatInt(id, 10), 1)
 	}
+	exec(t, pool, "UPDATE posts SET created_at = '2011-02-01' WHERE topic_id >= 100")
 	_, body = p.guest.Get("/channels/1/")
 	names := strings.Split(texts(topicName, body), ", ")
 	if len(names) != 25 || names[0] != "Закреплённая" || names[1] != "Тема 23" || !strings.Contains(body, `href="/channels/1/?page=2">Дальше</a>`) {

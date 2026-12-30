@@ -6,7 +6,7 @@ COPY . .
 ARG TARGETOS TARGETARCH
 ARG VERSION=dev
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -trimpath -ldflags="-s -w -X main.version=$VERSION" -o /out/ ./cmd/sputnik ./cmd/phpbb-import
+    go build -trimpath -ldflags="-s -w -X main.version=$VERSION" -o /out/ ./cmd/sputnik ./cmd/phpbb-import ./cmd/wordpress-import
 RUN mkdir /media-dir
 
 FROM gcr.io/distroless/static-debian12:nonroot

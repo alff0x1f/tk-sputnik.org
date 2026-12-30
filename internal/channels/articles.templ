@@ -1,0 +1,86 @@
+package channels
+
+import (
+	"github.com/alff0x1f/tk-sputnik.org/internal/clubtime"
+	"github.com/alff0x1f/tk-sputnik.org/internal/media"
+	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
+	"strconv"
+)
+
+templ articlesPage(v articlesView) {
+	@ui.Layout("Статьи — Турклуб «Спутник»") {
+		<div class="shell">
+			@ui.SiteSide(ui.ArticlesPath)
+			<main class="content content-wide">
+				@ui.PageHeader(ui.ArticlesPath) {
+					<h1>Статьи</h1>
+				}
+				if len(v.articles) == 0 {
+					<p>Статей пока нет.</p>
+				} else {
+					if v.pages.last > 1 {
+						<div class="list-head">
+							@pageNumbers("Страницы статей", v.pages, "")
+						</div>
+					}
+					<div data-page={ strconv.Itoa(v.pages.current) }>
+						for _, a := range v.articles {
+							@articleItem(a)
+						}
+					</div>
+					@nextPage(v.pages)
+				}
+			</main>
+		</div>
+	}
+}
+
+templ articleItem(a articleRow) {
+	<section class="article-row" id={ "topic-" + strconv.FormatInt(a.ID, 10) }>
+		if a.Cover != "" {
+			<img class="article-cover" src={ media.ArticleURL(a.Cover) } width="160" height="107" alt="" loading="lazy"/>
+		}
+		<div class="article-data">
+			<h2><a href={ templ.URL(topicURL(a.ID)) }>{ a.Title }</a></h2>
+			if a.Excerpt != "" {
+				<p class="article-excerpt">{ a.Excerpt }</p>
+			}
+			<p class="article-about">
+				<b>{ a.Author }</b>
+				@moment(a.PublishedAt, clubtime.FormatDate(a.PublishedAt.In(clubtime.Zone)))
+				<a href={ templ.URL(ui.ChannelURL(a.ChannelID)) }>{ a.ChannelName }</a>
+				<span>{ strconv.Itoa(a.Comments) } { plural(a.Comments, "комментарий", "комментария", "комментариев") }</span>
+			</p>
+		</div>
+	</section>
+}
+
+// connectedTopics is below the text of the leader.
+templ connectedTopics(topics []connectedTopic) {
+	for _, t := range topics {
+		if t.IsSource {
+			<p class="connected">{ t.label() }: <a href={ templ.URL(topicURL(t.ID)) }>{ t.Title }</a></p>
+		}
+	}
+	if hasForumTopics(topics) {
+		<section class="connected">
+			<h2>Обсуждения на форуме</h2>
+			<ul>
+				for _, t := range topics {
+					if !t.IsSource {
+						<li><a href={ templ.URL(topicURL(t.ID)) }>{ t.Title }</a></li>
+					}
+				}
+			</ul>
+		</section>
+	}
+}
+
+func hasForumTopics(topics []connectedTopic) bool {
+	for _, t := range topics {
+		if !t.IsSource {
+			return true
+		}
+	}
+	return false
+}
