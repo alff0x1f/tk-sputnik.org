@@ -689,6 +689,7 @@ calendar();
 function restoreSection() {
   if (dialog.open) dialog.close();
   const section = location.hash.slice(1);
+  if (viewer?.open && !section.startsWith(filter + '/')) viewer.close();
   if (section === 'forum') return select('chat');
   if (section === 'new-topic' || newTopicFromKey(section)) return select(section);
   // New topics live until a reload, but their addresses stay in the browser history.

@@ -298,7 +298,11 @@ function renderVideoPeople(page, item) {
 
 function setUpShare(share, label, title) {
   let timer;
-  share.innerHTML = label;
+  share.reset = () => {
+    clearTimeout(timer);
+    share.innerHTML = label;
+  };
+  share.reset();
   share.onclick = async () => {
     try {
       await navigator.clipboard.writeText(location.href);
@@ -311,7 +315,7 @@ function setUpShare(share, label, title) {
     }
     share.innerHTML = icon('tick') + 'Ссылка скопирована';
     clearTimeout(timer);
-    timer = setTimeout(() => { share.innerHTML = label; }, 2000);
+    timer = setTimeout(share.reset, 2000);
   };
 }
 

@@ -169,14 +169,17 @@ function renderAlbums() {
 }
 
 function restoreAlbum(section) {
-  const [key] = section.split('/');
-  if (!albumFromKey(key)) {
+  const [key, number] = section.split('/');
+  const album = albumFromKey(key);
+  if (!album) {
     history.replaceState({key:'photo'}, '', '#photo');
     select('photo');
     return;
   }
-  if (section !== key) history.replaceState({key}, '', '#' + key);
+  const photo = /^[1-9]\d*$/.test(number) && number <= album.photos.length;
+  if (section !== key && !photo) history.replaceState({key}, '', '#' + key);
   if (filter !== key || !feed.querySelector('.album')) select(key);
+  if (photo) openPhoto(album, Number(number));
 }
 
 function renderAlbum(album) {
@@ -242,5 +245,139 @@ function photoLink(album, [width, height, caption], number) {
   Object.assign(image, {loading:'lazy', width, height, alt:'Фото ' + number + (caption ? '. ' + caption : '')});
   image.src = photoFile(album, number, true);
   link.append(image);
+  link.onclick = event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    history.pushState({key:album.key, overAlbum:true}, '', link.hash);
+    openPhoto(album, number);
+  };
   return link;
+}
+
+let viewer;
+let shown;
+const largePhotos = new Map();
+
+function loadLargePhoto(album, number) {
+  const file = photoFile(album, number);
+  if (!largePhotos.has(file)) {
+    const image = new Image();
+    image.src = file;
+    // The next view of a failed photo tries again.
+    image.onerror = () => largePhotos.delete(file);
+    largePhotos.set(file, image);
+  }
+  return largePhotos.get(file).decode();
+}
+
+function openPhoto(album, number) {
+  viewer ??= createViewer();
+  displayPhoto(album, number);
+  if (!viewer.open) viewer.showModal();
+}
+
+async function displayPhoto(album, number) {
+  const [width, height, caption = ''] = album.photos[number - 1];
+  const find = selector => viewer.querySelector(selector);
+  const image = find('.photo-stage img');
+  const [previous, next] = viewer.querySelectorAll('.photo-move');
+  shown = {album, number};
+  image.src = photoFile(album, number, true);
+  image.alt = 'Фото ' + number + (caption ? '. ' + caption : '');
+  image.style.setProperty('--width', width + 'px');
+  image.style.setProperty('--ratio', width / height);
+  find('.photo-count').textContent = number + ' из ' + album.photos.length;
+  find('.photo-caption').textContent = caption;
+  find('.photo-share').reset();
+  // A disabled button loses the focus, so it moves to the other arrow first.
+  if (number === 1 && document.activeElement === previous) next.focus();
+  if (number === album.photos.length && document.activeElement === next) previous.focus();
+  previous.disabled = number === 1;
+  next.disabled = number === album.photos.length;
+
+  const current = () => shown.album === album && shown.number === number;
+  try {
+    await loadLargePhoto(album, number);
+    if (current()) image.src = photoFile(album, number);
+  } catch {
+    // The small photo stays on the screen.
+  }
+  if (!current()) return;
+  for (const near of [number + 1, number - 1]) {
+    if (album.photos[near - 1]) loadLargePhoto(album, near).catch(() => {});
+  }
+}
+
+function movePhoto(step) {
+  const {album, number} = shown;
+  if (!album.photos[number + step - 1]) return;
+  history.replaceState(history.state, '', `#${album.key}/${number + step}`);
+  displayPhoto(album, number + step);
+}
+
+function createViewer() {
+  const el = document.createElement('dialog');
+  el.className = 'photo-view';
+  el.setAttribute('aria-label', 'Просмотр фото');
+  el.innerHTML = `
+    <div class="photo-top">
+      <span class="photo-count" aria-live="polite"></span>
+      <button class="photo-share" aria-live="polite"></button>
+      <button class="photo-close" aria-label="Закрыть">${icon('close')}</button>
+    </div>
+    <button class="photo-move" aria-label="Предыдущее фото">${icon('left')}</button>
+    <div class="photo-stage"><img alt="" draggable="false"></div>
+    <button class="photo-move" aria-label="Следующее фото">${icon('right')}</button>
+    <p class="photo-caption"></p>`;
+  const [previous, next] = el.querySelectorAll('.photo-move');
+  previous.onclick = () => movePhoto(-1);
+  next.onclick = () => movePhoto(1);
+  el.querySelector('.photo-close').onclick = () => el.close();
+  setUpShare(el.querySelector('.photo-share'), icon('link') + 'Скопировать ссылку', 'Ссылка на фото');
+
+  // The page listens too, because the focus can leave the buttons.
+  document.addEventListener('keydown', event => {
+    // The limit for address changes in Safari is easy to reach with a key held down.
+    if (!el.open || dialog.open || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === 'ArrowLeft') movePhoto(-1);
+    if (event.key === 'ArrowRight') movePhoto(1);
+  });
+
+  // Esc, the close button and the Back button all end here.
+  el.onclose = () => {
+    if (el.open) return;
+    const {album, number} = shown;
+    if (location.hash.startsWith(`#${album.key}/`)) {
+      if (history.state?.overAlbum) history.back();
+      else history.replaceState({key:album.key}, '', '#' + album.key);
+    }
+    if (filter === album.key) feed.querySelectorAll('.photo-rows a')[number - 1]?.focus({preventScroll:true});
+  };
+
+  const touches = new Set();
+  let swipe = null;
+  el.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'touch') return;
+    touches.add(event.pointerId);
+    const zoomed = window.visualViewport?.scale > 1.01;
+    swipe = touches.size === 1 && !zoomed ? {x:event.clientX, y:event.clientY} : null;
+  });
+  el.addEventListener('pointerup', event => {
+    touches.delete(event.pointerId);
+    if (!swipe) return;
+    const x = event.clientX - swipe.x;
+    const y = event.clientY - swipe.y;
+    swipe = null;
+    if (Math.abs(x) > 50 && Math.abs(x) > 2 * Math.abs(y)) movePhoto(x < 0 ? 1 : -1);
+  });
+  el.addEventListener('pointercancel', event => {
+    touches.delete(event.pointerId);
+    swipe = null;
+  });
+  // One finger moves an enlarged photo and changes a photo of the usual size.
+  window.visualViewport?.addEventListener('resize', () => {
+    el.classList.toggle('zoomed', window.visualViewport.scale > 1.01);
+  });
+  document.body.append(el);
+  return el;
 }

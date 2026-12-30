@@ -136,10 +136,10 @@ The new list replaces the old one, and each album opens at its own address. See 
 
 A photo opens over the album page at its own address. See "Full-screen view".
 
-- [ ] A photo opens from the grid and from a direct link, and closes with "Back", Esc and the button as the rules say
-- [ ] Arrows, keys and swipe move between photos, stop at both ends, and add nothing to the browser history
-- [ ] The focus returns to the photo that was shown last
-- [ ] A small original is not enlarged, and a failed large photo leaves the small one on the screen
+- [x] A photo opens from the grid and from a direct link, and closes with "Back", Esc and the button as the rules say
+- [x] Arrows, keys and swipe move between photos, stop at both ends, and add nothing to the browser history
+- [x] The focus returns to the photo that was shown last
+- [x] A small original is not enlarged, and a failed large photo leaves the small one on the screen
 
 ## Post-Completion
 
