@@ -28,7 +28,6 @@ templ topicList(v channelView) {
 
 templ topicItem(c channel, t topicRow) {
 	<section class="topic" id={ "topic-" + strconv.FormatInt(t.ID, 10) }>
-		@avatars.Avatar(t.Author, t.AuthorAvatar)
 		<div class="topic-data">
 			<h2>
 				if t.Pinned {
@@ -48,28 +47,44 @@ templ topicItem(c channel, t topicRow) {
 					<span class="topic-kind">Статья</span>
 				}
 			</h2>
-			<p>
-				if t.Comments > 0 {
-					<svg class="topic-reply" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 6 6v3"></path></svg>
+			<div class="topic-author">
+				@avatars.Avatar(t.Author, t.AuthorAvatar)
+				<b>{ t.Author }</b>
+				<span aria-hidden="true">›</span>
+				<span class="topic-channel">
+					@ui.ChannelMark(c.ID)
+					{ c.Name }
+				</span>
+				if year := t.oldYear(); year != "" {
+					<span>· <span class="sr-only">тема создана в</span> { year }</span>
 				}
-				<span class="sr-only">Последнее сообщение:</span>
-				<b>{ t.LastAuthor }</b>
+			</div>
+		</div>
+		<div class="topic-last">
+			if t.Comments == 0 {
+				<div>
+					<span>
+						{ "Пока нет ответов · " }
+						@moment(t.LastAt, clubtime.FormatDate(t.LastAt.In(clubtime.Zone)))
+					</span>
+				</div>
+			} else {
+				<div>
+					<svg class="topic-reply" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v7q0 4 4 4h10M15 11l4 4-4 4"></path></svg>
+					<span class="sr-only">Последний ответ:</span>
+					@avatars.Avatar(t.LastAuthor, t.LastAvatar)
+					<b>{ t.LastAuthor }</b>
+					@moment(t.LastAt, clubtime.FormatDate(t.LastAt.In(clubtime.Zone)))
+					<span class="topic-comments">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"></path></svg>
+						{ strconv.Itoa(t.Comments) }
+						<span class="sr-only">{ plural(t.Comments, "комментарий", "комментария", "комментариев") }</span>
+					</span>
+				</div>
 				if t.LastExcerpt != "" {
-					· { t.LastExcerpt }
+					<p>{ t.LastExcerpt }</p>
 				}
-			</p>
-		</div>
-		<div class="topic-channel">
-			@ui.ChannelMark(c.ID)
-			<span>{ c.Name }</span>
-		</div>
-		<div class="topic-activity">
-			@moment(t.LastAt, clubtime.FormatDate(t.LastAt.In(clubtime.Zone)))
-			<span>
-				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"></path></svg>
-				{ strconv.Itoa(t.Comments) }
-				<span class="sr-only">{ plural(t.Comments, "комментарий", "комментария", "комментариев") }</span>
-			</span>
+			}
 		</div>
 	</section>
 }

@@ -198,32 +198,40 @@ dialog:has(.viewer) {width:min(94vw,940px)}
 .forum #tabs {overflow-x:auto;white-space:nowrap;margin-bottom:8px}
 .forum #tabs small {font-variant-numeric:tabular-nums}
 .forum #tabs [aria-current=true] small {color:var(--blue)}
-.topic {display:grid;grid-template-columns:minmax(0,1fr) 150px 84px 40px;align-items:center;border-bottom:1px solid var(--line)}
-.open-topic {grid-column:1/4;grid-row:1;display:grid;grid-template-columns:42px minmax(0,1fr) 150px 70px;gap:14px;text-align:left;padding:19px 0}
-.summary,.subject strong,.excerpt {min-width:0;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-.subject {display:flex;align-items:center;gap:8px;font-size:16px;letter-spacing:-.25px}
-.subject strong {font-weight:500}
-.subject i {width:8px;height:8px;border-radius:50%;background:var(--blue);flex:none}
-.excerpt {color:var(--muted);font-size:14px;margin-top:4px}
-.excerpt b {font-weight:500;color:#465363}
-.activity {grid-column:4;text-align:right;font-size:13px;color:var(--muted)}
-.activity span {display:flex;align-items:center;justify-content:end;gap:5px;margin-top:5px}
-.activity svg {width:16px;height:16px}
-.topic .category {grid-column:2;grid-row:1;justify-self:start;position:relative;font-size:13px;padding:6px 0}
-.save-topic {grid-column:4;grid-row:1;justify-self:end;padding:8px 0 8px 8px;color:var(--muted)}
+.topic {position:relative;display:grid;grid-template-columns:minmax(0,1fr) 300px 44px;column-gap:16px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
+.topic-title {display:inline-block;text-align:left;font-size:16px;font-weight:500;line-height:22px;letter-spacing:-.25px;overflow-wrap:anywhere}
+/* The title opens the topic from any place of the row. The channel and the bookmark are above it. */
+.topic-title::after {content:"";position:absolute;inset:0}
+.unread {min-width:20px;padding:0 6px;border-radius:10px;display:inline-block;background:var(--tint);color:#1743a1;white-space:nowrap;font-size:12px;font-weight:600;line-height:20px;letter-spacing:normal;text-align:center}
+.topic-author,.topic-last>div {display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;line-height:20px}
+.topic-author {flex-wrap:wrap;margin-top:4px}
+.topic-author b,.topic-last b {min-width:0;overflow-wrap:anywhere;font-size:14px;font-weight:500;color:var(--ink)}
+.topic-author time::before {content:"·";margin-right:6px}
+.topic .category {position:relative;font-size:13px;min-height:32px;margin:-6px 0;padding:0}
+.topic :is(.topic-author,.topic-last) .avatar {flex:none;width:24px;height:24px;font-size:10px}
+.topic-last {min-width:0;border-left:2px solid var(--line);padding-left:12px;color:var(--muted);font-size:14px;line-height:22px}
+.topic-last b {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.topic-last time {flex:none}
+.topic-last svg {width:16px;height:16px}
+.topic-last>div>svg {display:none}
+.topic-last p {margin-top:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:20px}
+.reply-count {display:flex;align-items:center;gap:5px;margin-left:auto}
+.save-topic {color:var(--muted);position:relative;grid-column:3;grid-row:1;justify-self:end;justify-content:center;width:44px;height:44px;margin:-11px -13px -11px 0;padding:0}
 .save-topic svg {width:18px}
+@media(max-width:1100px) {
+  .topic {grid-template-columns:minmax(0,1fr) 228px 44px}
+  .topic-last .avatar,.topic-last p {display:none}
+}
 @media(max-width:760px) {
   .forum #tabs {gap:16px;margin-top:4px}
   .forum #tabs button {gap:4px;font-size:13px}
-  .topic {grid-template-columns:1fr 36px;padding:12px 0 7px}
-  .open-topic {grid-column:1/-1;grid-template-columns:minmax(0,1fr) 60px;gap:6px;padding:0}
-  .open-topic .avatar {display:none}
-  .activity {grid-column:2}
-  .subject {font-size:15px;align-items:baseline}
-  .subject strong {white-space:normal;overflow-wrap:anywhere}
-  .excerpt {font-size:13px}
-  .topic .category {grid-column:1;grid-row:2}
-  .save-topic {grid-column:2;grid-row:2}
+  .topic {grid-template-columns:minmax(0,1fr) 44px;column-gap:8px;padding:12px 0}
+  .unread-word {display:none}
+  .topic-author {margin-right:-52px}
+  .topic-author b,.topic-last b {font-size:13px}
+  .topic-last {grid-column:1/-1;margin-top:4px;border:0;padding:0;font-size:13px;line-height:20px}
+  .topic-last>div>svg {display:block;flex:none;width:14px;height:14px;margin:0 5px}
+  .save-topic {grid-column:2;margin-top:-12px}
 }
 
 .channel-row {display:grid;grid-template-columns:1.55fr 1fr auto;align-items:center;gap:24px;padding:20px 0;border-bottom:1px solid var(--line)}

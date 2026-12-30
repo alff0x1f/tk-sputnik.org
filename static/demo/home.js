@@ -30,6 +30,7 @@ const paths = {
   quote:'M4 6v12M9 7h11M9 12h11M9 17h7',
   link:'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',
   smiley:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 14q4 5 8 0M9 9h.01M15 9h.01',
+  reply:'M5 4v7q0 4 4 4h10M15 11l4 4-4 4',
   undo:'M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10H9',
   redo:'M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h5'
 };
@@ -56,11 +57,11 @@ const posts = [
    text:'Разобрал фотографии из старого форума. Добавил в архив первые три кадра. Кто узнаёт хребет на втором снимке?',
    replies:[{author:'Марина Белова',text:'Кажется, это Таганай. Поищу трек у себя.'},{author:'Илья Волков',text:'А первый кадр с северной стороны Эльбруса?'}]},
   {author:'Марина Белова', channel:0, time:'2 ч', type:'chat', likes:12, source:'Telegram',
-   unread:true, activity:'8 мин', title:'Попутчики на Таганай',
+   unread:2, activity:'8 мин', title:'Попутчики на Таганай',
    text:'Идём от Центральной усадьбы до Двуглавой сопки. В машине ещё два места. Кто с нами?',
    replies:[{author:'Павел Котов',text:'Я с вами! Могу взять горелку.'},{author:'Антон Орлов',text:'Во сколько выезжаем?'},{author:'Марина Белова',text:'В шесть утра.'}]},
   {author:'Илья Волков', channel:1, time:'4 ч', type:'chat', likes:7,
-   unread:true, activity:'42 мин', title:'Какую палатку взять на зимний выход?',
+   unread:1, activity:'42 мин', title:'Какую палатку взять на зимний выход?',
    text:'Нас четверо, идём на две ночи. У кого есть опыт с клубным шатром?',
    replies:[{author:'Андрей Соколов',text:'Брали его в феврале. Могу показать, как ставить.'}]},
   {author:'Ольга Ларина', channel:2, time:'Вчера', type:'video', likes:15,
@@ -74,7 +75,7 @@ const posts = [
 ];
 posts.push(
   {author:'Елена Миронова', channel:2, time:'Вчера', type:'chat', likes:5,
-   unread:true, activity:'5 ч', title:'Вопросы к лекции о лавинах', text:'Что хотите разобрать на примерах? Оставляйте вопросы здесь.',
+   unread:1, activity:'5 ч', title:'Вопросы к лекции о лавинах', text:'Что хотите разобрать на примерах? Оставляйте вопросы здесь.',
    replies:[{author:'Илья Волков',text:'Как читать лавинный прогноз перед выходом?'}]},
   {author:'Алексей Климов', channel:3, time:'Вчера', type:'chat', likes:3,
    title:'Кто поможет разобрать склад в субботу?', text:'Ищем ещё двух человек на утро. Нужно сверить списки и подписать чехлы.', replies:[]},
@@ -86,7 +87,7 @@ posts.push(
    replies:[{author:'Павел Котов',text:'Добавлю трек от станции до озера.'}]},
   {author:'Ольга Ларина', channel:1, time:'4 дня', type:'chat', likes:2,
    title:'Потерялись треккинговые палки', text:'После тренировки в зале осталась одна пара с синей лентой. Чья?', replies:[]},
-  {author:'Сергей Новиков', channel:4, time:'6 дней', type:'chat', likes:8,
+  {author:'Сергей Новиков', channel:4, time:'6 дней', createdYear:2012, type:'chat', likes:8,
    title:'Веломаршрут вдоль реки Миасс', text:'Собираю трек от города до водохранилища.',
    replies:[{author:'Елена Миронова', text:'Проверили северный берег. Мост у посёлка уже открыли.'}]}
 );
@@ -99,6 +100,7 @@ const demoTopic = {
   time:'Вчера', activity:demoReplies.length ? 'сейчас' : '5 мин', likes:0,
   replies:[{author:'Emileous',text:'Трек, остался у кого-нибудь? Приложите, плиз.'}, ...demoReplies],
   replyCount:101 + demoReplies.length,
+  unread:sessionStorage.getItem('club:1294:start') ? 0 : 12,
   saved:sessionStorage.getItem('club:1294:saved') === 'true'
 };
 posts.splice(4, 0, demoTopic);
@@ -253,6 +255,42 @@ function renderChannels() {
   }
 }
 
+function authorAvatar(name) {
+  return `<span class="avatar tone${posts.findIndex(post => authorName(post) === name)%5}" title="${escapeText(name).replaceAll('"', '&quot;')}">${escapeText(initials(name))}</span>`;
+}
+
+function newReplies(count) {
+  const one = count % 10 === 1 && count % 100 !== 11;
+  return `<span class="unread" role="img" aria-label="Новых ответов: ${count}" title="Новых ответов: ${count}">${count}<span class="unread-word"> ${one ? 'новый' : 'новых'}</span></span>`;
+}
+
+function topicCells(post, category) {
+  const reply = post.replies.at(-1);
+  const count = post.replyCount ?? post.replies.length;
+  const about = document.createElement('div');
+  about.className = 'topic-about';
+  const title = button(`${escapeText(post.title)}${post.unread ? '&ensp;' + newReplies(post.unread) : ''}`, () => discussion(post));
+  title.className = 'topic-title';
+  const author = document.createElement('div');
+  author.className = 'topic-author';
+  author.innerHTML = `${authorAvatar(authorName(post))}<b>${escapeText(authorName(post))}</b><span aria-hidden="true">›</span>`;
+  author.append(category);
+  // A new reply lifts an old topic to the top, where it looks like a new one.
+  if (post.createdYear < new Date().getFullYear()) {
+    const created = document.createElement('time');
+    created.textContent = post.createdYear;
+    author.append(created);
+  }
+  about.append(title, author);
+  const last = document.createElement('div');
+  last.className = 'topic-last';
+  last.innerHTML = reply ? `<div>${icon('reply')}${authorAvatar(authorName(reply))}<b>${escapeText(authorName(reply))}</b>
+      <time>${(post.activity || post.time).toLowerCase()}</time>
+      <span class="reply-count" role="img" aria-label="Ответов: ${count}">${icon('chat')}${count}</span></div>
+    <p>${escapeText(reply.text)}</p>` : `<div>Пока нет ответов · ${post.time.toLowerCase()}</div>`;
+  return [about, last];
+}
+
 function renderTopics() {
   const scoped = topics.filter(post => (filter === 'chat' || post.channel === filter) && matchesSearch(post));
   const groups = [
@@ -269,18 +307,6 @@ function renderTopics() {
     for (const post of items) {
       const row = document.createElement('div');
       row.className = 'topic';
-      const last = post.replies.at(-1) || post;
-      const open = button(`
-        <span class="avatar tone${posts.indexOf(post)%5}">${escapeText(initials(authorName(post)))}</span>
-        <span class="summary">
-          <span class="subject">${post.unread ? '<i aria-label="Не прочитано"></i>' : ''}<strong>${escapeText(post.title)}</strong></span>
-          <span class="excerpt"><b>${escapeText(authorName(last))}</b> · ${escapeText(last.text)}</span>
-        </span>
-        <span class="activity"><time>${post.activity || post.time}</time>
-        <span aria-label="Ответов: ${post.replyCount ?? post.replies.length}">${icon('chat')}${post.replyCount ?? post.replies.length}</span></span>
-      `, () => discussion(post));
-      open.className = 'open-topic';
-      open.querySelector('.avatar').title = authorName(post);
       const category = button(channelMark(post.channel) + channels[post.channel], () => select(post.channel));
       category.className = 'category';
       const save = button(icon('bookmark'), () => {
@@ -290,7 +316,7 @@ function renderTopics() {
       save.className = 'save-topic';
       save.setAttribute('aria-label', 'Сохранить тему «' + post.title + '»');
       save.setAttribute('aria-pressed', !!post.saved);
-      row.append(open, category, save);
+      row.append(...topicCells(post, category), save);
       feed.append(row);
     }
     if (!items.length) feed.textContent = query.value ? 'По запросу ничего не найдено.' :
@@ -444,6 +470,9 @@ function render() {
 }
 function discussion(post) {
   if (post.url) {
+    // The Back button can show this page again without a new load.
+    post.unread = 0;
+    render();
     location.assign(post.url);
     return;
   }
@@ -452,7 +481,7 @@ function discussion(post) {
     return;
   }
   if (post.unread) {
-    post.unread = false;
+    post.unread = 0;
     render();
   }
   show(post.title, `<small>${escapeText(authorName(post))} · ${channelMark(post.channel)}${channels[post.channel]}${post.source ? ' · ' + post.source : ''}</small>

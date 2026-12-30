@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
+	"github.com/alff0x1f/tk-sputnik.org/internal/clubtime"
 	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
 )
 
@@ -77,6 +78,16 @@ func (p pages) numbers() []int {
 		}
 	}
 	return numbers
+}
+
+// oldYear returns the year of the topic if its last post is from a later year. Without it, a new comment makes an old
+// topic look new.
+func (t topicRow) oldYear() string {
+	year := t.CreatedAt.In(clubtime.Zone).Year()
+	if year >= t.LastAt.In(clubtime.Zone).Year() {
+		return ""
+	}
+	return strconv.Itoa(year)
 }
 
 func topicURL(id int64) string { return topicsPath + strconv.FormatInt(id, 10) + "/" }

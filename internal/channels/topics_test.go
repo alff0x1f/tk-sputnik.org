@@ -80,8 +80,9 @@ func TestTopicList(t *testing.T) {
 	exec(t, pool, "UPDATE posts SET excerpt = 'Соль & <b>спички</b>' WHERE id = 901")
 	_, body := p.guest.Get("/channels/1/")
 	expect(t, "order", texts(topicName, body), "Закреплённая, Старая, Новая &amp;lt;b&amp;gt;")
-	for text, count := range map[string]int{"Закреплена.": 1, "Закрыта.": 1, "Гость": 1, "1 янв 2011": 1, "13 июн 2010": 1,
-		"<b>owner</b>": 1, "· Соль &amp; &lt;b&gt;спички&lt;/b&gt;": 1, "· ": 1, `class="topic-reply"`: 3, `class="topic-channel"`: 3, `title="member"`: 3, "Тем пока нет.": 0, "Страницы тем": 0} {
+	for text, count := range map[string]int{"Закреплена.": 1, "Закрыта.": 1, "Гость": 2, "1 янв 2011": 1, "13 июн 2010": 1,
+		"<b>owner</b>": 1, "<b>member</b>": 4, "<p>Соль &amp; &lt;b&gt;спички&lt;/b&gt;</p>": 1, `class="topic-reply"`: 3, `class="topic-channel"`: 3, "Пока нет ответов": 0,
+		"тема создана в</span> 2010": 1, "Тем пока нет.": 0, "Страницы тем": 0} {
 		if got := strings.Count(body, text); got != count {
 			t.Errorf("%q: %d times, want %d", text, got, count)
 		}
@@ -98,6 +99,9 @@ func TestTopicList(t *testing.T) {
 	}
 	if got := strings.Count(body, `class="topic-reply"`); got != 1 {
 		t.Errorf("%d topics have the mark of a reply, want 1", got)
+	}
+	if got := strings.Count(body, "Пока нет ответов"); got != 24 {
+		t.Errorf("%d topics have no replies, want 24", got)
 	}
 	_, body = p.guest.Get("/channels/1/?page=2")
 	expect(t, "second page", texts(topicName, body), "Старая, Новая &amp;lt;b&amp;gt;")
