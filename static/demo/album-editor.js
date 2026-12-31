@@ -94,6 +94,22 @@ async function photoCopies(file) {
   return {width, height, large, small};
 }
 
+// The draft has the record «album» with the text and the order, and a record of its own for each photo.
+// They share the store with the topic draft, because a new store needs a new version of the database.
+const photoKey = id => 'album-photo/' + id;
+const photoKeys = () => IDBKeyRange.bound(photoKey(''), photoKey('\uffff'));
+
+async function readAlbumDraft() {
+  const draft = await draftStore('readonly', store => store.get('album'));
+  const files = await draftStore('readonly', store => store.getAll(photoKeys()));
+  return {draft, files};
+}
+
+const deleteAlbumDraft = () => draftStore('readwrite', store => {
+  store.delete('album');
+  return store.delete(photoKeys());
+});
+
 function albumEditorHtml() {
   return `<div class="album-editor">
     <div class="album-editor-top"><a class="album-back" href="#photo">${icon('left')}Все альбомы</a></div>
@@ -118,6 +134,7 @@ function albumEditorHtml() {
     <div class="album-sections"></div>
     <button type="button" class="add-section">${icon('plus')}Раздел</button>
     <div class="editor-panel">
+      <p class="field-error" id="album-draft-error" role="alert"></p>
       <div class="album-marks" role="group" aria-label="Выбранные фото" hidden>
         <div><strong role="status"></strong><button type="button" data-action="clear">Снять выбор</button></div>
         <label><span>Подпись</span><input maxlength="200" placeholder="Что на фото" autocomplete="off"></label>
@@ -133,7 +150,8 @@ function albumEditorHtml() {
       <div class="album-rejected" role="alert" hidden></div>
       <div class="album-progress" hidden><progress aria-label="Обработка фото"></progress><span></span></div>
       <div class="editor-actions">
-        <small>Альбом виден только вам до обновления страницы.</small>
+        <button type="button" id="drop-album" hidden>Удалить черновик</button>
+        <small>Альбом виден только вам до обновления страницы. <span role="status"></span></small>
         <button type="button" class="primary" id="publish-album">Опубликовать</button>
       </div>
     </div>
@@ -156,7 +174,17 @@ function confirmDelete(heading, text, action) {
   };
 }
 
-function openAlbumEditor() {
+async function openAlbumEditor() {
+  const session = {close() { if (albumEditor === session) albumEditor = null; }};
+  albumEditor = session;
+  let saved = null;
+  try {
+    saved = await readAlbumDraft();
+  } catch { /* The editor works without a draft and says so. */ }
+  if (albumEditor === session) showAlbumEditor(session, saved);
+}
+
+function showAlbumEditor(session, saved) {
   feed.innerHTML = albumEditorHtml();
   const root = $('.album-editor');
   const find = selector => root.querySelector(selector);
@@ -176,14 +204,21 @@ function openAlbumEditor() {
   let published = false;
   let pickSection = null;
 
-  const session = {close};
-  albumEditor = session;
+  // The numbers of the photos that have a record in the draft.
+  const stored = new Set(saved?.files.map(({id}) => id));
+  let dirty = false;
+  let refused = !saved;
+  let timer = 0;
+
+  session.close = close;
   const isOpen = () => albumEditor === session;
   const allPhotos = () => sections.flatMap(section => section.photos);
 
   function close() {
     if (!isOpen()) return;
+    if (dirty) saveDraft();
     albumEditor = null;
+    clearTimeout(timer);
     events.abort();
     document.documentElement.style.scrollPaddingBottom = '';
     if (!published) for (const photo of allPhotos()) URL.revokeObjectURL(photo.url);
@@ -316,7 +351,91 @@ function openAlbumEditor() {
     }
   }
 
+  function isEmpty() {
+    return !sections.length && fields.kind.value === albumKinds[0] &&
+      !['title', 'place', 'dates', 'members', 'text'].some(name => fields[name].value.trim());
+  }
+
   function changed() {
+    dirty = true;
+    $('#drop-album').hidden = isEmpty();
+    showStatus('Сохраняем…');
+    clearTimeout(timer);
+    timer = setTimeout(saveDraft, 1000);
+  }
+
+  function showStatus(message) {
+    find('.editor-actions [role=status]').textContent = message;
+  }
+
+  function showRefused() {
+    showStatus('');
+    $('#album-draft-error').textContent = refused ? 'Черновик не сохранён' : '';
+  }
+
+  function draftData() {
+    return {
+      ...Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, field.value])),
+      datesChanged, cover:cover.map(photo => photo.id),
+      sections:sections.map(({title, text, date, undated, photos}) => ({title, text, date, undated,
+        photos:photos.map(({id, width, height, time, caption}) => ({id, width, height, time, caption}))}))
+    };
+  }
+
+  // Writes only the photos that have no record yet, and removes the records of the deleted photos.
+  function saveDraft() {
+    clearTimeout(timer);
+    dirty = false;
+    const empty = isEmpty();
+    const data = draftData();
+    const photos = allPhotos();
+    const ids = new Set(photos.map(({id}) => id));
+    let added = [];
+    let removed = [];
+    draftStore('readwrite', store => {
+      added = photos.filter(({id}) => !stored.has(id));
+      removed = [...stored].filter(id => !ids.has(id));
+      for (const {id, small, large} of added) store.put({id, small, large}, photoKey(id));
+      for (const id of removed) store.delete(photoKey(id));
+      return empty ? store.delete('album') : store.put(data, 'album');
+    }).then(() => {
+      for (const {id} of added) stored.add(id);
+      for (const id of removed) stored.delete(id);
+      refused = false;
+    }, () => {
+      refused = true;
+    }).then(() => {
+      if (!isOpen()) return;
+      showRefused();
+      if (!refused) showStatus(dirty ? 'Сохраняем…' : empty ? '' : 'Черновик сохранён');
+    });
+  }
+
+  function discardDraft() {
+    clearTimeout(timer);
+    dirty = false;
+    deleteAlbumDraft().catch(() => {});
+  }
+
+  function restoreDraft({draft, files}) {
+    const blobs = new Map(files.map(file => [file.id, file]));
+    const photos = new Map();
+    if (draft) {
+      for (const [name, field] of Object.entries(fields)) field.value = draft[name];
+      datesChanged = draft.datesChanged;
+      for (const section of draft.sections) {
+        const found = section.photos.filter(({id}) => blobs.has(id)).map(photo => createPhoto({...blobs.get(photo.id), ...photo}));
+        for (const photo of found) photos.set(photo.id, photo);
+        addSection({...section, photos:found});
+      }
+      cover = draft.cover.map(id => photos.get(id)).filter(Boolean);
+      arrange();
+      root.querySelectorAll('textarea').forEach(fitText);
+      $('#drop-album').hidden = false;
+      showStatus('Черновик сохранён');
+    }
+    // A photo without a place in the album must not take space in the browser.
+    if (files.length > photos.size) saveDraft();
   }
 
   function createPhoto(values) {
@@ -601,9 +720,12 @@ function openAlbumEditor() {
       return wrongFile;
     }
     if (!isOpen()) return '';
-    placePhoto(createPhoto({...copies, time, caption:''}), batch);
+    const id = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+    placePhoto(createPhoto({...copies, id, time, caption:''}), batch);
     arrange();
     changed();
+    // After a refusal each new photo would write all the photos before it again.
+    if (!refused) saveDraft();
     return '';
   }
 
@@ -636,6 +758,7 @@ function openAlbumEditor() {
         files:photos.map(photo => ({small:photo.url, large:URL.createObjectURL(photo.large)}))};
       albums.unshift(album);
       published = true;
+      discardDraft();
       // The album takes the place of the editor in the history, so Back does not open the editor.
       history.replaceState({key:album.key}, '', '#' + album.key);
       select(album.key);
@@ -663,6 +786,13 @@ function openAlbumEditor() {
     changed();
   };
   publish.onclick = publishAlbum;
+  $('#drop-album').onclick = () => confirmDelete('Удалить черновик?', 'Описание, тексты и фото пропадут.', () => {
+    discardDraft();
+    close();
+    openAlbumEditor();
+  });
+  addEventListener('pagehide', () => { if (dirty) saveDraft(); }, {signal});
+  document.addEventListener('visibilitychange', () => { if (document.hidden && dirty) saveDraft(); }, {signal});
 
   document.addEventListener('click', event => {
     if (!event.target.closest('.section-menu')) closeMenus();
@@ -692,5 +822,7 @@ function openAlbumEditor() {
     if (!dialog.open) addFiles([...event.dataTransfer.files]);
   }, {signal});
 
-  fields.title.focus();
+  if (saved) restoreDraft(saved);
+  else showRefused();
+  if (!fields.title.value) fields.title.focus();
 }

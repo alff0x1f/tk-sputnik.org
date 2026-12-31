@@ -159,10 +159,10 @@ Marks, the panel with actions, drag and drop, captions and the cover. The rules 
 
 The rules "Draft" apply.
 
-- [ ] After a reload or a visit to another page, the editor has the same fields, sections, photos, captions and cover
-- [ ] A change of text does not write the photos again, and no photo records stay after a delete, a publication or «Удалить черновик»
-- [ ] When the browser refuses to save, the message appears and publishing still works
-- [ ] The topic draft and the album draft do not change each other
+- [x] After a reload or a visit to another page, the editor has the same fields, sections, photos, captions and cover
+- [x] A change of text does not write the photos again, and no photo records stay after a delete, a publication or «Удалить черновик»
+- [x] When the browser refuses to save, the message appears and publishing still works
+- [x] The topic draft and the album draft do not change each other
 
 ## Post-Completion
 

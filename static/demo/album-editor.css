@@ -53,6 +53,8 @@
 .album-editor .editor-panel {margin-top:auto}
 .album-editor .editor-actions {margin:0}
 .album-editor .editor-actions small {margin-right:auto}
+#drop-album {margin-left:-14px;color:#b3261e}
+.album-editor .editor-panel .field-error {margin:0 0 10px}
 .album-marks>div:first-child {display:flex;align-items:center;gap:16px;margin-bottom:8px}
 .album-marks>div:first-child button {padding:4px 0;color:var(--blue);font-size:14px}
 .album-marks label {margin:0 0 10px}
@@ -79,5 +81,6 @@
   .album-drop {min-height:104px}
   .mark-actions {gap:6px}
   .mark-actions button {padding:7px 9px;font-size:13px}
-  .album-editor .editor-actions {flex-wrap:nowrap}
+  .album-editor .editor-actions small {order:-1;flex-basis:100%}
+  .album-editor .editor-actions .primary {margin-left:auto}
 }
