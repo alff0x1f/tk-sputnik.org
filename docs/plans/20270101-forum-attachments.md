@@ -86,11 +86,11 @@ The preview code becomes shared, and `/forum-files/` serves files from `MEDIA_DI
 
 All rules in "Import", "Look in the post" and "Excerpts" apply. The README describes the flag, the free space (about 2 GB, and the same for a backup), and the steps on the server. There the directory is mounted into the container, and all users must be able to read its files.
 
-- [ ] The tests cover a photo in the text, in a quote and in a link, one and several photos without a tag, a caption, a file, a lost file and the excerpt
-- [ ] The tests show that a second import changes nothing and that a trial writes no files
-- [ ] `make phpbb-trial` and then `make phpbb-import` finish on the local database, and the report lists the 4 missing and 3 empty files. If other photos cannot be read, the list has them too
-- [ ] A second `make phpbb-import` changes no posts
-- [ ] On the local site, post 112762 shows two whole photos with a short side of 320 px or less. A post with several photos without a tag shows tiles, a post with a gpx or doc file downloads it with its old name, and all three look right on a wide and on a narrow screen
+- [x] The tests cover a photo in the text, in a quote and in a link, one and several photos without a tag, a caption, a file, a lost file and the excerpt
+- [x] The tests show that a second import changes nothing and that a trial writes no files
+- [x] `make phpbb-trial` and then `make phpbb-import` finish on the local database, and the report lists the 4 missing and 3 empty files. If other photos cannot be read, the list has them too
+- [x] A second `make phpbb-import` changes no posts
+- [x] On the local site, post 112762 shows two whole photos with a short side of 320 px or less. A post with several photos without a tag shows tiles, a post with a gpx or doc file downloads it with its old name, and all three look right on a wide and on a narrow screen
 
 ## Post-Completion
 

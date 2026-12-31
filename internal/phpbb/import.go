@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"os"
 	"slices"
 	"strings"
 
@@ -22,13 +23,17 @@ var closedForums = []int64{19, 25, 32, 33, 35}
 
 var errTrial = errors.New("trial")
 
+// Options are the places of the import. FilesDir has the attachments of the old forum. A trial writes no files into MediaDir.
+type Options struct {
+	Schema, FilesDir, MediaDir string
+	Trial                      bool
+}
+
 type importer struct {
+	Options
 	tx     pgx.Tx
 	data   *forumData
 	report *Report
-	// A trial writes no files into mediaDir.
-	mediaDir string
-	trial    bool
 	// first is true if there was no import before. Only then the importer looks at names and changes IDs.
 	first bool
 	// channels has the IDs of the old forums as keys.
@@ -36,14 +41,14 @@ type importer struct {
 }
 
 // Import moves the raw copy into the tables of the site in one transaction. A trial does the same, but saves nothing.
-func Import(ctx context.Context, pool *pgxpool.Pool, schema, mediaDir string, trial bool) (*Report, error) {
+func Import(ctx context.Context, pool *pgxpool.Pool, options Options) (*Report, error) {
 	report := newReport()
 	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-		im := importer{tx: tx, report: report, mediaDir: mediaDir, trial: trial}
-		if err := im.run(ctx, schema); err != nil {
+		im := importer{Options: options, tx: tx, report: report}
+		if err := im.run(ctx); err != nil {
 			return err
 		}
-		if trial {
+		if options.Trial {
 			return errTrial
 		}
 		return nil
@@ -54,19 +59,20 @@ func Import(ctx context.Context, pool *pgxpool.Pool, schema, mediaDir string, tr
 	return report, nil
 }
 
-// run takes the locks that stop the site as late as possible.
-func (im *importer) run(ctx context.Context, schema string) error {
-	if err := im.check(ctx, schema); err != nil {
+// run takes the locks that stop the site as late as possible. The files need some minutes, so they are ready before.
+func (im *importer) run(ctx context.Context) error {
+	if err := im.check(ctx); err != nil {
 		return err
 	}
 	var err error
-	if im.data, err = read(ctx, im.tx, schema, im.report); err != nil {
+	if im.data, err = read(ctx, im.tx, im.Schema, im.report); err != nil {
 		return err
 	}
 	for _, step := range []struct {
 		name string
 		run  func(context.Context) error
 	}{
+		{"save attachments", im.saveAttachments},
 		{"import channels", im.importChannels},
 		{"convert posts", im.loadPosts},
 		{"import users", im.importUsers},
@@ -81,17 +87,17 @@ func (im *importer) run(ctx context.Context, schema string) error {
 	return nil
 }
 
-func (im *importer) check(ctx context.Context, schema string) error {
+func (im *importer) check(ctx context.Context) error {
 	var free, hasCopy, hasTables bool
 	err := im.tx.QueryRow(ctx, "SELECT pg_try_advisory_xact_lock($1, hashtext(current_schema())), to_regclass($2) IS NOT NULL, to_regclass('phpbb_forums') IS NOT NULL",
-		ImportLock, pgx.Identifier{schema, "avatars"}.Sanitize()).Scan(&free, &hasCopy, &hasTables)
+		ImportLock, pgx.Identifier{im.Schema, "avatars"}.Sanitize()).Scan(&free, &hasCopy, &hasTables)
 	switch {
 	case err != nil:
 		return fmt.Errorf("check the database: %w", err)
 	case !free:
 		return errors.New("другой импорт ещё идёт")
 	case !hasCopy:
-		return fmt.Errorf("в схеме «%s» нет полной копии старого форума: сначала запустите phpbb-copy этой версии", schema)
+		return fmt.Errorf("в схеме «%s» нет полной копии старого форума: сначала запустите phpbb-copy этой версии", im.Schema)
 	case !hasTables:
 		return errors.New("в базе нет таблиц для импорта: сначала запустите сайт этой версии")
 	}
@@ -102,6 +108,10 @@ func (im *importer) check(ctx context.Context, schema string) error {
 	}
 	if !hasOwner {
 		return errors.New("на сайте нет владельца: сначала зарегистрируйте его аккаунт, иначе владельцем станет случайный человек")
+	}
+	// Without the files, the import would replace all photos in the posts with text.
+	if info, err := os.Stat(im.FilesDir); err != nil || !info.IsDir() {
+		return fmt.Errorf("нет папки «%s» с вложениями старого форума: укажите её флагом -files", im.FilesDir)
 	}
 	return nil
 }
@@ -308,7 +318,11 @@ func (im *importer) loadPosts(ctx context.Context) error {
 			for _, link := range problems.Links {
 				im.report.lostLinks = append(im.report.lostLinks, record{p.id, link})
 			}
-			return []any{p.id, p.topicID, p.authorID, p.guestName, content, excerpt.FromHTML(content), p.createdAt}, nil
+			summary := excerpt.FromHTML(content)
+			if summary == "" && showsPhoto(content) {
+				summary = "Фото"
+			}
+			return []any{p.id, p.topicID, p.authorID, p.guestName, content, summary, p.createdAt}, nil
 		}))
 	if err != nil {
 		return err

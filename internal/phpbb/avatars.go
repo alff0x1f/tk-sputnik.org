@@ -91,8 +91,8 @@ func (im *importer) importAvatars(ctx context.Context) error {
 			im.report.lostAvatars = append(im.report.lostAvatars, u.id)
 			continue
 		}
-		if !im.trial && (current[u.id] == "" || current[u.id] == name) {
-			if err := avatars.Save(im.mediaDir, name, u.avatar); err != nil {
+		if !im.Trial && (current[u.id] == "" || current[u.id] == name) {
+			if err := avatars.Save(im.MediaDir, name, u.avatar); err != nil {
 				return fmt.Errorf("save the avatar of the user %d: %w", u.id, err)
 			}
 		}

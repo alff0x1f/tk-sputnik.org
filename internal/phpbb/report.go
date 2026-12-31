@@ -38,6 +38,7 @@ type Report struct {
 	connectedUsers, movedUsers  []account
 	usedChannels, movedChannels []account
 	unknownTags, lostLinks      []record
+	lostFiles                   []record
 	polls                       []record
 	lostMoves, lostAvatars      []int64
 }
@@ -101,6 +102,7 @@ func (r *Report) Write(w io.Writer) error {
 	}
 	records("Неизвестные теги", "пост", r.unknownTags)
 	records("Внутренние ссылки без цели", "пост", r.lostLinks)
+	records("Вложения без файла", "пост", r.lostFiles)
 	records("Темы с опросами", "тема", r.polls)
 	if len(r.lostMoves) > 0 {
 		line("\nПеренесённые темы без новой темы: %s", joinIDs(slices.Sorted(slices.Values(r.lostMoves))))

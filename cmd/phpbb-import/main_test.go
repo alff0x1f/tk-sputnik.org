@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"strings"
 	"testing"
@@ -11,18 +12,22 @@ import (
 func TestParseArgs(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
-		args       string
-		trial, bad bool
+		args, files string
+		trial, bad  bool
 	}{
 		{args: ""},
 		{args: "-trial", trial: true},
 		{args: "--trial", trial: true},
+		{args: "-files /files -trial", files: "/files", trial: true},
 		{args: "trial", bad: true},
 		{args: "-trial now", bad: true},
 	} {
-		trial, err := parseArgs(strings.Fields(test.args))
-		if trial != test.trial || (err != nil) != test.bad {
-			t.Errorf("%q: trial %t, error %v", test.args, trial, err)
+		options, err := parseArgs(strings.Fields(test.args))
+		if (err != nil) != test.bad || err == nil && options.Trial != test.trial {
+			t.Errorf("%q: trial %t, error %v", test.args, options.Trial, err)
+		}
+		if want := cmp.Or(test.files, "../django/media/forum/attachments"); options.FilesDir != want {
+			t.Errorf("%q: directory %q, want %q", test.args, options.FilesDir, want)
 		}
 	}
 }
