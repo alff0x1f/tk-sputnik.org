@@ -78,9 +78,9 @@ Every task includes tests for its behaviour, and all these commands pass before 
 
 The preview code becomes shared, and `/forum-files/` serves files from `MEDIA_DIR/forum`. See "Storage" and "Serving".
 
-- [ ] Both imports can use one set of preview code from `internal/media`, and the existing article tests pass without changes to their expected results
-- [ ] A photo from `MEDIA_DIR/forum` opens in the browser, and any other file is a download
-- [ ] Unknown names, unknown extensions and paths give 404
+- [x] Both imports can use one set of preview code from `internal/media`, and the existing article tests pass without changes to their expected results
+- [x] A photo from `MEDIA_DIR/forum` opens in the browser, and any other file is a download
+- [x] Unknown names, unknown extensions and paths give 404
 
 ### Task 2: The import shows the attachments in the posts
 
