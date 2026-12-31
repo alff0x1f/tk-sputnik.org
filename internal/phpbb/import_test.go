@@ -417,6 +417,7 @@ func TestImportStops(t *testing.T) {
 	missing.old = filepath.Join(s.old, "missing")
 	missing.expectError("no directory", "нет папки")
 	missing.old = t.TempDir()
+	s.exec("INSERT INTO " + s.copy + ".attachments VALUES (4, 102, 0, 0, 'x.exe', '2_exe', 'exe', '')")
 	missing.expectError("empty directory", "нет ни одного вложения")
 	expect(t, "files after an error", s.files(), files)
 

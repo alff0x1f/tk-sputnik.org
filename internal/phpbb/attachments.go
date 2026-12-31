@@ -206,14 +206,19 @@ func (im *importer) saveAttachments(ctx context.Context) error {
 	if err := group.Wait(); err != nil {
 		return err
 	}
-	hasFile := false
+	// An attachment that the site does not serve is neither found nor missing.
+	isFound, isMissing := false, false
 	for _, r := range results {
-		hasFile = hasFile || !errors.Is(r.problem, errNoFile)
+		if errors.Is(r.problem, errNoFile) {
+			isMissing = true
+		} else if r.problem != nil || r.attachment.Address != "" {
+			isFound = true
+		}
 		if r.problem != nil {
 			im.report.lostFiles = append(im.report.lostFiles, record{r.post, fmt.Sprintf("%s (%v)", r.attachment.Name, r.problem)})
 		}
 	}
-	if len(results) > 0 && !hasFile {
+	if isMissing && !isFound {
 		return fmt.Errorf("в папке «%s» нет ни одного вложения старого форума: проверьте флаг -files", im.FilesDir)
 	}
 	return nil
