@@ -118,6 +118,18 @@ function albumEditorHtml() {
     <div class="album-sections"></div>
     <button type="button" class="add-section">${icon('plus')}Раздел</button>
     <div class="editor-panel">
+      <div class="album-marks" role="group" aria-label="Выбранные фото" hidden>
+        <div><strong role="status"></strong><button type="button" data-action="clear">Снять выбор</button></div>
+        <label><span>Подпись</span><input maxlength="200" placeholder="Что на фото" autocomplete="off"></label>
+        <div class="mark-actions">
+          <button type="button" data-action="move">В другой раздел</button>
+          <button type="button" data-action="earlier">${icon('left')}Раньше</button>
+          <button type="button" data-action="later">Позже${icon('right')}</button>
+          <button type="button" data-action="split">Начать новый раздел отсюда</button>
+          <button type="button" data-action="cover"></button>
+          <button type="button" data-action="delete">Удалить</button>
+        </div>
+      </div>
       <div class="album-rejected" role="alert" hidden></div>
       <div class="album-progress" hidden><progress aria-label="Обработка фото"></progress><span></span></div>
       <div class="editor-actions">
@@ -157,6 +169,9 @@ function openAlbumEditor() {
   const {signal} = events;
   // A section: {title, text, date, undated, photos}. The title is null until the author changes it.
   const sections = [];
+  const marked = new Set();
+  // The author selected these photos for the cover, the large one first.
+  let cover = [];
   let datesChanged = false;
   let published = false;
   let pickSection = null;
@@ -170,6 +185,7 @@ function openAlbumEditor() {
     if (!isOpen()) return;
     albumEditor = null;
     events.abort();
+    document.documentElement.style.scrollPaddingBottom = '';
     if (!published) for (const photo of allPhotos()) URL.revokeObjectURL(photo.url);
     feed.replaceChildren();
   }
@@ -251,22 +267,31 @@ function openAlbumEditor() {
     const index = sections.indexOf(section);
     if (index < 0) return;
     sections.splice(index, 1);
-    for (const photo of section.photos) URL.revokeObjectURL(photo.url);
+    section.photos.forEach(forgetPhoto);
     arrange();
+    showMarks();
     (sections[index] || sections[index - 1])?.el.querySelector('.section-menu button').focus();
     if (!sections.length) find('.add-section').focus();
     changed();
   }
 
+  function forgetPhoto(photo) {
+    URL.revokeObjectURL(photo.url);
+    marked.delete(photo);
+    cover = cover.filter(item => item !== photo);
+  }
+
   function setChildren(parent, children) {
+    const stay = new Set(children);
+    for (const child of [...parent.children]) if (!stay.has(child)) child.remove();
     children.forEach((child, i) => {
       if (parent.children[i] !== child) parent.insertBefore(child, parent.children[i] || null);
     });
-    while (parent.children.length > children.length) parent.lastElementChild.remove();
   }
 
   // Makes the page show the current sections and photos. Elements that did not move stay as they are.
   function arrange() {
+    const focused = document.activeElement;
     setChildren(list, sections.map(section => section.el));
     let number = 0;
     sections.forEach((section, i) => {
@@ -277,10 +302,14 @@ function openAlbumEditor() {
       down.disabled = i === sections.length - 1;
       setChildren(section.el.querySelector('.section-photos'), section.photos.map(photo => photo.el));
       for (const photo of section.photos) {
-        const label = 'Фото ' + ++number;
+        const label = 'Фото ' + ++number + (photo.caption ? '. ' + photo.caption : '');
         if (photo.image.alt !== label) photo.image.alt = label;
+        const place = cover.indexOf(photo) + 1;
+        photo.badge.textContent = place ? 'Обложка ' + place : '';
       }
     });
+    // An element loses the focus when it moves.
+    if (focused !== document.activeElement && root.contains(focused)) focused.focus({preventScroll:true});
     if (!datesChanged) {
       const dates = allPhotos().map(photo => photo.time).filter(Boolean).map(timeDate).sort();
       fields.dates.value = dates.length ? photoDates(dates[0], dates.at(-1)) : '';
@@ -292,13 +321,199 @@ function openAlbumEditor() {
 
   function createPhoto(values) {
     const photo = {...values, url:URL.createObjectURL(values.small)};
-    photo.el = document.createElement('div');
+    photo.el = document.createElement('label');
     photo.el.className = 'shot';
-    photo.image = document.createElement('img');
+    photo.el.draggable = true;
+    photo.el.innerHTML = `<input type="checkbox"><img draggable="false"><span class="shot-mark">${icon('tick')}</span><small></small>`;
+    [photo.box, photo.image, , photo.badge] = photo.el.children;
     photo.image.src = photo.url;
-    photo.el.append(photo.image);
+    photo.box.onchange = () => {
+      if (photo.box.checked) marked.add(photo);
+      else marked.delete(photo);
+      showMarks();
+      // The panel grows, and must not cover the photo.
+      photo.el.scrollIntoView({block:'nearest'});
+    };
+    photo.el.ondragstart = event => {
+      dragged = marked.has(photo) ? markedPhotos() : [photo];
+      event.dataTransfer.effectAllowed = 'move';
+      // Firefox starts no drag without data, and a text field must not accept it.
+      event.dataTransfer.setData('application/x-club-photo', '');
+      for (const {el} of dragged) el.classList.add('dragged');
+    };
+    photo.el.ondragend = () => {
+      for (const {el} of dragged) el.classList.remove('dragged');
+      dragged = [];
+      showDropPlace();
+    };
     return photo;
   }
+
+  const panel = find('.editor-panel');
+  const marks = find('.album-marks');
+  const caption = marks.querySelector('input');
+  const markAction = name => marks.querySelector(`[data-action=${name}]`);
+  const markedPhotos = () => allPhotos().filter(photo => marked.has(photo));
+  const sectionOf = photo => sections.find(section => section.photos.includes(photo));
+
+  function showMarks() {
+    const [photo] = marked;
+    const single = marked.size === 1;
+    marks.hidden = !marked.size;
+    find('.editor-actions').hidden = !!marked.size;
+    marks.querySelector('strong').textContent = 'Выбрано: ' + marked.size;
+    caption.parentElement.hidden = markAction('split').hidden = markAction('cover').hidden = !single;
+    if (single) {
+      caption.value = photo.caption;
+      const chosen = cover.includes(photo);
+      markAction('cover').disabled = !chosen && cover.length === 3;
+      markAction('cover').textContent = chosen ? 'Убрать с обложки' : cover.length === 3 ? 'На обложке уже 3 фото' : 'На обложку';
+    }
+    showScrollPadding();
+  }
+
+  // The browser scrolls to a focused field, and the panel must not cover it.
+  function showScrollPadding() {
+    if (isOpen()) document.documentElement.style.scrollPaddingBottom = panel.offsetHeight + 12 + 'px';
+  }
+
+  function clearMarks() {
+    for (const photo of marked) photo.box.checked = false;
+    marked.clear();
+    showMarks();
+  }
+
+  // The photo that keeps the place of the focus after the marked ones leave.
+  function nearMarked() {
+    const photos = allPhotos();
+    const last = photos.findLastIndex(photo => marked.has(photo));
+    return photos[last + 1] || photos.findLast(photo => !marked.has(photo));
+  }
+
+  function focusPhoto(photo) {
+    (photo ? photo.box : drop).focus({preventScroll:!!photo});
+  }
+
+  // Puts the photos before another photo of the section, or at its end.
+  function movePhotos(moved, section, before) {
+    for (const item of sections) item.photos = item.photos.filter(photo => !moved.includes(photo));
+    section.photos.splice(before ? section.photos.indexOf(before) : section.photos.length, 0, ...moved);
+    for (const photo of moved) photo.batch = null;
+    arrange();
+    changed();
+  }
+
+  function shiftMarked(step) {
+    for (const {photos} of sections) {
+      const order = photos.map((_, i) => i);
+      if (step > 0) order.reverse();
+      for (const i of order) {
+        const other = photos[i + step];
+        if (!marked.has(photos[i]) || !other || marked.has(other)) continue;
+        photos[i].batch = null;
+        [photos[i], photos[i + step]] = [other, photos[i]];
+      }
+    }
+    arrange();
+    if (marked.size === 1) [...marked][0].el.scrollIntoView({block:'nearest'});
+    changed();
+  }
+
+  const markActions = {
+    clear() {
+      const [photo] = marked;
+      clearMarks();
+      focusPhoto(photo);
+    },
+    move() {
+      show('В какой раздел?', '<div class="section-choice"></div>');
+      $('.section-choice').append(...sections.map(section => {
+        return button(`<span>${escapeText(sectionTitle(section).trim() || 'Без названия')}</span><small>${section.photos.length} фото</small>`, () => {
+          const near = nearMarked();
+          const moved = markedPhotos();
+          dialog.close();
+          movePhotos(moved, section);
+          clearMarks();
+          focusPhoto(near || moved[0]);
+        });
+      }));
+    },
+    earlier:() => shiftMarked(-1),
+    later:() => shiftMarked(1),
+    split() {
+      const [photo] = marked;
+      const section = sectionOf(photo);
+      const next = addSection({title:''}, sections.indexOf(section) + 1);
+      clearMarks();
+      movePhotos(section.photos.slice(section.photos.indexOf(photo)), next);
+      next.el.querySelector('.section-title').focus();
+    },
+    cover() {
+      const [photo] = marked;
+      cover = cover.includes(photo) ? cover.filter(item => item !== photo) : [...cover, photo];
+      arrange();
+      showMarks();
+      changed();
+    },
+    delete() {
+      confirmDelete(`Удалить ${marked.size} фото?`, 'Из альбома они пропадут вместе с подписями.', () => {
+        const near = nearMarked();
+        for (const photo of markedPhotos()) {
+          const {photos} = sectionOf(photo);
+          photos.splice(photos.indexOf(photo), 1);
+          forgetPhoto(photo);
+        }
+        arrange();
+        showMarks();
+        focusPhoto(near);
+        changed();
+      });
+    }
+  };
+  marks.addEventListener('click', event => markActions[event.target.closest('[data-action]')?.dataset.action]?.());
+  caption.oninput = () => {
+    const [photo] = marked;
+    photo.caption = caption.value;
+    arrange();
+    changed();
+  };
+
+  let dragged = [];
+
+  function dropPlace(event) {
+    const section = sections.find(({el}) => el.contains(event.target));
+    if (!section) return null;
+    const index = section.photos.findIndex(({el}) => {
+      const box = el.getBoundingClientRect();
+      return event.clientY < box.top || event.clientY <= box.bottom && event.clientX < box.left + box.width / 2;
+    });
+    return {section, index:index < 0 ? section.photos.length : index};
+  }
+
+  function showDropPlace(place) {
+    for (const el of list.querySelectorAll('.drop-before,.drop-after,.drop-here')) el.classList.remove('drop-before', 'drop-after', 'drop-here');
+    if (!place) return;
+    const {section, index} = place;
+    if (section.photos[index]) section.photos[index].el.classList.add('drop-before');
+    else if (index) section.photos[index - 1].el.classList.add('drop-after');
+    else section.el.classList.add('drop-here');
+  }
+
+  list.addEventListener('dragover', event => {
+    if (!dragged.length) return;
+    event.preventDefault();
+    showDropPlace(dropPlace(event));
+  });
+  list.addEventListener('dragleave', event => {
+    if (!list.contains(event.relatedTarget)) showDropPlace();
+  });
+  list.addEventListener('drop', event => {
+    const place = dragged.length && dropPlace(event);
+    if (!place) return;
+    event.preventDefault();
+    const before = place.section.photos.slice(place.index).find(photo => !dragged.includes(photo));
+    movePhotos(dragged, place.section, before);
+  });
 
   function daySection(time) {
     const undated = sections.findIndex(section => section.undated);
@@ -413,11 +628,11 @@ function openAlbumEditor() {
     if (!photos.length) return drop.focus();
     asMember(() => {
       const days = used.map(section => ({title:sectionTitle(section).trim(), text:section.text.trim(),
-        photos:section.photos.map(({width, height, caption}) => [width, height, caption])}));
+        photos:section.photos.map(({width, height, caption}) => [width, height, caption.trim()])}));
       const album = {key:'album-new-' + ++newAlbumCount, title, place:fields.place.value.trim(), dates:fields.dates.value.trim(),
         kind:fields.kind.value, author:me, likes:0, comments:[], text:fields.text.value.trim(),
         members:fields.members.value.split(',').map(name => name.trim()).filter(Boolean),
-        days, photos:days.flatMap(day => day.photos), cover:photos.slice(0, 3).map((_, i) => i + 1),
+        days, photos:days.flatMap(day => day.photos), cover:[...new Set([...cover, ...photos])].slice(0, 3).map(photo => photos.indexOf(photo) + 1),
         files:photos.map(photo => ({small:photo.url, large:URL.createObjectURL(photo.large)}))};
       albums.unshift(album);
       published = true;
@@ -432,6 +647,9 @@ function openAlbumEditor() {
   fields.dates.addEventListener('input', () => { datesChanged = true; });
   fields.text.addEventListener('input', () => fitText(fields.text));
   addEventListener('resize', () => root.querySelectorAll('textarea').forEach(fitText), {signal});
+
+  liftPanel(panel, signal);
+  new ResizeObserver(showScrollPadding).observe(panel);
 
   drop.onclick = () => pickFiles();
   files.onchange = () => {

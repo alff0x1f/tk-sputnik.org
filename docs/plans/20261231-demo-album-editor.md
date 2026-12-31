@@ -150,10 +150,10 @@ The page `#new-album` with the album fields, adding of photos, sections by day w
 
 Marks, the panel with actions, drag and drop, captions and the cover. The rules "Work with photos" apply.
 
-- [ ] Move to another section, order, new section, delete and caption work with a mouse, touch and the keyboard, and the published album shows the result
-- [ ] Drag and drop moves one photo or all marked photos, inside a section and between sections
-- [ ] The selected cover appears in the list, also after a cover photo is deleted
-- [ ] With 200 photos, marks and moves have no visible delay
+- [x] Move to another section, order, new section, delete and caption work with a mouse, touch and the keyboard, and the published album shows the result
+- [x] Drag and drop moves one photo or all marked photos, inside a section and between sections
+- [x] The selected cover appears in the list, also after a cover photo is deleted
+- [x] With 200 photos, marks and moves have no visible delay
 
 ### Task 3: The draft survives a reload
 
