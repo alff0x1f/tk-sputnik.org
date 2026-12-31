@@ -18,3 +18,21 @@ func TestTodayChangesAtMidnightInUfa(t *testing.T) {
 		}
 	})
 }
+
+func TestFormatMomentUsesTheOffsetOfThatDate(t *testing.T) {
+	for _, test := range []struct{ utc, want string }{
+		{"2010-01-15T12:00:00Z", "15 янв 2010, 17:00"},
+		{"2010-07-15T12:00:00Z", "15 июл 2010, 18:00"},
+		{"2014-04-03T18:01:16Z", "4 апр 2014, 00:01"},
+		{"2014-12-15T12:00:00Z", "15 дек 2014, 17:00"},
+		{"2026-07-15T12:00:00Z", "15 июл 2026, 17:00"},
+	} {
+		moment, err := time.Parse(time.RFC3339, test.utc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := FormatMoment(moment); got != test.want {
+			t.Errorf("%s: got %q, want %q", test.utc, got, test.want)
+		}
+	}
+}
