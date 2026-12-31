@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alff0x1f/tk-sputnik.org/internal/media"
 	"github.com/alff0x1f/tk-sputnik.org/internal/phpbb"
 )
 
@@ -161,12 +162,69 @@ func TestInternalLinks(t *testing.T) {
 	expect(t, "links without a target", strings.Join(slices.Compact(unresolved), " "), host+"viewtopic.php "+host+"viewtopic.php?t=99")
 }
 
+func photo(name, comment string) phpbb.Attachment {
+	return phpbb.Attachment{Name: name, Comment: comment, Address: "/forum-files/" + name, Size: 1,
+		Preview: media.Image{Name: "s-" + name, Width: 427, Height: 320}}
+}
+
+func img(name string) string {
+	return `<img src="/forum-files/s-` + name + `" width="427" height="320" alt="` + name + `" loading="lazy">`
+}
+
+func tag(number, name string) string {
+	return "[attachment=" + number + ":u1]<!-- ia" + number + " -->" + name + "<!-- ia" + number + " -->[/attachment:u1]"
+}
+
 func TestAttachments(t *testing.T) {
 	t.Parallel()
-	text := phpbb.Text{UID: "u1", Attachments: []string{"в.gpx", "б <1>.jpg", "а.jpg"},
-		Source: "Начало [attachment=1:u1]<!-- ia1 -->б &lt;1&gt;.jpg<!-- ia1 -->[/attachment:u1][attachment=1:u1]<!-- ia1 -->а.jpg<!-- ia1 -->[/attachment:u1]" +
-			"[attachment=0:u1]<!-- ia0 -->нет.jpg<!-- ia0 -->[/attachment:u1]"}
-	got, _ := phpbb.Convert(text, resolve)
-	expect(t, "HTML", got, `Начало <span class="post-attachment">Вложение: б &lt;1&gt;.jpg</span><span class="post-attachment">Вложение: а.jpg</span>`+
-		`<span class="post-attachment">Вложение: нет.jpg</span><div class="post-attachment">Вложение: в.gpx</div>`)
+	a, b, c := photo("a.jpg", ""), photo("b.jpg", ""), photo("c.jpg", "Раз \"два\"\n<три>")
+	link := func(name string) string { return `<a href="/forum-files/` + name + `">` + img(name) + "</a>" }
+	caption := "<figcaption>Раз &#34;два&#34;<br>&lt;три&gt;</figcaption>"
+	track := phpbb.Attachment{Name: "мой <1>.gpx", Address: "/forum-files/t.gpx", Size: 120 << 10}
+	trackText := `<a href="/forum-files/t.gpx" download="мой &lt;1&gt;.gpx">мой &lt;1&gt;.gpx</a> · 120 КБ`
+	lost, exe := phpbb.Attachment{Name: "l.jpg", IsLost: true}, phpbb.Attachment{Name: "p.exe"}
+	described := track
+	described.Comment = "Раз\nдва"
+	second := a
+	second.Address = "/forum-files/second.jpg"
+	for _, tt := range []struct {
+		name, source, want string
+		attachments        []phpbb.Attachment
+	}{
+		{"photo in the text", "До\n\n" + tag("0", "a.jpg") + "\nпосле", "До<br><figure>" + link("a.jpg") + "</figure>после", []phpbb.Attachment{a}},
+		{"photo with a caption", tag("0", "c.jpg"), "<figure>" + link("c.jpg") + caption + "</figure>", []phpbb.Attachment{c}},
+		{"photo in a quote", "[quote:u1]Да\n" + tag("0", "a.jpg") + "[/quote:u1]Нет", "<blockquote>Да<figure>" + link("a.jpg") + "</figure></blockquote>Нет", []phpbb.Attachment{a}},
+		{"photo in a link", "[url=http://a.example/:u1]" + tag("0", "a.jpg") + "[/url:u1]",
+			`<a href="http://a.example/"` + ext + "><figure>" + img("a.jpg") + "</figure></a>", []phpbb.Attachment{a}},
+		{"photo in a broken link", "[url=javascript:u1]" + tag("0", "a.jpg") + "[/url:u1]", "<figure>" + link("a.jpg") + "</figure> (javascript)", []phpbb.Attachment{a}},
+		{"one photo below", "Текст\n", "Текст<figure>" + link("a.jpg") + "</figure>", []phpbb.Attachment{a}},
+		{"photos and files below", "Текст", `Текст<div class="post-tiles">` + link("a.jpg") + "<figure>" + link("c.jpg") + caption + "</figure></div>" +
+			`<ul class="post-files"><li>` + trackText + "</li><li>Вложение: l.jpg (файл не сохранился)</li><li>Вложение: p.exe</li></ul>",
+			[]phpbb.Attachment{exe, c, lost, a, track}},
+		{"one photo below and others with a tag or lost", tag("2", "b.jpg"), "<figure>" + link("b.jpg") + "</figure><figure>" + link("a.jpg") + "</figure>" +
+			`<ul class="post-files"><li>Вложение: l.jpg (файл не сохранился)</li></ul>`, []phpbb.Attachment{a, lost, b}},
+		{"file in the text", "До\n" + tag("0", "мой &lt;1&gt;.gpx") + "\nпосле", `До<br><span class="post-attachment">` + trackText + "</span><br>после", []phpbb.Attachment{track}},
+		{"file with a text", "", `<ul class="post-files"><li>` + trackText + " — Раз<br>два</li></ul>", []phpbb.Attachment{described}},
+		{"file in a link", "[url=http://a.example/:u1]" + tag("0", "мой &lt;1&gt;.gpx") + "[/url:u1]",
+			`<a href="http://a.example/"` + ext + `><span class="post-attachment">мой &lt;1&gt;.gpx · 120 КБ</span></a>`, []phpbb.Attachment{track}},
+		{"lost file in the text", tag("0", "l.jpg"), `<span class="post-attachment">Вложение: l.jpg (файл не сохранился)</span>`, []phpbb.Attachment{lost}},
+		{"unknown name", tag("0", "x &lt;1&gt;.jpg"), `<span class="post-attachment">Вложение: x &lt;1&gt;.jpg</span><figure>` + link("a.jpg") + "</figure>", []phpbb.Attachment{a}},
+		{"wrong number", tag("1", "a.jpg") + tag("7", "b.jpg"), "<figure>" + link("a.jpg") + "</figure><figure>" + link("b.jpg") + "</figure>", []phpbb.Attachment{a, b}},
+		{"the same photo two times", tag("0", "a.jpg") + tag("0", "a.jpg"), strings.Repeat("<figure>"+link("a.jpg")+"</figure>", 2), []phpbb.Attachment{a}},
+		{"wrong numbers and the same name", tag("5", "a.jpg") + tag("6", "a.jpg"),
+			"<figure>" + link("a.jpg") + `</figure><figure><a href="/forum-files/second.jpg">` + img("a.jpg") + "</a></figure>", []phpbb.Attachment{a, second}},
+	} {
+		got, _ := phpbb.Convert(phpbb.Text{UID: "u1", Source: tt.source, Attachments: tt.attachments}, resolve)
+		expect(t, tt.name, got, tt.want)
+	}
+}
+
+func TestFileSize(t *testing.T) {
+	t.Parallel()
+	for size, want := range map[int]string{1: "1 КБ", 1535: "1 КБ", 1536: "2 КБ", 1<<20 - 1: "1 МБ", 1 << 20: "1 МБ", 3 << 19: "1,5 МБ", 10 << 20: "10 МБ"} {
+		got, _ := phpbb.Convert(phpbb.Text{Attachments: []phpbb.Attachment{{Name: "a.gpx", Address: "/a", Size: size}}}, resolve)
+		if !strings.Contains(got, " · "+want+"<") {
+			t.Errorf("%d: %s, want %s", size, got, want)
+		}
+	}
 }

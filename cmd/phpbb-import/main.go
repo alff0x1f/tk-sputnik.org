@@ -17,7 +17,7 @@ import (
 )
 
 func main() {
-	trial, err := parseArgs(os.Args[1:])
+	options, err := parseArgs(os.Args[1:])
 	if errors.Is(err, flag.ErrHelp) {
 		return
 	}
@@ -25,43 +25,46 @@ func main() {
 		fmt.Fprintln(os.Stderr, "phpbb-import:", err)
 		os.Exit(2)
 	}
-	report, err := run(trial)
+	report, err := run(options)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "Импорт не выполнен, база не изменилась:", err)
 		os.Exit(1)
 	}
-	if err := printReport(os.Stdout, report, trial); err != nil {
+	if err := printReport(os.Stdout, report, options.Trial); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
 // parseArgs refuses unknown words, because «trial» without a dash must not start a real import.
-func parseArgs(args []string) (trial bool, err error) {
+func parseArgs(args []string) (phpbb.Options, error) {
+	options := phpbb.Options{Schema: phpbb.Schema}
 	flags := flag.NewFlagSet("phpbb-import", flag.ContinueOnError)
-	flags.BoolVar(&trial, "trial", false, "do the full work and print the report, but save nothing")
+	flags.BoolVar(&options.Trial, "trial", false, "do the full work and print the report, but save nothing")
+	flags.StringVar(&options.FilesDir, "files", "../django/media/forum/attachments", "directory with the attachments of the old forum")
 	if err := flags.Parse(args); err != nil {
-		return false, err
+		return options, err
 	}
 	if flags.NArg() > 0 {
-		return false, fmt.Errorf("лишний аргумент «%s», пробный импорт запускает -trial", flags.Arg(0))
+		return options, fmt.Errorf("лишний аргумент «%s», пробный импорт запускает -trial", flags.Arg(0))
 	}
-	return trial, nil
+	return options, nil
 }
 
-func run(trial bool) (*phpbb.Report, error) {
+func run(options phpbb.Options) (*phpbb.Report, error) {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	cfg, err := config.Load(os.Getenv)
 	if err != nil {
 		return nil, fmt.Errorf("load config: %w", err)
 	}
+	options.MediaDir = cfg.MediaDir
 	pool, err := db.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return nil, fmt.Errorf("open database: %w", err)
 	}
 	defer pool.Close()
-	return phpbb.Import(ctx, pool, phpbb.Schema, cfg.MediaDir, trial)
+	return phpbb.Import(ctx, pool, options)
 }
 
 func printReport(w io.Writer, report *phpbb.Report, trial bool) error {

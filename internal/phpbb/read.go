@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"html"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -80,7 +81,7 @@ func read(ctx context.Context, tx pgx.Tx, schema string, report *Report) (*forum
 	for _, step := range []struct {
 		name string
 		read func(context.Context, *forumData, *Report) error
-	}{{"forums", r.forums}, {"topics", r.topics}, {"posts", r.posts}, {"users", r.users}} {
+	}{{"forums", r.forums}, {"topics", r.topics}, {"posts", r.posts}, {"attachments", r.attachments}, {"users", r.users}} {
 		if err := step.read(ctx, data, report); err != nil {
 			return nil, fmt.Errorf("read %s: %w", step.name, err)
 		}
@@ -130,13 +131,9 @@ func (r reader) topics(ctx context.Context, data *forumData, report *Report) err
 
 func (r reader) posts(ctx context.Context, data *forumData, report *Report) error {
 	rows, err := r.tx.Query(ctx, fmt.Sprintf(`SELECT p.post_id, p.topic_id, CASE WHEN p.poster_id <> $1 THEN u.user_id END, p.post_username,
-			p.post_time, p.post_approved = 1, p.post_text, p.bbcode_uid, coalesce(a.names, '{}')
+			p.post_time, p.post_approved = 1, p.post_text, p.bbcode_uid
 		FROM %[1]s.posts p
 		LEFT JOIN %[1]s.users u ON u.user_id = p.poster_id
-		LEFT JOIN (
-			SELECT post_msg_id, array_agg(real_filename ORDER BY attach_id DESC) AS names
-			FROM %[1]s.attachments WHERE in_message = 0 AND is_orphan = 0 GROUP BY post_msg_id
-		) a ON a.post_msg_id = p.post_id
 		ORDER BY p.post_id`, r.schema), guestID)
 	if err != nil {
 		return err
@@ -145,7 +142,7 @@ func (r reader) posts(ctx context.Context, data *forumData, report *Report) erro
 	var name string
 	var seconds int64
 	var approved bool
-	_, err = pgx.ForEachRow(rows, []any{&p.id, &p.topicID, &p.authorID, &name, &seconds, &approved, &p.text.Source, &p.text.UID, &p.text.Attachments}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&p.id, &p.topicID, &p.authorID, &name, &seconds, &approved, &p.text.Source, &p.text.UID}, func() error {
 		topic := data.topics[p.topicID]
 		switch {
 		case !approved:
@@ -161,13 +158,39 @@ func (r reader) posts(ctx context.Context, data *forumData, report *Report) erro
 			guest := html.UnescapeString(name)
 			post.guestName = &guest
 		}
-		for i, file := range post.text.Attachments {
-			post.text.Attachments[i] = html.UnescapeString(file)
-		}
 		topic.posts = append(topic.posts, p.id)
 		data.posts = append(data.posts, post)
 		// The next row must not write into the memory of this post.
-		p.authorID, p.text.Attachments = nil, nil
+		p.authorID = nil
+		return nil
+	})
+	return err
+}
+
+// attachments reads only the files of the imported posts.
+func (r reader) attachments(ctx context.Context, data *forumData, _ *Report) error {
+	posts := make(map[int64]*oldPost, len(data.posts))
+	for i := range data.posts {
+		posts[data.posts[i].id] = &data.posts[i]
+	}
+	rows, err := r.tx.Query(ctx, `SELECT post_msg_id, real_filename, attach_comment, physical_filename, lower(extension)
+		FROM `+r.schema+".attachments WHERE in_message = 0 AND is_orphan = 0 ORDER BY attach_id DESC")
+	if err != nil {
+		return err
+	}
+	var postID int64
+	var a Attachment
+	_, err = pgx.ForEachRow(rows, []any{&postID, &a.Name, &a.Comment, &a.file, &a.extension}, func() error {
+		p := posts[postID]
+		if p == nil {
+			return nil
+		}
+		attachment := a
+		attachment.Name = strings.TrimSpace(html.UnescapeString(a.Name))
+		// In some comments, the entities are escaped one more time.
+		comment := html.UnescapeString(html.UnescapeString(a.Comment))
+		attachment.Comment = strings.TrimSpace(strings.ReplaceAll(comment, "\r\n", "\n"))
+		p.text.Attachments = append(p.text.Attachments, attachment)
 		return nil
 	})
 	return err

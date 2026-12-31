@@ -21,8 +21,8 @@ const smiliesPath = "img/smilies"
 // Text is the text of a post as phpBB keeps it.
 type Text struct {
 	Source, UID string
-	// Attachments are the names of the files, the newest first. This order gives the numbers in the text.
-	Attachments []string
+	// Attachments start with the newest one. This order gives the numbers in the text.
+	Attachments []Attachment
 }
 
 // Problems are the parts of a post that a person must check.
@@ -35,7 +35,7 @@ type Problems struct {
 
 type converter struct {
 	resolve     func([]Target) (string, bool)
-	attachments []string
+	attachments []Attachment
 	placed      map[int]bool
 	problems    Problems
 }
@@ -61,12 +61,7 @@ func Convert(text Text, resolve func([]Target) (string, bool)) (string, Problems
 	if hasHTML {
 		result = manyBreaks.ReplaceAllString(result, "<br><br>")
 	}
-	for i := len(c.attachments) - 1; i >= 0; i-- {
-		if !c.placed[i] {
-			result += `<div class="post-attachment">` + attachmentText(c.attachments[i]) + "</div>"
-		}
-	}
-	return result, c.problems
+	return result + c.attachmentsBelow(), c.problems
 }
 
 // children joins the parts of a node. Blocks have their own space, so one line break near them is not necessary.
@@ -76,14 +71,14 @@ func (c *converter) children(parent *node, inLink bool) string {
 	for i, n := range parent.children {
 		if n.tag != tagText {
 			b.WriteString(c.render(n, inLink))
-			afterBlock = slices.Contains(blockTags, n.tag)
+			afterBlock = c.isBlock(n)
 			continue
 		}
 		value := n.text
 		if afterBlock {
 			value = strings.TrimPrefix(value, "\n")
 		}
-		if i+1 < len(parent.children) && slices.Contains(blockTags, parent.children[i+1].tag) {
+		if i+1 < len(parent.children) && c.isBlock(parent.children[i+1]) {
 			value = strings.TrimSuffix(value, "\n")
 		}
 		b.WriteString(textHTML(value))
@@ -136,7 +131,7 @@ func (c *converter) render(n *node, inLink bool) string {
 	case "img":
 		return image(n.text, inLink)
 	case "attachment":
-		return c.attachment(n)
+		return c.attachment(n, inLink)
 	}
 	if slices.Contains(rawTags, n.tag) {
 		if inLink {
@@ -339,22 +334,6 @@ func serverName(address string) string {
 	name, _, _ := strings.Cut(rest, "/")
 	return name
 }
-
-// attachment finds the file by its name, because in some old posts the number is of a different file.
-func (c *converter) attachment(n *node) string {
-	name := strings.TrimSpace(n.text)
-	isSame := func(i int) bool { return !c.placed[i] && c.attachments[i] == name }
-	number, err := strconv.Atoi(n.option)
-	if err != nil || number < 0 || number >= len(c.attachments) || !isSame(number) {
-		number = slices.Index(c.attachments, name)
-	}
-	if number >= 0 {
-		c.placed[number] = true
-	}
-	return `<span class="post-attachment">` + attachmentText(name) + "</span>"
-}
-
-func attachmentText(name string) string { return html.EscapeString("Вложение: " + name) }
 
 func textHTML(text string) string {
 	return strings.ReplaceAll(html.EscapeString(text), "\n", "<br>")
