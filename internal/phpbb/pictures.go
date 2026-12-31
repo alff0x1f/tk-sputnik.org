@@ -1,6 +1,7 @@
 package phpbb
 
 import (
+	"html"
 	"net/url"
 	"path"
 	"regexp"
@@ -146,4 +147,50 @@ func forumFile(address string) (id int64, ok bool) {
 	}
 	id, err := strconv.ParseInt(leadingID.FindString(u.Query().Get("id")), 10, 64)
 	return id, err == nil
+}
+
+const (
+	pictureName = "Изображение"
+	// maxInlineHeight is for smileys, counters and small banners.
+	maxInlineHeight = 64
+)
+
+func isInline(a Attachment) bool { return a.Preview.Height <= maxInlineHeight }
+
+// copyOf returns our copy of a picture from the best address. Without a copy, the result is empty.
+func (c *converter) copyOf(n *node) Attachment {
+	for _, address := range n.addresses {
+		if a, ok := c.pictures[address]; ok {
+			return a
+		}
+	}
+	return Attachment{}
+}
+
+func (c *converter) isLost(n *node) bool { return !c.copyOf(n).isPhoto() }
+
+func (c *converter) picture(n *node, inLink bool) string {
+	switch a := c.copyOf(n); {
+	case !a.isPhoto() && inLink:
+		// The link has the text of its lost pictures before it.
+		return ""
+	case !a.isPhoto():
+		c.problems.Pictures = append(c.problems.Pictures, n.text)
+		return attachmentSpan(html.EscapeString(pictureName + " не сохранилось (" + serverName(n.text) + ")"))
+	case isInline(a):
+		return a.image()
+	default:
+		return a.figure(inLink)
+	}
+}
+
+// lostPictures returns the texts of the pictures without a copy, each with a space after it.
+func (c *converter) lostPictures(n *node) string {
+	var b strings.Builder
+	for _, p := range picturesIn(n) {
+		if c.isLost(p) {
+			b.WriteString(c.picture(p, false) + " ")
+		}
+	}
+	return b.String()
 }

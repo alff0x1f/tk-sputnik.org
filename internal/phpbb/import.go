@@ -23,10 +23,11 @@ var closedForums = []int64{19, 25, 32, 33, 35}
 
 var errTrial = errors.New("trial")
 
-// Options are the places of the import. FilesDir has the attachments of the old forum. A trial writes no files into MediaDir.
+// Options are the places of the import. FilesDir has the attachments of the old forum, and ImagesDir has the pictures
+// from other servers. A trial writes no files into MediaDir.
 type Options struct {
-	Schema, FilesDir, MediaDir string
-	Trial                      bool
+	Schema, FilesDir, ImagesDir, MediaDir string
+	Trial                                 bool
 }
 
 type importer struct {
@@ -38,6 +39,8 @@ type importer struct {
 	first bool
 	// channels has the IDs of the old forums as keys.
 	channels map[int64]int64
+	// pictures has the addresses on other servers as keys.
+	pictures map[string]Attachment
 }
 
 // Import moves the raw copy into the tables of the site in one transaction. A trial does the same, but saves nothing.
@@ -73,6 +76,7 @@ func (im *importer) run(ctx context.Context) error {
 		run  func(context.Context) error
 	}{
 		{"save attachments", im.saveAttachments},
+		{"save pictures", im.savePictures},
 		{"import channels", im.importChannels},
 		{"convert posts", im.loadPosts},
 		{"import users", im.importUsers},
@@ -88,17 +92,19 @@ func (im *importer) run(ctx context.Context) error {
 }
 
 func (im *importer) check(ctx context.Context) error {
-	var free, hasCopy, hasTables bool
-	err := im.tx.QueryRow(ctx, "SELECT pg_try_advisory_xact_lock($1, hashtext(current_schema())), to_regclass($2) IS NOT NULL, to_regclass('phpbb_forums') IS NOT NULL",
-		ImportLock, pgx.Identifier{im.Schema, "avatars"}.Sanitize()).Scan(&free, &hasCopy, &hasTables)
+	var free, hasTables bool
+	err := im.tx.QueryRow(ctx, "SELECT pg_try_advisory_xact_lock($1, hashtext(current_schema())), to_regclass('phpbb_forums') IS NOT NULL",
+		ImportLock).Scan(&free, &hasTables)
 	switch {
 	case err != nil:
 		return fmt.Errorf("check the database: %w", err)
 	case !free:
 		return errors.New("другой импорт ещё идёт")
-	case !hasCopy:
-		return fmt.Errorf("в схеме «%s» нет полной копии старого форума: сначала запустите phpbb-copy этой версии", im.Schema)
-	case !hasTables:
+	}
+	if err := checkCopy(ctx, im.tx, im.Schema); err != nil {
+		return err
+	}
+	if !hasTables {
 		return errors.New("в базе нет таблиц для импорта: сначала запустите сайт этой версии")
 	}
 	var hasOwner bool
@@ -113,7 +119,7 @@ func (im *importer) check(ctx context.Context) error {
 	if info, err := os.Stat(im.FilesDir); err != nil || !info.IsDir() {
 		return fmt.Errorf("нет папки «%s» с вложениями старого форума: укажите её флагом -files", im.FilesDir)
 	}
-	return nil
+	return im.checkPictures(ctx)
 }
 
 func (im *importer) importChannels(ctx context.Context) error {
@@ -311,12 +317,17 @@ func (im *importer) loadPosts(ctx context.Context) error {
 	_, err := im.tx.CopyFrom(ctx, pgx.Identifier{"old_posts"}, []string{"id", "topic_id", "author_id", "guest_name", "html", "excerpt", "created_at"},
 		pgx.CopyFromSlice(len(im.data.posts), func(i int) ([]any, error) {
 			p := im.data.posts[i]
+			p.text.Pictures = im.pictures
 			content, problems := Convert(p.text, resolve)
 			for _, tag := range problems.Tags {
 				im.report.unknownTags = append(im.report.unknownTags, record{p.id, tag})
 			}
 			for _, link := range problems.Links {
 				im.report.lostLinks = append(im.report.lostLinks, record{p.id, link})
+			}
+			// A quote can repeat a picture.
+			for _, address := range unique(problems.Pictures) {
+				im.report.lostPictures = append(im.report.lostPictures, record{p.id, address})
 			}
 			summary := excerpt.FromHTML(content)
 			if summary == "" && showsPhoto(content) {

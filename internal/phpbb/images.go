@@ -238,3 +238,84 @@ func checkCopy(ctx context.Context, tx pgx.Tx, schema string) error {
 	}
 	return nil
 }
+
+// checkPictures stops the import if the pictures are not here. If not, it would replace all of them in the posts with text.
+func (im *importer) checkPictures(ctx context.Context) error {
+	table := im.Schema + "." + imagesTable
+	var hasTable bool
+	if err := im.tx.QueryRow(ctx, "SELECT to_regclass($1) IS NOT NULL", pgx.Identifier{im.Schema, imagesTable}.Sanitize()).Scan(&hasTable); err != nil {
+		return fmt.Errorf("check the pictures: %w", err)
+	}
+	if !hasTable {
+		return fmt.Errorf("нет таблицы %s с картинками других сайтов: сначала запустите phpbb-images", table)
+	}
+	if info, err := os.Stat(im.ImagesDir); err != nil || !info.IsDir() {
+		return fmt.Errorf("нет папки «%s» с картинками других сайтов: укажите её флагом -images или запустите phpbb-images", im.ImagesDir)
+	}
+	names, err := readImages(ctx, im.tx, im.Schema)
+	if err != nil {
+		return fmt.Errorf("read the list of pictures: %w", err)
+	}
+	if len(names) == 0 {
+		return fmt.Errorf("таблица %s пустая: сначала запустите phpbb-images", table)
+	}
+	_, missing, err := checkFiles(im.ImagesDir, names)
+	if err != nil {
+		return err
+	}
+	if len(missing) > 0 {
+		first := slices.Min(slices.Collect(maps.Keys(missing)))
+		return fmt.Errorf("в папке «%s» нет файлов из таблицы %s, адресов: %d, например %s (%s). Проверьте флаг -images или запустите phpbb-images ещё раз",
+			im.ImagesDir, table, len(missing), names[first], first)
+	}
+	return nil
+}
+
+// savePictures writes the pictures that the posts show. A trial only reads them.
+func (im *importer) savePictures(ctx context.Context) error {
+	names, err := readImages(ctx, im.tx, im.Schema)
+	if err != nil {
+		return err
+	}
+	maps.DeleteFunc(names, func(_, name string) bool { return isFalseImage(name) })
+	// Many addresses can have the same file.
+	files, addresses := map[string]*Attachment{}, map[string]string{}
+	for _, p := range collectPictures(im.data.posts) {
+		for _, address := range p.addresses {
+			if name := names[address]; name != "" {
+				files[name] = &Attachment{Name: pictureName}
+				addresses[address] = name
+				break
+			}
+		}
+	}
+	root, err := os.OpenRoot(im.ImagesDir)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
+	group, ctx := workers(ctx)
+	for name, a := range files {
+		group.Go(func() error {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			content, err := readFile(root, name)
+			if err == nil {
+				err = im.savePhoto(a, content)
+			}
+			if err != nil {
+				return fmt.Errorf("картинка %s в папке «%s»: %w", name, im.ImagesDir, err)
+			}
+			return nil
+		})
+	}
+	if err := group.Wait(); err != nil {
+		return err
+	}
+	im.pictures = make(map[string]Attachment, len(addresses))
+	for address, name := range addresses {
+		im.pictures[address] = *files[name]
+	}
+	return nil
+}

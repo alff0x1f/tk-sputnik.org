@@ -12,13 +12,14 @@ import (
 func TestParseArgs(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
-		args, files string
-		trial, bad  bool
+		args, files, images string
+		trial, bad          bool
 	}{
 		{args: ""},
 		{args: "-trial", trial: true},
 		{args: "--trial", trial: true},
 		{args: "-files /files -trial", files: "/files", trial: true},
+		{args: "-images /images", images: "/images"},
 		{args: "trial", bad: true},
 		{args: "-trial now", bad: true},
 	} {
@@ -28,6 +29,9 @@ func TestParseArgs(t *testing.T) {
 		}
 		if want := cmp.Or(test.files, "../django/media/forum/attachments"); options.FilesDir != want {
 			t.Errorf("%q: directory %q, want %q", test.args, options.FilesDir, want)
+		}
+		if want := cmp.Or(test.images, "phpbb-files"); options.ImagesDir != want {
+			t.Errorf("%q: directory of the pictures %q, want %q", test.args, options.ImagesDir, want)
 		}
 	}
 }

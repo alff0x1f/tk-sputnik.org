@@ -138,10 +138,10 @@ internet.
 describes the new command, the flag and the changed steps for the server: copy `phpbb-files` together with the attachments,
 make it readable for all, mount it, and replace the older schema `phpbb` if the server has one.
 
-- [ ] Each row of the display table gives the correct HTML, and `mobile.png` is still removed
-- [ ] An import without the table, the folder or one of the files stops and changes nothing
-- [ ] A trial writes no files, and a second import changes no posts
-- [ ] The README has the full sequence for the developer and for the server
+- [x] Each row of the display table gives the correct HTML, and `mobile.png` is still removed
+- [x] An import without the table, the folder or one of the files stops and changes nothing
+- [x] A trial writes no files, and a second import changes no posts
+- [x] The README has the full sequence for the developer and for the server
 
 ## Post-Completion
 

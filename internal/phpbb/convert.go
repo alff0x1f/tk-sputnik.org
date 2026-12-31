@@ -23,6 +23,8 @@ type Text struct {
 	Source, UID string
 	// Attachments start with the newest one. This order gives the numbers in the text.
 	Attachments []Attachment
+	// Pictures are our copies of the pictures from other servers. The keys are their addresses there.
+	Pictures map[string]Attachment
 }
 
 // Problems are the parts of a post that a person must check.
@@ -31,11 +33,14 @@ type Problems struct {
 	Tags []string
 	// Links are the links to the old forum without a target. They stay as they were.
 	Links []string
+	// Pictures are the addresses of the pictures without a copy.
+	Pictures []string
 }
 
 type converter struct {
 	resolve     func([]Target) (string, bool)
 	attachments []Attachment
+	pictures    map[string]Attachment
 	placed      map[int]bool
 	problems    Problems
 }
@@ -58,7 +63,7 @@ const mobileIcon = uidMark
 // Convert returns safe HTML. The function resolve gives the address of the first target that exists.
 func Convert(text Text, resolve func([]Target) (string, bool)) (string, Problems) {
 	root, hasHTML := parse(text.Source, text.UID)
-	c := converter{resolve: resolve, attachments: text.Attachments, placed: map[int]bool{}}
+	c := converter{resolve: resolve, attachments: text.Attachments, pictures: text.Pictures, placed: map[int]bool{}}
 	result := strings.ReplaceAll(mobileMark.ReplaceAllString(c.children(root, false), ""), mobileIcon, "")
 	result = outerBreaks.ReplaceAllString(result, "")
 	if hasHTML {
@@ -134,7 +139,7 @@ func (c *converter) render(n *node, inLink bool) string {
 	case "email":
 		return email(n, inLink)
 	case "img":
-		return pictureLink(n.text, inLink)
+		return c.picture(n, inLink)
 	case "attachment":
 		return c.attachment(n, inLink)
 	}
@@ -218,35 +223,20 @@ func (c *converter) url(n *node, inLink bool) string {
 		return content + html.EscapeString(" ("+address+")")
 	}
 	text := strings.TrimSpace(contentText(n))
-	if !hasImage(n) {
-		if text == "" || attributes == "" && isAddress(text, address) {
-			return anchor(href, attributes, html.EscapeString(href))
-		}
-		return anchor(href, attributes, c.children(n, true))
+	hasPicture := slices.ContainsFunc(picturesIn(n), func(p *node) bool { return !c.isLost(p) })
+	// A lost picture has nothing to click, so its text comes before the link.
+	lost := c.lostPictures(n)
+	content := c.children(n, true)
+	switch {
+	case hasPicture:
+	case text == "" && lost != "":
+		content = html.EscapeString(serverName(address))
+	case text == "" || attributes == "" && isAddress(text, address):
+		content = html.EscapeString(href)
+	case lost != "":
+		content = outerBreaks.ReplaceAllString(content, "")
 	}
-	// A link cannot be in a link, so the images come first and then the link of the source.
-	if text == "" {
-		if only := n.children[0]; len(n.children) == 1 && strings.TrimSpace(only.text) == address {
-			return pictureLink(address, false)
-		}
-		text = serverName(address)
-	}
-	return images(n) + anchor(href, attributes, textHTML(text))
-}
-
-func hasImage(n *node) bool {
-	return n.tag == "img" || slices.ContainsFunc(n.children, hasImage)
-}
-
-func images(n *node) string {
-	if n.tag == "img" {
-		return pictureLink(n.text, false) + " "
-	}
-	var b strings.Builder
-	for _, child := range n.children {
-		b.WriteString(images(child))
-	}
-	return b.String()
+	return lost + anchor(href, attributes, content)
 }
 
 // contentText is the text of a node without its images.
@@ -317,18 +307,6 @@ func email(n *node, inLink bool) string {
 		return textHTML(n.text)
 	}
 	return anchor("mailto:"+address, ` rel="nofollow"`, textHTML(n.text))
-}
-
-func pictureLink(address string, inLink bool) string {
-	address = strings.TrimSpace(address)
-	if !schemePattern.MatchString(address) {
-		return textHTML(address)
-	}
-	text := html.EscapeString("Изображение (" + serverName(address) + ")")
-	if inLink {
-		return text
-	}
-	return anchor(address, ` rel="nofollow ugc"`, text)
 }
 
 func serverName(address string) string {
