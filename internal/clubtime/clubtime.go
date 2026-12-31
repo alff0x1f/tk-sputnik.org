@@ -4,6 +4,7 @@ package clubtime
 import (
 	"fmt"
 	"time"
+	_ "time/tzdata" // The production image does not have the time zone database.
 )
 
 // MonthFormat is the layout of a month in the page addresses.
@@ -17,8 +18,16 @@ var (
 		"июля", "августа", "сентября", "октября", "ноября", "декабря"}
 )
 
-// Zone is fixed, so it does not need the time zone database, which the production image does not have.
-var Zone = time.FixedZone("Asia/Yekaterinburg", 5*60*60)
+// Zone is not a fixed offset, because old posts have other offsets: UTC+6 from 2011 to 2014 and in the summers before.
+var Zone = mustLoadZone("Asia/Yekaterinburg")
+
+func mustLoadZone(name string) *time.Location {
+	zone, err := time.LoadLocation(name)
+	if err != nil {
+		panic(err)
+	}
+	return zone
+}
 
 func Now() time.Time { return time.Now().In(Zone) }
 

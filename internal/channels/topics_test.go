@@ -137,7 +137,7 @@ func TestTopicPages(t *testing.T) {
 		if len(numbers) != tt.count || numbers[0] != tt.first || numbers[len(numbers)-1] != tt.last {
 			t.Errorf("page %q has the comments %q", tt.query, numbers)
 		}
-		for _, text := range []string{`id="post-1000"`, "<b>Ведущий</b>", "<h1>Длинная</h1>", "41 комментарий", `href="/topics/100/?page=3#post-1041"`, "13 июн 2010, 00:30"} {
+		for _, text := range []string{`id="post-1000"`, "<b>Ведущий</b>", "<h1>Длинная</h1>", "41 комментарий", `href="/topics/100/?page=3#post-1041"`, "13 июн 2010, 01:30"} {
 			if !strings.Contains(body, text) {
 				t.Errorf("page %q: no %q", tt.query, text)
 			}
