@@ -14,7 +14,7 @@ import (
 
 var (
 	topicName   = regexp.MustCompile(`<a href="/topics/\d+/">([^<]*)</a>`)
-	postNumber  = regexp.MustCompile(`title="Ссылка на комментарий">#(\d+)</a>`)
+	postLink    = regexp.MustCompile(`<a class="post-date" href="/posts/(\d+)/"`)
 	currentPage = regexp.MustCompile(`aria-current="page">(\d+)</a>`)
 )
 
@@ -130,12 +130,13 @@ func TestTopicPages(t *testing.T) {
 	pages := []struct {
 		query, first, last string
 		count              int
-	}{{"", "1", "20", 20}, {"?page=1", "1", "20", 20}, {"?page=2", "21", "40", 20}, {"?page=3", "41", "41", 1}}
+	}{{"", "1001", "1020", 20}, {"?page=1", "1001", "1020", 20}, {"?page=2", "1021", "1040", 20}, {"?page=3", "1041", "1041", 1}}
 	for _, tt := range pages {
 		_, body := p.guest.Get("/topics/100/" + tt.query)
-		numbers := strings.Split(texts(postNumber, body), ", ")
-		if len(numbers) != tt.count || numbers[0] != tt.first || numbers[len(numbers)-1] != tt.last {
-			t.Errorf("page %q has the comments %q", tt.query, numbers)
+		// The first link is the leader.
+		links := strings.Split(texts(postLink, body), ", ")
+		if len(links) != tt.count+1 || links[0] != "1000" || links[1] != tt.first || links[len(links)-1] != tt.last {
+			t.Errorf("page %q has links to the posts %q", tt.query, links)
 		}
 		for _, text := range []string{`id="post-1000"`, "<b>Ведущий</b>", "<h1>Длинная</h1>", "41 комментарий", `href="/topics/100/?page=3#post-1041"`, "13 июн 2010, 01:30"} {
 			if !strings.Contains(body, text) {
@@ -145,7 +146,7 @@ func TestTopicPages(t *testing.T) {
 		if !strings.Contains(body, "/static/js/pages.js") {
 			t.Errorf("page %q: no script", tt.query)
 		}
-		if strings.Contains(body, "Дальше") != (tt.last != "41") {
+		if strings.Contains(body, "Дальше") != (tt.last != "1041") {
 			t.Errorf("page %q: wrong link to the next page", tt.query)
 		}
 	}

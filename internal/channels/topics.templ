@@ -132,8 +132,7 @@ templ topicPage(v topicView) {
 							for _, c := range v.comments {
 								<article id={ postAnchor(c.ID) }>
 									<div class="post-head">
-										@author(c.post)
-										<a class="post-number" href={ templ.URL(postURL(c.ID)) } title="Ссылка на комментарий">#{ strconv.Itoa(c.Number) }</a>
+										@author(c)
 									</div>
 									<div class="post-body">
 										@templ.Raw(c.HTML)
@@ -152,7 +151,9 @@ templ topicPage(v topicView) {
 templ author(p post) {
 	@avatars.Avatar(p.Author, p.Avatar)
 	<strong>{ p.Author }</strong>
-	@moment(p.CreatedAt, clubtime.FormatMoment(p.CreatedAt))
+	<a class="post-date" href={ templ.URL(postURL(p.ID)) } title="Ссылка на сообщение">
+		@moment(p.CreatedAt, clubtime.FormatMoment(p.CreatedAt))
+	</a>
 }
 
 templ moment(t time.Time, text string) {

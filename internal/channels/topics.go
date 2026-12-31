@@ -35,16 +35,10 @@ type channelView struct {
 type topicView struct {
 	topic
 	leader   post
-	comments []comment
+	comments []post
 	pages    pages
 	// connected are the articles of a forum topic, or the forum topics of an article.
 	connected []connectedTopic
-}
-
-// comment has its number in the topic. The leader is not in the count.
-type comment struct {
-	post
-	Number int
 }
 
 // pages are the page numbers of a list. The address is the first page of the list, and it can have a query.
@@ -159,10 +153,7 @@ func (h handler) showTopic(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
-	view.leader = posts[0]
-	for i, p := range posts[1:] {
-		view.comments = append(view.comments, comment{p, first + i})
-	}
+	view.leader, view.comments = posts[0], posts[1:]
 	templ.Handler(topicPage(view)).ServeHTTP(w, r)
 }
 

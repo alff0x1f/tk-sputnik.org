@@ -1982,18 +1982,17 @@ dialog h2 {
   height: 2.625rem;
 }
 
-.post-head :is(time, .post-number) {
+.post-date {
   flex: none;
   color: var(--muted);
   font-size: 0.8125rem;
 }
 
-.post-number {
-  margin-left: auto;
+.post-date:not(:hover) {
   text-decoration: none;
 }
 
-.post-number:hover {
+.post-date:hover {
   color: var(--accent);
 }
 
