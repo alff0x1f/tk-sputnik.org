@@ -7,7 +7,7 @@ GOLANGCI_LINT = go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2
 
 FULL_IMAGE = $(REGISTRY)/$(IMAGE):$(TAG)
 
-.PHONY: db run generate format lint test build push build-push login phpbb-copy phpbb-trial phpbb-import wordpress-copy wordpress-trial wordpress-import
+.PHONY: db run generate format lint test build push build-push login phpbb-copy phpbb-images phpbb-trial phpbb-import wordpress-copy wordpress-trial wordpress-import
 
 db:
 	docker compose up -d --wait db
@@ -45,6 +45,10 @@ login:
 # Copies the old forum from its MySQL container into the schema «phpbb» of the local database.
 phpbb-copy:
 	set -a && . ./.env && go run ./cmd/phpbb-copy
+
+# Downloads the pictures of the old posts from other servers into «phpbb-files». It gets only what is missing.
+phpbb-images:
+	set -a && . ./.env && go run ./cmd/phpbb-images
 
 # Prints the report of a full import, but saves nothing.
 phpbb-trial:

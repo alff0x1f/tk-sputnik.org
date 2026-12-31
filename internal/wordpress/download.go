@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/alff0x1f/tk-sputnik.org/internal/fetch"
 	"github.com/alff0x1f/tk-sputnik.org/internal/media"
 )
 
@@ -31,7 +32,6 @@ const (
 	deadTries    = 2
 	firstWait    = 4 * time.Second
 	maxRefusals  = 10
-	maxFileSize  = 64 << 20
 	progressStep = 200
 )
 
@@ -211,15 +211,13 @@ type downloader struct {
 	refusals int
 }
 
-type statusError int
-
-func (e statusError) Error() string { return fmt.Sprintf("ответ %d", int(e)) }
-
-func (e statusError) isRefusal() bool {
-	return e == http.StatusForbidden || e == http.StatusTooManyRequests
+func isRefusal(status fetch.StatusError) bool {
+	return status == http.StatusForbidden || status == http.StatusTooManyRequests
 }
 
-func (e statusError) isTemporary() bool { return e == http.StatusTooManyRequests || e >= 500 }
+func isTemporary(status fetch.StatusError) bool {
+	return status == http.StatusTooManyRequests || status >= 500
+}
 
 // run returns the addresses without a file. After an error, all files that it saved are complete.
 func (d *downloader) run(ctx context.Context, addresses []string, save func(string, []byte) error) (map[string]error, error) {
@@ -273,11 +271,11 @@ func (d *downloader) isBlocked(ctx context.Context, address string, err error) b
 		return false
 	}
 	d.mu.Lock()
-	var status statusError
+	var status fetch.StatusError
 	switch {
 	case err == nil:
 		d.refusals, d.working = 0, address
-	case errors.As(err, &status) && status.isRefusal():
+	case errors.As(err, &status) && isRefusal(status):
 		d.refusals++
 	case errors.As(err, &status) || errors.Is(err, errNotImage):
 		d.refusals = 0
@@ -305,13 +303,13 @@ func (d *downloader) fetch(ctx context.Context, address string) ([]byte, error) 
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		}
-		content, err := d.get(ctx, address)
-		status, isStatus := errors.AsType[statusError](err)
+		content, err := fetch.Get(ctx, d.client, address, requestTimeout)
+		status, isStatus := errors.AsType[fetch.StatusError](err)
 		tries := maxTries
 		if !isStatus && !isGoogle(address) {
 			tries = deadTries
 		}
-		if err == nil || isStatus && !status.isTemporary() || try >= tries {
+		if err == nil || isStatus && !isTemporary(status) || try >= tries {
 			return content, err
 		}
 		select {
@@ -321,26 +319,4 @@ func (d *downloader) fetch(ctx context.Context, address string) ([]byte, error) 
 		}
 		wait *= 2
 	}
-}
-
-func (d *downloader) get(ctx context.Context, address string) (content []byte, err error) {
-	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
-	defer cancel()
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
-	if err != nil {
-		return nil, err
-	}
-	response, err := d.client.Do(request)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = response.Body.Close() }()
-	if response.StatusCode != http.StatusOK {
-		return nil, statusError(response.StatusCode)
-	}
-	content, err = io.ReadAll(io.LimitReader(response.Body, maxFileSize+1))
-	if err == nil && len(content) > maxFileSize {
-		return nil, errors.New("файл слишком большой")
-	}
-	return content, err
 }

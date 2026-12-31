@@ -126,11 +126,11 @@ internet.
 `make phpbb-images` saves the pictures and fills `phpbb.images`. The rules «Which pictures», «Addresses of one picture» and
 «Download» apply. The command gives the list of addresses of a picture in one place, because the import needs the same list.
 
-- [ ] A run against a local test server saves the good pictures, and reports a 404, an HTML page with the code 200, a damaged picture and a domain that does not answer
-- [ ] A second run asks only for what is missing, and a stopped run loses no saved file
-- [ ] The full picture wins, and the address of the tag is used if the full picture is dead
-- [ ] A redirect to a local network address does not connect
-- [ ] `phpbb-copy` keeps the rows of `phpbb.images`
+- [x] A run against a local test server saves the good pictures, and reports a 404, an HTML page with the code 200, a damaged picture and a domain that does not answer
+- [x] A second run asks only for what is missing, and a stopped run loses no saved file
+- [x] The full picture wins, and the address of the tag is used if the full picture is dead
+- [x] A redirect to a local network address does not connect
+- [x] `phpbb-copy` keeps the rows of `phpbb.images`
 
 ### Task 2: Show the pictures
 

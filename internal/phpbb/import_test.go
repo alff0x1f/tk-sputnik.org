@@ -50,6 +50,7 @@ CREATE TABLE attachments (attach_id bigint, post_msg_id bigint, in_message bigin
 	physical_filename text, extension text, attach_comment text);
 INSERT INTO attachments VALUES (1, 102, 0, 0, 'трек &amp; карта.gpx', '2_track', 'gpx', ''),
 	(2, 102, 1, 0, 'личное.jpg', '2_private', 'jpg', ''), (3, 102, 0, 1, 'черновик.jpg', '2_draft', 'jpg', '');
+CREATE TABLE images (address text PRIMARY KEY, name text NOT NULL);
 CREATE TABLE smilies (smiley_id bigint);
 CREATE TABLE poll_options (topic_id bigint)`
 
@@ -60,17 +61,19 @@ type site struct {
 	copy    string
 	media   string
 	old     string
+	images  string
 }
 
 func startSite(t *testing.T) site {
 	t.Helper()
 	mediaDir := t.TempDir()
 	pool, address := apptest.StartWithMedia(t, mediaDir)
-	s := site{t, pool, address, queryText(t, pool, "SELECT current_schema() || '_copy'"), mediaDir, t.TempDir()}
+	s := site{t, pool, address, queryText(t, pool, "SELECT current_schema() || '_copy'"), mediaDir, t.TempDir(), t.TempDir()}
 	s.exec("CREATE SCHEMA " + s.copy)
 	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), "DROP SCHEMA "+s.copy+" CASCADE") })
 	s.exec("SET LOCAL search_path = " + s.copy + ";" + oldForum)
 	s.addFile("2_track", []byte("<gpx/>"))
+	s.addPicture("http://no.post.example/a.gif", media.Name(gifContent(t), "gif"), gifContent(t))
 	return s
 }
 
@@ -87,6 +90,15 @@ func (s site) addFile(name string, content []byte) {
 	if err := os.WriteFile(filepath.Join(s.old, name), content, 0o600); err != nil {
 		s.t.Fatal(err)
 	}
+}
+
+// addPicture adds a downloaded picture.
+func (s site) addPicture(address, name string, content []byte) {
+	s.t.Helper()
+	if err := os.WriteFile(filepath.Join(s.images, name), content, 0o600); err != nil {
+		s.t.Fatal(err)
+	}
+	s.exec("INSERT INTO "+s.copy+".images VALUES ($1, $2)", address, name)
 }
 
 func (s site) options(trial bool) phpbb.Options {

@@ -229,17 +229,9 @@ func (im *importer) saveAttachment(root *os.Root, a *Attachment) error {
 	if !isPhoto && !media.IsForumFile(a.extension) {
 		return nil
 	}
-	if a.file == "" || a.file != filepath.Base(a.file) || !filepath.IsLocal(a.file) || a.file == "." {
-		return errNoFile
-	}
-	content, err := root.ReadFile(a.file)
-	switch {
-	case errors.Is(err, fs.ErrNotExist):
-		return errNoFile
-	case err != nil:
+	content, err := readFile(root, a.file)
+	if err != nil {
 		return err
-	case len(content) == 0:
-		return damagedError("пустой файл")
 	}
 	if isPhoto {
 		return im.savePhoto(a, content)
@@ -247,6 +239,21 @@ func (im *importer) saveAttachment(root *os.Root, a *Attachment) error {
 	name := media.Name(content, a.extension)
 	a.Address, a.Size = media.ForumURL(name), len(content)
 	return im.saveFile(name, func() ([]byte, error) { return content, nil })
+}
+
+// readFile returns a damagedError if the old forum has no good file with this name.
+func readFile(root *os.Root, name string) ([]byte, error) {
+	if name == "" || name != filepath.Base(name) || !filepath.IsLocal(name) || name == "." {
+		return nil, errNoFile
+	}
+	content, err := root.ReadFile(name)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return nil, errNoFile
+	case err == nil && len(content) == 0:
+		return nil, damagedError("пустой файл")
+	}
+	return content, err
 }
 
 func (im *importer) savePhoto(a *Attachment, content []byte) error {

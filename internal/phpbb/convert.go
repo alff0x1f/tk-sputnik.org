@@ -49,14 +49,17 @@ var (
 	// sometimes without the first bracket or the end of the size tag.
 	mobileMark = regexp.MustCompile(`(?:\s|<br>)*<span class="post-small"><b><i>\[? ?` +
 		`(?:Сообщение оставлено с мобильного устройства|Post made via Mobile Device) \]</i></b>(?:</span>|\[/size\])` +
-		`(?:\s*<a href="[^"]*/mobile\.png"[^>]*>[^<]*</a>)?`)
+		`(?:\s*` + mobileIcon + `)?`)
 )
+
+// mobileIcon is at the place of the icon until the end of the conversion. A post cannot have this character.
+const mobileIcon = uidMark
 
 // Convert returns safe HTML. The function resolve gives the address of the first target that exists.
 func Convert(text Text, resolve func([]Target) (string, bool)) (string, Problems) {
 	root, hasHTML := parse(text.Source, text.UID)
 	c := converter{resolve: resolve, attachments: text.Attachments, placed: map[int]bool{}}
-	result := mobileMark.ReplaceAllString(c.children(root, false), "")
+	result := strings.ReplaceAll(mobileMark.ReplaceAllString(c.children(root, false), ""), mobileIcon, "")
 	result = outerBreaks.ReplaceAllString(result, "")
 	if hasHTML {
 		result = manyBreaks.ReplaceAllString(result, "<br><br>")
@@ -91,6 +94,8 @@ func (c *converter) render(n *node, inLink bool) string {
 	switch n.tag {
 	case tagText:
 		return textHTML(n.text)
+	case tagMobile:
+		return mobileIcon
 	case tagSmiley:
 		return smiley(n.option, n.text)
 	case tagLink:
@@ -129,7 +134,7 @@ func (c *converter) render(n *node, inLink bool) string {
 	case "email":
 		return email(n, inLink)
 	case "img":
-		return image(n.text, inLink)
+		return pictureLink(n.text, inLink)
 	case "attachment":
 		return c.attachment(n, inLink)
 	}
@@ -222,7 +227,7 @@ func (c *converter) url(n *node, inLink bool) string {
 	// A link cannot be in a link, so the images come first and then the link of the source.
 	if text == "" {
 		if only := n.children[0]; len(n.children) == 1 && strings.TrimSpace(only.text) == address {
-			return image(address, false)
+			return pictureLink(address, false)
 		}
 		text = serverName(address)
 	}
@@ -235,7 +240,7 @@ func hasImage(n *node) bool {
 
 func images(n *node) string {
 	if n.tag == "img" {
-		return image(n.text, false) + " "
+		return pictureLink(n.text, false) + " "
 	}
 	var b strings.Builder
 	for _, child := range n.children {
@@ -314,7 +319,7 @@ func email(n *node, inLink bool) string {
 	return anchor("mailto:"+address, ` rel="nofollow"`, textHTML(n.text))
 }
 
-func image(address string, inLink bool) string {
+func pictureLink(address string, inLink bool) string {
 	address = strings.TrimSpace(address)
 	if !schemePattern.MatchString(address) {
 		return textHTML(address)
