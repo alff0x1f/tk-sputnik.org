@@ -199,6 +199,12 @@ function restoreAlbum(section) {
   else viewer?.close();
 }
 
+// A long section shows its first photos. An album with one section has no other days to reach, so it shows more.
+function visiblePhotos(count, single) {
+  const [limit, first] = single ? [30, 24] : [10, 8];
+  return count > limit ? first : count;
+}
+
 function renderAlbum(album) {
   const page = document.createElement('div');
   page.className = 'album';
@@ -241,6 +247,7 @@ function renderAlbum(album) {
     <p class="note">В демо доступно только начало статьи.</p></div>`);
 
   let number = 0;
+  const single = album.days.filter(day => day.photos.length).length === 1;
   for (const day of album.days) {
     if (day.title) {
       const title = document.createElement('h3');
@@ -258,6 +265,21 @@ function renderAlbum(album) {
     rows.className = 'photo-rows';
     rows.append(...day.photos.map(photo => photoLink(album, photo, ++number)));
     find('.album-photos').append(rows);
+    const visible = day.opened ? day.photos.length : visiblePhotos(day.photos.length, single);
+    const hidden = [...rows.children].slice(visible);
+    if (!hidden.length) continue;
+    for (const link of hidden) link.hidden = true;
+    const more = button(`Ещё ${hidden.length} фото${icon('down')}`, () => {
+      rows.showAll();
+      hidden[0].focus({preventScroll:true});
+    });
+    more.className = 'photos-more';
+    rows.showAll = () => {
+      day.opened = true;
+      for (const link of hidden) link.hidden = false;
+      more.remove();
+    };
+    rows.after(more);
   }
 
   const form = find('form');
@@ -406,7 +428,10 @@ function createViewer() {
       if (history.state?.overAlbum) history.back();
       else history.replaceState({key:album.key}, '', '#' + album.key);
     }
-    if (filter === album.key) feed.querySelectorAll('.photo-rows a')[number - 1]?.focus({preventScroll:true});
+    const link = filter === album.key && feed.querySelectorAll('.photo-rows a')[number - 1];
+    if (!link) return;
+    if (link.hidden) link.parentElement.showAll();
+    link.focus({preventScroll:true});
   };
 
   const touches = new Set();

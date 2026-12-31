@@ -26,8 +26,8 @@
 .album-more {margin-top:12px;gap:4px;color:var(--blue);font-weight:500}
 .album-more svg {width:16px;height:16px}
 .album h3 {margin:28px 0 12px;font-size:17px;letter-spacing:-.35px;overflow-wrap:anywhere}
-.album-photos>:is(.photo-rows,.album-day-text)+.album-day-text {margin-top:28px}
-.album-photos>.photo-rows+.photo-rows {margin-top:28px}
+.album-photos>:is(.photo-rows,.photos-more,.album-day-text)+.album-day-text {margin-top:28px}
+.album-photos>:is(.photo-rows,.photos-more)+.photo-rows {margin-top:28px}
 .album-day-text {max-width:760px;margin-bottom:14px;overflow-wrap:anywhere}
 .album footer {max-width:760px;margin:18px 0 0}
 .album-comments {margin-top:18px;border-top:1px solid var(--line)}
@@ -49,6 +49,9 @@ dialog:has(.album-report) {width:min(92vw,640px)}
 .photo-rows a:hover {opacity:.9}
 /* Takes the free space of the last row, so its photos do not stretch. */
 .photo-rows::after {flex:1000000 0 0;content:""}
+.photos-more {margin-top:12px;padding:9px 14px;border:1px solid var(--line);border-radius:10px;color:var(--blue);font-size:14px;font-weight:500}
+.photos-more:hover {background:var(--tint)}
+.photos-more svg {width:16px;height:16px}
 .photo-rows img {display:block;width:100%;height:100%;object-fit:cover}
 
 .photo-view {width:100%;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border-radius:0;overflow:hidden;background:#0d1117;color:white;touch-action:pinch-zoom}

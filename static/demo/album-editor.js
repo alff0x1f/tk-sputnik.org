@@ -131,6 +131,7 @@ function albumEditorHtml() {
     <button type="button" class="album-drop" aria-describedby="album-photo-error">${icon('photo')}<span><strong>Выберите фото или перетащите их сюда</strong>
       <small>JPEG, PNG или WebP, до ${albumPhotoLimit} фото. Разложим их по дням.</small></span></button>
     <p class="field-error" id="album-photo-error" role="alert"></p>
+    <p class="note">В длинных разделах сначала видны первые ${visiblePhotos(Infinity, false)} фото. Поставьте лучшие в начало.</p>
     <div class="album-sections"></div>
     <button type="button" class="add-section">${icon('plus')}Раздел</button>
     <div class="editor-panel">

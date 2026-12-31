@@ -14,6 +14,8 @@
 .album-drop :is(strong,small) {display:block}
 .album-drop small {margin-top:3px}
 
+.album-editor>.note {margin:-6px 0 18px}
+
 .album-section {padding:22px 0;border-top:1px solid var(--line)}
 .section-head {display:flex;align-items:center;gap:8px}
 .album-editor .section-title {flex:1;min-width:0;margin:0 0 0 -9px;padding:7px 8px;border-color:transparent;font-size:17px;font-weight:600;letter-spacing:-.35px;text-overflow:ellipsis}
