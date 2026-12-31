@@ -165,7 +165,7 @@ header .account,header .account-name {display:none}
 
 /* The collections use the space occupied by the calendar on the home page. */
 .media main {grid-column:1/-1;border-right:none;padding-right:0}
-.media #rail,.media #find,.media:not(.videos) #new {display:none}
+.media #rail,.media #find,.media:not(.videos,.photos) #new {display:none}
 .media #query {margin:0;max-width:460px;background:#f7f8fa;border-color:var(--line)}
 .media #tabs {overflow-x:auto;white-space:nowrap;margin-bottom:24px}
 @media(max-width:560px) {

@@ -137,14 +137,29 @@ const albums = [
 const albumFromKey = key => albums.find(album => album.key === key);
 
 function photoFile(album, number, small = false) {
+  if (album.files) return album.files[number - 1][small ? 'small' : 'large'];
   return `/static/demo/albums/${album.folder}/${String(number).padStart(2, '0')}${small ? '-small' : ''}.jpg`;
 }
 
-const albumFacts = album => `${escapeText(album.place)} · <span class="album-dates">${album.dates}</span>`;
+const albumKinds = ['Велопоходы', 'Зима'];
+const albumFacts = album => [escapeText(album.place), album.dates && `<span class="album-dates">${escapeText(album.dates)}</span>`]
+  .filter(Boolean).join(' · ');
+
+// Escapes the text and makes a link from each web address.
+function linkedText(value) {
+  return value.split(/(https?:\/\/[^\s<>"«»]+)/i).map((part, i) => {
+    if (i % 2 === 0) return escapeText(part);
+    let url = part.replace(/[.,;:!?…'’]+$/, '');
+    // A closing bracket belongs to the address only with its opening one.
+    while (url.endsWith(')') && url.split(')').length > url.split('(').length) url = url.slice(0, -1).replace(/[.,;:!?…'’]+$/, '');
+    if (!/^https?:\/\/[\p{L}\d]/iu.test(url)) return escapeText(part);
+    return `<a href="${escapeText(url)}" target="_blank" rel="noopener nofollow">${escapeText(url)}</a>${escapeText(part.slice(url.length))}`;
+  }).join('');
+}
 
 function renderAlbums() {
   if (tab === 'Свежее') tab = 'Все';
-  for (const kind of ['Все', ...new Set(albums.map(album => album.kind))]) {
+  for (const kind of ['Все', ...albumKinds]) {
     $('#tabs').append(button(kind, () => { tab = kind; render(); }, tab === kind));
   }
   const search = searchText(query.value.trim());
@@ -152,8 +167,8 @@ function renderAlbums() {
   grid.className = 'album-grid';
   for (const album of albums) {
     if (tab !== 'Все' && tab !== album.kind) continue;
-    const years = album.dates.match(/\d{4}/g);
-    if (!searchText([album.title, album.place, album.author, ...years].join(' ')).includes(search)) continue;
+    const years = album.dates.match(/\d{4}/g) || [];
+    if (!searchText([album.title, album.place, personName(album.author), ...years].join(' ')).includes(search)) continue;
     const card = document.createElement('a');
     card.className = 'album-card';
     card.href = '#' + album.key;
@@ -161,7 +176,7 @@ function renderAlbums() {
       <span class="album-kind" data-kind="${album.kind}">${album.kind}</span>
       <strong>${escapeText(album.title)}</strong>
       <small>${albumFacts(album)}</small>
-      <small>${escapeText(album.author)} · ${album.photos.length} фото</small>`;
+      <small>${escapeText(personName(album.author))} · ${album.photos.length} фото</small>`;
     rememberList(card, 'photo');
     grid.append(card);
   }
@@ -191,13 +206,12 @@ function renderAlbum(album) {
   page.innerHTML = `
     <a class="album-back" href="#photo">${icon('left')}Все альбомы</a>
     <div class="album-text">
-      <div class="album-author">${albumAvatar(album.author)}
-        <div><strong>${escapeText(album.author)}</strong><br><small>${album.photos.length} фото</small></div></div>
+      <div class="album-author"></div>
       <h2>${escapeText(album.title)}</h2>
       <p class="album-facts">${albumFacts(album)}</p>
-      <p>${escapeText(album.text)}</p>
+      ${album.text ? `<p>${linkedText(album.text)}</p>` : ''}
       ${album.members.length ? `<p class="album-members">Участники: ${escapeText(album.members.join(', '))}</p>` : ''}
-      <button class="album-more">Читать отчёт${icon('right')}</button>
+      ${album.report ? `<button class="album-more">Читать отчёт${icon('right')}</button>` : ''}
     </div>
     <div class="album-photos"></div>
     <footer>
@@ -222,7 +236,7 @@ function renderAlbum(album) {
   refresh();
   comments.onclick = () => find('.album-comments h2').focus();
   setUpShare(share, icon('link') + 'Скопировать ссылку', 'Ссылка на альбом');
-  find('.album-more').onclick = () => show(album.title, `<div class="album-report">
+  if (album.report) find('.album-more').onclick = () => show(album.title, `<div class="album-report">
     ${album.report.map(text => `<p>${escapeText(text)}</p>`).join('')}
     <p class="note">В демо доступно только начало статьи.</p></div>`);
 
@@ -233,6 +247,13 @@ function renderAlbum(album) {
       title.textContent = day.title;
       find('.album-photos').append(title);
     }
+    if (day.text) {
+      const text = document.createElement('p');
+      text.className = 'album-day-text';
+      text.innerHTML = linkedText(day.text);
+      find('.album-photos').append(text);
+    }
+    if (!day.photos.length) continue;
     const rows = document.createElement('div');
     rows.className = 'photo-rows';
     rows.append(...day.photos.map(photo => photoLink(album, photo, ++number)));
@@ -260,6 +281,8 @@ function albumAvatar(name) {
 }
 
 function renderAlbumPeople(page, album) {
+  page.querySelector('.album-author').innerHTML = `${albumAvatar(album.author)}
+    <div><strong>${escapeText(personName(album.author))}</strong><br><small>${album.photos.length} фото</small></div>`;
   const count = album.comments.length;
   const word = {one:'комментарий', few:'комментария'}[new Intl.PluralRules('ru').select(count)] || 'комментариев';
   page.querySelector('.album-comments h2').textContent = count + ' ' + word;

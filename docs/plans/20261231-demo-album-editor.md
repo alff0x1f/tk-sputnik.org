@@ -140,11 +140,11 @@ before the task is done. The earlier album checks (list, album page, full-screen
 The page `#new-album` with the album fields, adding of photos, sections by day with text, and publishing. The rules
 "Page", "Adding photos", "Sections by day" and "Publishing" apply. The cover is the first three photos.
 
-- [ ] Photos of several days, with a day without photos and with photos without a date, go to the correct sections; a second portion of photos does not move the first one
-- [ ] 100 photos are added while the page stays usable; damaged files, wrong formats and files above 200 are listed by name, and the others are added
-- [ ] The copies have the correct rotation and size and no metadata
-- [ ] The published album works in the list, on its page and in the full-screen view, with and without section text, and also with one photo
-- [ ] Publishing works with a login before it, during it, and after a cancelled login; a topic with photos can be published as before
+- [x] Photos of several days, with a day without photos and with photos without a date, go to the correct sections; a second portion of photos does not move the first one
+- [x] 100 photos are added while the page stays usable; damaged files, wrong formats and files above 200 are listed by name, and the others are added
+- [x] The copies have the correct rotation and size and no metadata
+- [x] The published album works in the list, on its page and in the full-screen view, with and without section text, and also with one photo
+- [x] Publishing works with a login before it, during it, and after a cancelled login; a topic with photos can be published as before
 
 ### Task 2: The author can arrange the photos
 

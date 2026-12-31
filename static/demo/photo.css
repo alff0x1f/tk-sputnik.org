@@ -3,6 +3,9 @@
 .album-cover {display:grid;grid-template:repeat(2,minmax(0,1fr))/2fr 1fr;gap:3px;aspect-ratio:3/2;margin-bottom:12px;border-radius:14px;overflow:hidden}
 .album-cover img {display:block;width:100%;height:100%;object-fit:cover;background:var(--line)}
 .album-cover img:first-child {grid-row:span 2}
+/* A new album can have only one or two photos. */
+.album-cover img:only-child {grid-column:span 2}
+.album-cover img:nth-child(2):last-child {grid-row:span 2}
 .album-kind {display:block;color:#b4533b;font-size:13px;font-weight:600}
 .album-kind[data-kind="Зима"] {color:#426fc2}
 .album-card strong {display:block;margin:3px 0 5px;font-size:17px;line-height:1.3;letter-spacing:-.35px;overflow-wrap:anywhere}
@@ -17,11 +20,15 @@
 .album-text h2 {margin:16px 0 6px;font-size:28px;line-height:1.22;letter-spacing:-.7px}
 .album-text p {margin-top:10px}
 .album-text .album-facts {margin:0;color:var(--muted)}
+.album p a {display:inline;color:var(--blue);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
 .album-text .album-members {color:var(--muted);font-size:14px}
 .album-dates {white-space:nowrap}
 .album-more {margin-top:12px;gap:4px;color:var(--blue);font-weight:500}
 .album-more svg {width:16px;height:16px}
-.album h3 {margin:28px 0 12px;font-size:17px;letter-spacing:-.35px}
+.album h3 {margin:28px 0 12px;font-size:17px;letter-spacing:-.35px;overflow-wrap:anywhere}
+.album-photos>:is(.photo-rows,.album-day-text)+.album-day-text {margin-top:28px}
+.album-photos>.photo-rows+.photo-rows {margin-top:28px}
+.album-day-text {max-width:760px;margin-bottom:14px;overflow-wrap:anywhere}
 .album footer {max-width:760px;margin:18px 0 0}
 .album-comments {margin-top:18px;border-top:1px solid var(--line)}
 .album-comments h2 {padding:14px 0;font-size:18px;border-bottom:1px solid var(--line);outline:0}

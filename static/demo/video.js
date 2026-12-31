@@ -118,10 +118,12 @@ function videoLink(item, className, html) {
 const searchText = value => value.toLowerCase().replaceAll('ё', 'е');
 
 // The Back button returns to the list with the same filter, search and scroll position.
+function saveList(key) {
+  history.replaceState({key, tab, search:query.value, scroll:window.scrollY}, '');
+}
+
 function rememberList(card, key) {
-  card.addEventListener('click', () => {
-    history.replaceState({key, tab, search:query.value, scroll:window.scrollY}, '');
-  });
+  card.addEventListener('click', () => saveList(key));
 }
 
 function renderVideos() {
