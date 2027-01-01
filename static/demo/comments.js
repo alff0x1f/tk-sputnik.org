@@ -199,6 +199,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const draftRange = IDBKeyRange.bound(draftPrefix, draftPrefix + '\uffff');
   const fields = new Map();
   let activeField = null;
+  // A text typed before the drafts are here would replace the saved draft.
+  let draftsLoaded = false;
 
   const bar = document.createElement('div');
   bar.className = 'comment-bar';
@@ -335,13 +337,14 @@ document.addEventListener('DOMContentLoaded', () => {
       addressee.hidden = !target;
       if (target) addressee.querySelector('b').textContent = nameOf(target);
       submit.disabled = sending || addingCount > 0 || isEmpty();
-      text.readOnly = sending;
+      text.readOnly = sending || !draftsLoaded;
+      form.querySelector('[data-tool=photo]').disabled = !draftsLoaded;
       fitText();
     }
 
     function place() {
       if (!parent) {
-        bar.append(root);
+        if (!root.isConnected) bar.append(root);
         return;
       }
       if (form.hidden && isEmpty()) {
@@ -427,6 +430,8 @@ document.addEventListener('DOMContentLoaded', () => {
         photos.push({...photo, url:URL.createObjectURL(photo.blob)});
         showPhotos();
         changed();
+        // The field leaves the page if the person closes it before the first photo is ready.
+        if (!root.isConnected) place();
       }
       setError([
         wrong.length ? `Не удалось добавить: ${wrong.join(', ')}. Нужны фото JPEG, PNG или WebP.` : '',
@@ -442,6 +447,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function insertText(value) {
       text.focus();
+      if (text.readOnly) return;
       if (text.value.length - (text.selectionEnd - text.selectionStart) + value.length > commentLimit) {
         setError(`В комментарии может быть до ${commentLimit} знаков.`);
         return;
@@ -463,6 +469,7 @@ document.addEventListener('DOMContentLoaded', () => {
       to ??= document.getElementById(draft.to) ? draft.to : null;
       place();
       refresh();
+      if (activeField === field) text.setSelectionRange(text.value.length, text.value.length);
     }
 
     function expand() {
@@ -700,12 +707,21 @@ document.addEventListener('DOMContentLoaded', () => {
   // The comments above the target of the address were not there when the browser scrolled to it.
   if (location.hash && performance.getEntriesByType('navigation')[0]?.type === 'navigate') location.replace(location.href);
 
-  draftStore('readonly', store => store.getAll(draftRange)).then(drafts => {
-    for (const draft of drafts) {
-      const parent = draft.key.slice(draftPrefix.length);
-      if (!parent || document.getElementById(parent)) fieldOf(parent).restore(draft);
+  async function loadDrafts() {
+    try {
+      const drafts = await draftStore('readonly', store => store.getAll(draftRange));
+      await Promise.all(drafts.map(draft => {
+        const parent = draft.key.slice(draftPrefix.length);
+        return (!parent || document.getElementById(parent)) && fieldOf(parent).restore(draft);
+      }));
+    } catch {
+      // Without the database a person can still write, and a failed save shows its own message.
     }
-  }).catch(() => {});
+    draftsLoaded = true;
+    fields.forEach(field => field.refresh());
+  }
+
+  loadDrafts();
   keepPhotos();
   deleteUnused().catch(() => {});
 });
