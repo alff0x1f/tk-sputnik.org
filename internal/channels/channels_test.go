@@ -83,6 +83,9 @@ func start(t *testing.T) (*pgxpool.Pool, string, people) {
 		('Склад', 'Дела клуба', 3, 'members', NULL, NULL, true),
 		('Тайна', 'Общие планы 100%', 2, 'group', 1, NULL, true),
 		('Архив', 'Общие бумаги', 1, 'all', NULL, now(), true)`)
+	// The tests give low IDs to their own topics and posts. On the site, new IDs are also above all others.
+	exec(t, pool, "ALTER SEQUENCE topics_id_seq RESTART 10000")
+	exec(t, pool, "ALTER SEQUENCE posts_id_seq RESTART 100000")
 	return pool, address, p
 }
 

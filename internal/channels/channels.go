@@ -48,6 +48,7 @@ func Routes(router *routegroup.Bundle, log *slog.Logger, db DB) {
 	mux.HandleFunc("GET "+ui.ArticlesPath+"{$}", h.listArticles)
 	mux.HandleFunc("GET "+ui.TopicsPath+"{$}", h.listDiscussions)
 	mux.HandleFunc("GET "+ui.TopicsPath+"{id}/{$}", h.showTopic)
+	mux.HandleFunc("POST "+ui.TopicsPath+"{id}/comments", h.addComment)
 	mux.HandleFunc("GET "+postsPath+"{id}/{$}", h.showPost)
 	mux.HandleFunc("GET "+oldPath+"viewtopic.php", h.showOld(true))
 	mux.HandleFunc("GET "+oldPath+"viewforum.php", h.showOld(false))

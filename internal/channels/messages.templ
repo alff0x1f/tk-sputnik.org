@@ -1,0 +1,125 @@
+package channels
+
+import (
+	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
+	"github.com/alff0x1f/tk-sputnik.org/internal/avatars"
+	"github.com/alff0x1f/tk-sputnik.org/internal/smilies"
+	"strconv"
+)
+
+var emoji = []string{"😀", "😄", "😂", "🤣", "😊", "😉", "😍", "😎", "🤔", "😅", "😢", "😭", "😡", "😱", "🤯", "🥳", "🤗", "🙄", "😴",
+	"👍", "👎", "👏", "🙏", "💪", "👌", "🤝", "👋", "❤️", "🔥", "🎉", "⭐", "✅", "⛺", "🏔️", "🚴", "🥾", "🛶", "⛷️", "🧗", "☀️", "🌧️"}
+
+const (
+	iconClose  = "m6 6 12 12M18 6 6 18"
+	iconDown   = "m6 9 6 6 6-6"
+	iconMember = "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"
+	iconSmiley = "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 14q4 5 8 0M9 9h.01M15 9h.01"
+)
+
+templ icon(path string) {
+	<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ path }></path></svg>
+}
+
+func groupID(parentID int64) string { return "replies-" + strconv.FormatInt(parentID, 10) }
+
+templ commentGroup(g group, open bool) {
+	@comment(g.comment, open)
+	if len(g.replies) > 0 {
+		<div
+			class="replies"
+			id={ groupID(g.comment.ID) }
+			data-parent={ strconv.FormatInt(g.comment.ID, 10) }
+			role="group"
+			aria-label={ "Ответы на комментарий " + g.comment.Author }
+		>
+			for _, reply := range g.replies {
+				@comment(reply, open)
+			}
+		</div>
+	}
+}
+
+// afterName separates the name of the answered person from the text.
+func (p post) afterName() string {
+	if p.HasText {
+		return ", "
+	}
+	return ""
+}
+
+// comment has the button for replies only in an open topic.
+templ comment(p post, open bool) {
+	<article id={ postAnchor(p.ID) }>
+		<div class="post-head">
+			@author(p)
+		</div>
+		<div class="post-body">
+			if p.ReplyToID != 0 {
+				<a class="reply-to" href={ templ.URL("#" + postAnchor(p.ReplyToID)) }>{ p.ReplyToAuthor }</a>{ p.afterName() }
+			}
+			@templ.Raw(p.HTML)
+		</div>
+		if open {
+			<button type="button" class="respond">Ответить</button>
+		}
+	</article>
+}
+
+// commentBar stays at the bottom of the window. The script puts a copy of the field there and into the groups of replies.
+templ commentBar(topicID int64, user auth.User) {
+	<div
+		class="comment-bar"
+		data-address={ topicURL(topicID) + "comments" }
+		data-topic={ strconv.FormatInt(topicID, 10) }
+		data-user={ strconv.FormatInt(user.ID, 10) }
+		data-text-limit={ strconv.Itoa(commentLimit) }
+	></div>
+	<template id="comment-field">
+		<div class="comment-field">
+			<button type="button" class="field-line">
+				if user.ID == 0 {
+					<span class="avatar">
+						@icon(iconMember)
+					</span>
+				} else {
+					@avatars.Avatar(user.Username, user.Avatar)
+				}
+				<span class="field-hint"></span>
+			</button>
+			<form hidden>
+				<div class="field-to" hidden>
+					Ответ для <b></b>
+					<button type="button" aria-label="Убрать имя" title="Убрать имя">
+						@icon(iconClose)
+					</button>
+				</div>
+				<textarea rows="2"></textarea>
+				<p class="field-error" role="alert"></p>
+				<div class="field-smilies" role="group" aria-label="Смайлики" hidden>
+					for _, character := range emoji {
+						<button type="button" data-insert={ character }>{ character }</button>
+					}
+					@oldSmilies()
+				</div>
+				<div class="field-tools">
+					<button type="button" data-tool="smiley" aria-label="Смайлики" title="Смайлики" aria-expanded="false">
+						@icon(iconSmiley)
+					</button>
+					<button class="button button-primary">Отправить</button>
+				</div>
+			</form>
+		</div>
+	</template>
+	<script type="module" src="/static/js/comments.js"></script>
+}
+
+templ oldSmilies() {
+	for _, name := range smilies.Names() {
+		{{ code := smilies.Code(name) }}
+		{{ image, _ := smilies.Image(name, code) }}
+		<button type="button" data-insert={ code } title={ code }>
+			@templ.Raw(image)
+		</button>
+	}
+}

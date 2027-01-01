@@ -38,17 +38,26 @@ type topic struct {
 	Closed      bool
 	ChannelID   int64
 	ChannelName string
-	LastPostID  int64
-	Comments    int
+	// LastGroupID is the last first-level comment, or the leader of a topic without comments.
+	LastGroupID int64
+	// Comments includes the replies. Groups are only the first-level comments.
+	Comments, Groups int
 }
 
-// post has the fields in the order of the columns in listPosts.
+// post has the fields in the order of the columns in selectPosts.
 type post struct {
 	ID        int64
 	Author    string
 	Avatar    string
 	HTML      string
 	CreatedAt time.Time
+	// HasText is false for a comment that has only photos.
+	HasText bool
+	// ParentID is 0 for the leader and for a first-level comment.
+	ParentID int64
+	// ReplyToID is 0 if the reply answers the first-level comment.
+	ReplyToID     int64
+	ReplyToAuthor string
 }
 
 // postAuthor is the name of the author of the post p. The user u can be missing.
@@ -129,10 +138,12 @@ func listVisibleTopics(ctx context.Context, db DB, userID int64, onlyUnanswered 
 
 // findTopic returns pgx.ErrNoRows if the person cannot see the topic.
 func findTopic(ctx context.Context, db DB, userID, id int64) (topic, error) {
-	rows, err := db.Query(ctx, `SELECT t.id, t.title, t.closed, c.id, c.name, p.last_id, p.comments
+	rows, err := db.Query(ctx, `SELECT t.id, t.title, t.closed, c.id, c.name, p.last_group, p.comments, p.groups
 		FROM topics t JOIN channels c ON c.id = t.channel_id
 		JOIN LATERAL (
-			SELECT max(id) AS last_id, count(*) - 1 AS comments FROM posts WHERE topic_id = t.id HAVING count(*) > 0
+			SELECT max(id) FILTER (WHERE parent_id IS NULL) AS last_group, count(*) - 1 AS comments,
+				count(*) FILTER (WHERE parent_id IS NULL) - 1 AS groups
+			FROM posts WHERE topic_id = t.id HAVING count(*) > 0
 		) p ON true
 		WHERE `+visible+" AND t.id = $2", userID, id)
 	if err != nil {
@@ -141,10 +152,11 @@ func findTopic(ctx context.Context, db DB, userID, id int64) (topic, error) {
 	return pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[topic])
 }
 
-// findPost returns the topic of the post and the count of the posts before it.
+// findPost returns the topic of the post and the count of the first-level comments up to its group. It is 0 for the leader.
 // The error is pgx.ErrNoRows if the person cannot see the post.
 func findPost(ctx context.Context, db DB, userID, id int64) (topicID int64, position int, err error) {
-	rows, err := db.Query(ctx, `SELECT t.id, (SELECT count(*) FROM posts WHERE topic_id = t.id AND id < p.id)
+	rows, err := db.Query(ctx, `SELECT t.id, (SELECT count(*) - 1 FROM posts
+			WHERE topic_id = t.id AND parent_id IS NULL AND id <= coalesce(p.parent_id, p.id))
 		FROM posts p JOIN topics t ON t.id = p.topic_id JOIN channels c ON c.id = t.channel_id
 		WHERE `+visible+" AND p.id = $2", userID, id)
 	if err != nil {
@@ -161,11 +173,19 @@ func findPost(ctx context.Context, db DB, userID, id int64) (topicID int64, posi
 	return topicID, position, err
 }
 
-// listPosts returns the leader and the comments of one page. The first argument is the position of the first comment.
+const selectPosts = `SELECT p.id, ` + postAuthor + `, coalesce(u.avatar, ''), p.html, p.created_at, coalesce(p.source, '') <> '',
+		coalesce(p.parent_id, 0), coalesce(p.reply_to_id, 0), coalesce(answered.username, '')
+	FROM posts p LEFT JOIN users u ON u.id = p.author_id
+	LEFT JOIN posts r ON r.id = p.reply_to_id LEFT JOIN users answered ON answered.id = r.author_id
+	WHERE p.topic_id = $1 AND `
+
+// listPosts returns the leader and the groups of one page. The first argument is the position of the first group.
 func listPosts(ctx context.Context, db DB, topicID int64, first int) ([]post, error) {
-	const selectPosts = `SELECT p.id, ` + postAuthor + `, coalesce(u.avatar, ''), p.html, p.created_at
-		FROM posts p LEFT JOIN users u ON u.id = p.author_id WHERE p.topic_id = $1 ORDER BY p.id`
-	rows, err := db.Query(ctx, "("+selectPosts+" LIMIT 1) UNION ALL ("+selectPosts+" LIMIT $2 OFFSET $3) ORDER BY 1",
+	rows, err := db.Query(ctx, `WITH page AS (
+			(SELECT id FROM posts WHERE topic_id = $1 ORDER BY id LIMIT 1)
+			UNION ALL
+			(SELECT id FROM posts WHERE topic_id = $1 AND parent_id IS NULL ORDER BY id LIMIT $2 OFFSET $3)
+		) `+selectPosts+`coalesce(p.parent_id, p.id) IN (SELECT id FROM page) ORDER BY coalesce(p.parent_id, p.id), p.id`,
 		topicID, commentsOnPage, first)
 	if err != nil {
 		return nil, fmt.Errorf("select posts: %w", err)

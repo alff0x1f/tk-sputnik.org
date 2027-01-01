@@ -126,23 +126,19 @@ templ topicPage(v topicView) {
 					} else {
 						<div class="list-head">
 							<h2>{ strconv.Itoa(v.topic.Comments) } { plural(v.topic.Comments, "комментарий", "комментария", "комментариев") }</h2>
-							@pageNumbers("Страницы комментариев", v.pages, v.pages.url(v.pages.last)+"#"+postAnchor(v.LastPostID))
+							@pageNumbers("Страницы комментариев", v.pages, v.pages.url(v.pages.last)+"#"+postAnchor(v.LastGroupID))
 						</div>
 						<div data-page={ strconv.Itoa(v.pages.current) }>
-							for _, c := range v.comments {
-								<article id={ postAnchor(c.ID) }>
-									<div class="post-head">
-										@author(c)
-									</div>
-									<div class="post-body">
-										@templ.Raw(c.HTML)
-									</div>
-								</article>
+							for _, g := range v.groups {
+								@commentGroup(g, !v.Closed)
 							}
 						</div>
 						@nextPage(v.pages)
 					}
 				</div>
+				if !v.Closed {
+					@commentBar(v.ID, v.user)
+				}
 			</main>
 		</div>
 	}

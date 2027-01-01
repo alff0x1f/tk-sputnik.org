@@ -96,6 +96,7 @@ async function load(link) {
     link.replaceWith(block, ...(next ? [next] : []));
     if (next) observer.observe(next);
     update();
+    document.dispatchEvent(new CustomEvent('page-load', {detail: loaded}));
   } catch (error) {
     // The link stays on the page and works.
     console.warn('load the next page', error);

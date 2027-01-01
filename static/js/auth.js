@@ -1,4 +1,6 @@
 const dialog = document.getElementById('auth-dialog');
+// The page that the person wanted before the login. It is empty for the open page.
+let wantedAddress = '';
 
 function showPanel(name) {
   for (const panel of dialog.querySelectorAll('[data-panel]')) {
@@ -7,10 +9,25 @@ function showPanel(name) {
   dialog.querySelector(`[data-panel="${name}"] input`).focus();
 }
 
-document.getElementById('login-open').addEventListener('click', () => {
+function openDialog(address) {
+  wantedAddress = address;
   dialog.showModal();
   showPanel('login');
-});
+}
+
+function openWantedPage() {
+  const next = new URL(wantedAddress || location.href, location.href);
+  if (next.pathname !== location.pathname) {
+    location.assign(next);
+    return;
+  }
+  // A new fragment does not load the page again.
+  if (wantedAddress) history.replaceState(null, '', next);
+  location.reload();
+}
+
+document.getElementById('login-open').addEventListener('click', () => openDialog(''));
+document.addEventListener('login-request', event => openDialog(event.detail));
 
 dialog.addEventListener('click', event => {
   if (event.target.closest('[data-close]')) dialog.close();
@@ -34,7 +51,7 @@ dialog.addEventListener('submit', async event => {
   try {
     const response = await fetch(form.action, {method: 'POST', body: new URLSearchParams(new FormData(form))});
     if (response.status === 204) {
-      location.reload();
+      openWantedPage();
       return;
     }
     if (response.status !== 422) throw new Error(`status ${response.status}`);

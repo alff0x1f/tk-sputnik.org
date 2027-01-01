@@ -19,7 +19,7 @@ import (
 const (
 	postsPath    = "/posts/"
 	topicsOnPage = 25
-	// commentsOnPage does not include the leader, which is on every page.
+	// commentsOnPage counts only the first-level comments. The leader is on every page.
 	commentsOnPage = 20
 )
 
@@ -34,11 +34,32 @@ type channelView struct {
 
 type topicView struct {
 	topic
-	leader   post
-	comments []post
-	pages    pages
+	// user is empty for a guest.
+	user   auth.User
+	leader post
+	groups []group
+	pages  pages
 	// connected are the articles of a forum topic, or the forum topics of an article.
 	connected []connectedTopic
+}
+
+// group is a first-level comment with its replies.
+type group struct {
+	comment post
+	replies []post
+}
+
+func groupPosts(posts []post) []group {
+	var groups []group
+	for _, p := range posts {
+		if p.ParentID == 0 {
+			groups = append(groups, group{comment: p})
+		} else {
+			last := &groups[len(groups)-1]
+			last.replies = append(last.replies, p)
+		}
+	}
+	return groups
 }
 
 // pages are the page numbers of a list. The address is the first page of the list, and it can have a query.
@@ -91,7 +112,7 @@ func postURL(id int64) string { return postsPath + strconv.FormatInt(id, 10) + "
 
 func postAnchor(id int64) string { return "post-" + strconv.FormatInt(id, 10) }
 
-// postPageURL returns the address of the post in its topic. The position of the leader is 0.
+// postPageURL returns the address of the post in its topic. The position is from findPost.
 func postPageURL(topicID, postID int64, position int) string {
 	list := pages{address: topicURL(topicID)}
 	return list.url(max(1, (position+commentsOnPage-1)/commentsOnPage)) + "#" + postAnchor(postID)
@@ -138,7 +159,7 @@ func (h handler) showTopic(w http.ResponseWriter, r *http.Request) {
 		h.failFind(w, r, "topic", err)
 		return
 	}
-	view := topicView{topic: t, pages: newPages(topicURL(id), page, t.Comments, commentsOnPage)}
+	view := topicView{topic: t, user: user, pages: newPages(topicURL(id), page, t.Groups, commentsOnPage)}
 	if page > view.pages.last {
 		http.NotFound(w, r)
 		return
@@ -153,7 +174,7 @@ func (h handler) showTopic(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
-	view.leader, view.comments = posts[0], posts[1:]
+	view.leader, view.groups = posts[0], groupPosts(posts[1:])
 	templ.Handler(topicPage(view)).ServeHTTP(w, r)
 }
 

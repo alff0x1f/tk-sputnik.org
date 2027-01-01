@@ -111,11 +111,11 @@ Every task includes tests for its behavior, and all these commands pass before t
 
 The topic page has the bottom field and groups of replies, with text, smileys and drafts. Photos come in Task 3.
 
-- [ ] a comment from the first page opens on the last page, and a reply appears in its group without a move of the page
-- [ ] pages, counts and `/posts/<id>/` are correct for topics with groups and for old topics without them
-- [ ] the server rejects guests, hidden channels, closed topics, wrong parents and text over the limit
-- [ ] the same message sent two times gives one comment, and a failed request loses no text
-- [ ] a draft comes back in its own field, and only for its own account
+- [x] a comment from the first page opens on the last page, and a reply appears in its group without a move of the page
+- [x] pages, counts and `/posts/<id>/` are correct for topics with groups and for old topics without them
+- [x] the server rejects guests, hidden channels, closed topics, wrong parents and text over the limit
+- [x] the same message sent two times gives one comment, and a failed request loses no text
+- [x] a draft comes back in its own field, and only for its own account
 
 ### Task 2: Members write topics in the visual editor
 

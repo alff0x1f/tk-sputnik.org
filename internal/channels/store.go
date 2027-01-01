@@ -10,8 +10,9 @@ import (
 	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
 )
 
-// DB is the part of the connection pool that this package uses.
+// DB is the part of the connection pool that this package uses. A transaction has the same methods.
 type DB interface {
+	Begin(ctx context.Context) (pgx.Tx, error)
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
