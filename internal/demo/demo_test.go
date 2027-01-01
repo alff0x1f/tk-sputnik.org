@@ -1,0 +1,63 @@
+package demo
+
+import (
+	"io/fs"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/alff0x1f/tk-sputnik.org/static"
+)
+
+func read(t *testing.T, files fs.FS, name string) string {
+	t.Helper()
+	data, err := fs.ReadFile(files, name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+func TestPageAssets(t *testing.T) {
+	names, err := fs.Glob(pages, "*.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	asset := regexp.MustCompile(`(?:src|href)="/static/([^"]+)"`)
+	for _, name := range names {
+		html := read(t, pages, name)
+		for _, match := range asset.FindAllStringSubmatch(html, -1) {
+			if _, err := fs.Stat(static.Files, match[1]); err != nil {
+				t.Errorf("%s: %v", name, err)
+			}
+		}
+		if !strings.HasPrefix(name, "topic-") {
+			continue
+		}
+		for _, script := range []string{"compose.js", "home.js", "comments.js"} {
+			if !strings.Contains(html, `<script defer src="/static/demo/`+script+`">`) {
+				t.Errorf("%s does not load %s", name, script)
+			}
+		}
+	}
+}
+
+// The demo must never give an invented text to a real author of the old forum.
+func TestSampleReplies(t *testing.T) {
+	home := read(t, static.Files, "demo/home.js")
+	members := read(t, static.Files, "demo/members.js")
+	sample := regexp.MustCompile(`\{id:'sample-\d+', parent:'(post-\d+)',(?: to:'sample-\d+',)? page:(\d), author:'([^']+)'`)
+	samples := sample.FindAllStringSubmatch(home, -1)
+	if len(samples) != 7 {
+		t.Fatalf("found %d sample replies, want 7", len(samples))
+	}
+	for _, match := range samples {
+		parent, page, author := match[1], match[2], match[3]
+		if !strings.Contains(read(t, pages, "topic-"+page+".html"), `<article id="`+parent+`">`) {
+			t.Errorf("page %s has no comment %s", page, parent)
+		}
+		if !strings.Contains(members, "['"+author+"',") {
+			t.Errorf("%s is not an invented member", author)
+		}
+	}
+}

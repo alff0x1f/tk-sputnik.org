@@ -91,18 +91,54 @@ posts.push(
    title:'Веломаршрут вдоль реки Миасс', text:'Собираю трек от города до водохранилища.',
    replies:[{author:'Елена Миронова', text:'Проверили северный берег. Мост у посёлка уже открыли.'}]}
 );
-// The full-length demo discussion spans several pages in this tab.
-const demoReplies = JSON.parse(sessionStorage.getItem('club:1294:replies') || '[]');
+function readSession(key) {
+  try {
+    return JSON.parse(sessionStorage.getItem(key));
+  } catch {
+    return null;
+  }
+}
+
+// Replies of invented members in the order of the topic. The minutes count back from the last forum comment.
+const sampleReplies = [
+  {id:'sample-1', parent:'post-23811', page:1, author:'Ольга Власова', minutes:1300,
+   text:'Сколько времени закладывать на эти 45 км с грузом? Хочу понять, успеем ли до темноты.'},
+  {id:'sample-2', parent:'post-23811', to:'sample-1', page:1, author:'Тимофей Виноградов', minutes:1180,
+   text:'с рюкзаками и остановками считайте часа четыре.'},
+  {id:'sample-3', parent:'post-24982', page:1, author:'Алиса Зимина', minutes:50, fresh:true,
+   text:'Красиво! До смотровой можно доехать на велосипеде или лучше дойти пешком?'},
+  {id:'sample-4', parent:'post-25520', page:3, author:'Степан Жуков', minutes:700,
+   text:'Если ночевать у реки, питьевую воду лучше взять с собой.'},
+  {id:'sample-5', parent:'post-25544', page:3, author:'Юлия Лебедева', minutes:30, fresh:true,
+   text:'Спасибо за координаты! Сохраню точку в навигатор.'},
+  {id:'sample-6', parent:'post-26144', page:5, author:'Ксения Воробьёва', minutes:190,
+   text:'И в мягких пакетах он весит меньше, чем в банках.'},
+  {id:'sample-7', parent:'post-26411', page:5, author:'Ирина Богданова', minutes:12, fresh:true,
+   text:'После похода осмотрите ещё и одежду: клещи часто остаются на ней.'}
+];
+
+const commentsKey = 'club:1294:comments';
+function readComments() {
+  const saved = readSession(commentsKey);
+  return Array.isArray(saved) ? saved : [];
+}
+
 const demoTopic = {
   url:document.body.dataset.topicUrl, author:'Uralla', channel:4, type:'chat',
   title:'12 июня. Нугуш, Куперля, Пятилистник. Вокруг вдхр.',
   text:'Хочется проехать вокруг Нугушского вдхр. с заездом, зафотом и заныром в Куперле и Пятилистнике.',
-  time:'Вчера', activity:demoReplies.length ? 'сейчас' : '5 мин', likes:0,
-  replies:[{author:'Emileous',text:'Трек, остался у кого-нибудь? Приложите, плиз.'}, ...demoReplies],
-  replyCount:101 + demoReplies.length,
+  time:'Вчера', likes:0,
   unread:sessionStorage.getItem('club:1294:start') ? 0 : 12,
   saved:sessionStorage.getItem('club:1294:saved') === 'true'
 };
+function fillDemoTopic() {
+  const comments = readComments();
+  demoTopic.activity = comments.length ? 'сейчас' : '5 мин';
+  demoTopic.replies = [...sampleReplies, {author:'Emileous', text:'Трек, остался у кого-нибудь? Приложите, плиз.'},
+    ...comments.map(({text}) => ({mine:true, text}))];
+  demoTopic.replyCount = 101 + sampleReplies.length + comments.length;
+}
+fillDemoTopic();
 posts.splice(4, 0, demoTopic);
 const newTopicFromKey = key => posts.find(post => post.key && post.key === key);
 function toggleSaved(post) {
@@ -131,13 +167,18 @@ function button(label, action, selected = false) {
   return el;
 }
 const accounts = document.querySelectorAll('.account');
-let profile = null;
+const profileKey = 'club:profile';
+function readProfile() {
+  const saved = readSession(profileKey);
+  return saved?.displayName ? saved : null;
+}
+let profile = readProfile();
 
 function initials(name) {
   return name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase();
 }
 
-function updateAccount() {
+function showAccount() {
   for (const account of accounts) {
     account.innerHTML = profile
       ? `<span class="avatar">${escapeText(initials(profile.displayName))}</span><span class="account-name">${escapeText(profile.displayName)}</span>`
@@ -146,7 +187,15 @@ function updateAccount() {
     account.title = profile ? 'Настройки аккаунта · ' + profile.displayName : 'Войти';
     account.setAttribute('aria-label', account.title);
   }
+}
+if (profile) showAccount();
+
+function updateAccount() {
+  if (profile) sessionStorage.setItem(profileKey, JSON.stringify(profile));
+  else sessionStorage.removeItem(profileKey);
+  showAccount();
   dialog.close();
+  document.dispatchEvent(new Event('profile-change'));
   if (feed) {
     fillTasks();
     render();
@@ -182,6 +231,14 @@ function openAccount(after) {
   };
 }
 for (const account of accounts) account.onclick = () => openAccount();
+
+// The Back button can show an old copy of this page, without the changes from the next pages.
+addEventListener('pageshow', event => {
+  if (!event.persisted) return;
+  profile = readProfile();
+  fillDemoTopic();
+  updateAccount();
+});
 
 let filter = 'home';
 let tab = 'Свежее';

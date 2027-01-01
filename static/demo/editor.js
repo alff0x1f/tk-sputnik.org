@@ -29,38 +29,6 @@ async function loadEditorLibraries() {
   if (!window.Squire) await loadScript('/static/vendor/squire/squire.js');
 }
 
-// The draft is in IndexedDB because localStorage is too small for photos.
-let draftDatabase = null;
-let draftWork = Promise.resolve();
-
-function openDraftDatabase() {
-  draftDatabase ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open('club-demo', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore('drafts');
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => {
-      draftDatabase = null;
-      reject(request.error);
-    };
-  });
-  return draftDatabase;
-}
-
-// Each step waits for the one before it, so an old save never comes after a delete.
-function draftStore(mode, action) {
-  const step = draftWork.then(async () => {
-    const database = await openDraftDatabase();
-    return new Promise((resolve, reject) => {
-      const transaction = database.transaction('drafts', mode);
-      const request = action(transaction.objectStore('drafts'));
-      transaction.oncomplete = () => resolve(request.result);
-      transaction.onerror = transaction.onabort = () => reject(transaction.error);
-    });
-  });
-  draftWork = step.catch(() => {});
-  return step;
-}
-
 const readDraft = () => draftStore('readonly', store => store.get('topic'));
 const writeDraft = draft => draftStore('readwrite', store => store.put(draft, 'topic'));
 const deleteDraft = () => draftStore('readwrite', store => store.delete('topic'));
@@ -206,7 +174,6 @@ function addPhoto(blob, id = Date.now().toString(36) + '-' + Math.random().toStr
 }
 
 const channelLabel = id => id === null ? 'Выберите канал' : channelMark(id) + channels[id];
-const modifier = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
 const toolbarGroups = [
   [['bold', 'Жирный', 'B'], ['italic', 'Курсив', 'I'], ['underline', 'Подчёркнутый', 'U'], ['strike', 'Зачёркнутый']],
   [['heading', 'Подзаголовок'], ['bullets', 'Маркированный список'], ['numbers', 'Нумерованный список'], ['quote', 'Цитата']],

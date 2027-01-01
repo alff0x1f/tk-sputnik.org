@@ -98,11 +98,11 @@ Every task includes tests for its behavior, and all these commands pass before t
 
 A person logs in once, writes comments in the bottom field and replies inside the groups. The sample replies are there, without the marks for new ones. The dialog is gone.
 
-- [ ] the demo login stays after a change of page, and a guest who logs in gets the field that they wanted
-- [ ] a comment from page 1 appears at the end of page 6, and a reply appears in its group without a move of the page
-- [ ] a reply to a reply stays on the second level, and the name at its start opens the original reply
-- [ ] each draft comes back after a page load in its own field
-- [ ] the count in the topic, the participants and the topic list on `/demo/` agree
+- [x] the demo login stays after a change of page, and a guest who logs in gets the field that they wanted
+- [x] a comment from page 1 appears at the end of page 6, and a reply appears in its group without a move of the page
+- [x] a reply to a reply stays on the second level, and the name at its start opens the original reply
+- [x] each draft comes back after a page load in its own field
+- [x] the count in the topic, the participants and the topic list on `/demo/` agree
 
 ### Task 2: Comments have photos and smileys
 

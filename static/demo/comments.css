@@ -1,0 +1,43 @@
+main:has(>.comment-bar) {display:flex;flex-direction:column;min-height:100dvh;padding-bottom:0}
+html:has(.comment-bar) {scroll-padding-bottom:80px}
+.comment-bar {position:sticky;bottom:0;z-index:1;margin-top:auto;padding:10px 0 14px;background:white}
+.comment-bar .comment-field {border:1px solid #cdd3dc;border-radius:14px;box-shadow:0 2px 12px #101a2b14}
+.comment-field:focus-within {border-color:var(--blue)}
+
+.field-line {display:flex;width:100%;padding:8px 12px;text-align:left;border-radius:inherit;color:var(--muted)}
+.field-line:hover {background:#f6f7fa;color:var(--muted)}
+.field-line .avatar {width:30px;height:30px;flex:none;font-size:12px}
+.field-line .avatar svg {width:18px;height:18px}
+.field-hint {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.field-hint b {margin-right:6px;font-size:13px;font-weight:600;color:#b3261e}
+.comment-field form {padding:10px 12px}
+.comment-field textarea {display:block;field-sizing:content;min-height:52px;max-height:40vh;margin:0;padding:2px;border:0;
+  resize:none;outline:none;overflow:auto;line-height:1.5}
+.comment-field .field-error {margin:8px 2px 0;color:#b3261e;font-size:14px}
+.comment-field .field-error:empty {display:none}
+.field-to {display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:13px;color:var(--muted)}
+.field-to b {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--ink)}
+.comment-field .field-to button {margin:0;padding:6px;border-radius:50%}
+.field-to button:hover {background:var(--tint)}
+.field-to svg {width:12px;height:12px}
+.field-tools {display:flex;align-items:center;gap:4px;margin-top:8px}
+.field-tools button {margin:0}
+.field-tools .primary {margin-left:auto;padding:8px 14px}
+.field-tools .primary:disabled {opacity:.4;cursor:default}
+
+.thread article:has(+.replies) {border-bottom:0}
+.replies {margin:0 0 0 46px;padding:0 0 16px 16px;border-bottom:1px solid var(--line);position:relative}
+.replies::before {content:'';position:absolute;inset:0 auto 16px 0;width:2px;border-radius:1px;background:var(--line)}
+.thread .replies article {padding:10px 0;border:0}
+.replies .avatar {width:28px;height:28px;font-size:11px}
+.replies .post-body,.replies .respond {margin-left:38px}
+.replies .comment-field {margin-top:8px;border:1px solid #cdd3dc;border-radius:14px;scroll-margin:80px 0 16px}
+.comment-text {white-space:pre-wrap}
+
+@media(max-width:760px) {
+  .comment-bar {padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  /* iOS zooms the page for a field with smaller text. */
+  .comment-field textarea {font-size:16px}
+  .replies {margin-left:4px;padding-left:12px}
+  .replies .post-body,.replies .respond {margin-left:0}
+}
