@@ -150,14 +150,29 @@ func (c *converter) attachment(n *node, inLink bool) string {
 		}
 		content = c.attachments[number].line(inLink)
 	}
+	return attachmentSpan(content)
+}
+
+func attachmentSpan(content string) string {
 	return `<span class="post-attachment">` + content + "</span>"
 }
 
 // isBlock is true if a node has its own space above and below.
 func (c *converter) isBlock(n *node) bool {
-	return slices.Contains(blockTags, n.tag) || n.tag == "attachment" && slices.ContainsFunc(c.attachments, func(a Attachment) bool {
-		return a.isPhoto() && a.Name == strings.TrimSpace(n.text)
-	})
+	switch n.tag {
+	case "attachment":
+		return slices.ContainsFunc(c.attachments, func(a Attachment) bool {
+			return a.isPhoto() && a.Name == strings.TrimSpace(n.text)
+		})
+	case "img":
+		return !c.isLost(n) && !isInline(c.copyOf(n))
+	case "url":
+		// The space around a picture is the same with a link.
+		return slices.ContainsFunc(n.children, c.isBlock) && !slices.ContainsFunc(n.children, func(child *node) bool {
+			return !c.isBlock(child) && (child.tag != tagText || strings.TrimSpace(child.text) != "")
+		})
+	}
+	return slices.Contains(blockTags, n.tag)
 }
 
 // damagedError is a problem of one attachment, not of this computer.
@@ -174,9 +189,7 @@ func (im *importer) saveAttachments(ctx context.Context) error {
 		return err
 	}
 	defer func() { _ = root.Close() }()
-	group, ctx := errgroup.WithContext(ctx)
-	// The other processors are for the site.
-	group.SetLimit(max(1, runtime.GOMAXPROCS(0)/2))
+	group, ctx := workers(ctx)
 	type result struct {
 		post       int64
 		attachment *Attachment
@@ -224,22 +237,21 @@ func (im *importer) saveAttachments(ctx context.Context) error {
 	return nil
 }
 
+// workers leaves a half of the processors to the site.
+func workers(ctx context.Context) (*errgroup.Group, context.Context) {
+	group, ctx := errgroup.WithContext(ctx)
+	group.SetLimit(max(1, runtime.GOMAXPROCS(0)/2))
+	return group, ctx
+}
+
 func (im *importer) saveAttachment(root *os.Root, a *Attachment) error {
 	isPhoto := slices.Contains(photoExtensions, a.extension)
 	if !isPhoto && !media.IsForumFile(a.extension) {
 		return nil
 	}
-	if a.file == "" || a.file != filepath.Base(a.file) || !filepath.IsLocal(a.file) || a.file == "." {
-		return errNoFile
-	}
-	content, err := root.ReadFile(a.file)
-	switch {
-	case errors.Is(err, fs.ErrNotExist):
-		return errNoFile
-	case err != nil:
+	content, err := readFile(root, a.file)
+	if err != nil {
 		return err
-	case len(content) == 0:
-		return damagedError("пустой файл")
 	}
 	if isPhoto {
 		return im.savePhoto(a, content)
@@ -247,6 +259,21 @@ func (im *importer) saveAttachment(root *os.Root, a *Attachment) error {
 	name := media.Name(content, a.extension)
 	a.Address, a.Size = media.ForumURL(name), len(content)
 	return im.saveFile(name, func() ([]byte, error) { return content, nil })
+}
+
+// readFile returns a damagedError if the old forum has no good file with this name.
+func readFile(root *os.Root, name string) ([]byte, error) {
+	if name == "" || name != filepath.Base(name) || !filepath.IsLocal(name) || name == "." {
+		return nil, errNoFile
+	}
+	content, err := root.ReadFile(name)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return nil, errNoFile
+	case err == nil && len(content) == 0:
+		return nil, damagedError("пустой файл")
+	}
+	return content, err
 }
 
 func (im *importer) savePhoto(a *Attachment, content []byte) error {

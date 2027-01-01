@@ -13,6 +13,7 @@ const (
 	tagText   = "text"
 	tagLink   = "link"
 	tagSmiley = "smiley"
+	tagMobile = "mobile"
 )
 
 // node is a part of a post. All values are plain text without entities.
@@ -23,6 +24,8 @@ type node struct {
 	// text is the content of a node without children.
 	text     string
 	children []*node
+	// addresses are the places of a picture, the best one first.
+	addresses []string
 }
 
 // uidMark replaces the UID of the post, so the expressions do not depend on the post.
@@ -103,6 +106,7 @@ func parse(source, uid string) (root *node, hasHTML bool) {
 		}
 		position = next
 	}
+	findPictures(root)
 	return root, p.hasHTML
 }
 

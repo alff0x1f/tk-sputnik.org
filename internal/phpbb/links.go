@@ -41,9 +41,8 @@ var (
 
 // ParseAddress returns the possible targets of a link to the old forum. For all other links, internal is false.
 func ParseAddress(address string) (targets []Target, internal bool) {
-	// Some people copied an address from the source of a page.
-	u, err := url.Parse(strings.ReplaceAll(address, "&amp;", "&"))
-	if err != nil || u.Scheme != "http" && u.Scheme != "https" || !slices.Contains(oldHosts, strings.ToLower(u.Hostname())) {
+	u, ok := oldPage(address)
+	if !ok {
 		return nil, false
 	}
 	page := strings.TrimPrefix(strings.TrimPrefix(u.Path, "/forum"), "/")
@@ -51,6 +50,13 @@ func ParseAddress(address string) (targets []Target, internal bool) {
 		return nil, false
 	}
 	return Targets(page == topicPage, u.Query(), u.Fragment), true
+}
+
+// oldPage is ok for an address on a server of the old forum.
+func oldPage(address string) (u *url.URL, ok bool) {
+	// Some people copied an address from the source of a page.
+	u, err := url.Parse(strings.ReplaceAll(address, "&amp;", "&"))
+	return u, err == nil && (u.Scheme == "http" || u.Scheme == "https") && slices.Contains(oldHosts, strings.ToLower(u.Hostname()))
 }
 
 // Targets returns the possible targets, the most exact one first. The first that exists is the correct one.

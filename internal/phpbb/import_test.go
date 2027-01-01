@@ -50,6 +50,7 @@ CREATE TABLE attachments (attach_id bigint, post_msg_id bigint, in_message bigin
 	physical_filename text, extension text, attach_comment text);
 INSERT INTO attachments VALUES (1, 102, 0, 0, 'трек &amp; карта.gpx', '2_track', 'gpx', ''),
 	(2, 102, 1, 0, 'личное.jpg', '2_private', 'jpg', ''), (3, 102, 0, 1, 'черновик.jpg', '2_draft', 'jpg', '');
+CREATE TABLE images (address text PRIMARY KEY, name text NOT NULL);
 CREATE TABLE smilies (smiley_id bigint);
 CREATE TABLE poll_options (topic_id bigint)`
 
@@ -60,17 +61,19 @@ type site struct {
 	copy    string
 	media   string
 	old     string
+	images  string
 }
 
 func startSite(t *testing.T) site {
 	t.Helper()
 	mediaDir := t.TempDir()
 	pool, address := apptest.StartWithMedia(t, mediaDir)
-	s := site{t, pool, address, queryText(t, pool, "SELECT current_schema() || '_copy'"), mediaDir, t.TempDir()}
+	s := site{t, pool, address, queryText(t, pool, "SELECT current_schema() || '_copy'"), mediaDir, t.TempDir(), t.TempDir()}
 	s.exec("CREATE SCHEMA " + s.copy)
 	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), "DROP SCHEMA "+s.copy+" CASCADE") })
 	s.exec("SET LOCAL search_path = " + s.copy + ";" + oldForum)
 	s.addFile("2_track", []byte("<gpx/>"))
+	s.addPicture("http://no.post.example/a.gif", media.Name(gifContent(t), "gif"), gifContent(t))
 	return s
 }
 
@@ -89,8 +92,17 @@ func (s site) addFile(name string, content []byte) {
 	}
 }
 
+// addPicture adds a downloaded picture.
+func (s site) addPicture(address, name string, content []byte) {
+	s.t.Helper()
+	if err := os.WriteFile(filepath.Join(s.images, name), content, 0o600); err != nil {
+		s.t.Fatal(err)
+	}
+	s.exec("INSERT INTO "+s.copy+".images VALUES ($1, $2)", address, name)
+}
+
 func (s site) options(trial bool) phpbb.Options {
-	return phpbb.Options{Schema: s.copy, FilesDir: s.old, MediaDir: s.media, Trial: trial}
+	return phpbb.Options{Schema: s.copy, FilesDir: s.old, ImagesDir: s.images, MediaDir: s.media, Trial: trial}
 }
 
 func (s site) run(trial bool) string {
@@ -421,8 +433,73 @@ func TestImportStops(t *testing.T) {
 	missing.expectError("empty directory", "нет ни одного вложения")
 	expect(t, "files after an error", s.files(), files)
 
+	missing = s
+	missing.images = filepath.Join(s.images, "missing")
+	missing.expectError("no directory of the pictures", "-images")
+	s.exec("INSERT INTO " + s.copy + ".images VALUES ('http://i.example/a.png', 'lost.png')")
+	s.expectError("one lost picture", "http://i.example/a.png")
+	s.exec("DELETE FROM " + s.copy + ".images")
+	s.expectError("no pictures", "phpbb-images")
+	s.exec("DROP TABLE " + s.copy + ".images")
+	s.expectError("no table of the pictures", "phpbb-images")
+	expect(t, "files after an error with the pictures", s.files(), files)
+
 	s.exec("DROP TABLE " + s.copy + ".avatars")
 	s.expectError("no copy", "нет полной копии")
+}
+
+func TestImportPictures(t *testing.T) {
+	t.Parallel()
+	s := startSite(t)
+	apptest.Register(t, s.address, "Владелец")
+	large, worse, small := pngImage(t, 800, 640), pngImage(t, 100, 80), pngImage(t, 40, 30)
+	s.addPicture("http://i.example/full.png", pngName(large), large)
+	s.addPicture("http://i.example/worse.png", pngName(worse), worse)
+	s.addPicture("http://i.example/icon.png", pngName(small), small)
+	s.exec("INSERT INTO " + s.copy + ".images VALUES ('http://i.example/deleted.gif', '" + media.Name(phpbb.FalseImage(), "gif") + "')")
+	s.setPost(102, "[url=http://i.example/full.png:u1][img:u1]http://i.example/worse.png[/img:u1][/url:u1]")
+	s.setPost(103, "Правила [img:u1]http://i.example/icon.png[/img:u1]")
+	s.setPost(104, "[img:u1]http://i.example/deleted.gif[/img:u1][quote:u1][img:u1]http://dead.example/x.png[/img:u1][/quote:u1][img:u1]http://dead.example/x.png[/img:u1]")
+	s.setPost(105, "[img:u1]http://a.example/images/mobile.png[/img:u1]")
+	s.exec("DELETE FROM " + s.copy + ".attachments")
+
+	before := s.state()
+	trial := s.run(true)
+	expect(t, "a trial changes the data", s.state(), before)
+	expect(t, "files after a trial", s.files(), "")
+	report := s.run(false)
+	expect(t, "report of the trial", trial, report)
+	_, lost, _ := strings.Cut(report, "Картинки с других сайтов без файла")
+	lost, _, _ = strings.Cut(lost, "\n\n")
+	expect(t, "lost pictures", lost, ": 2\n  пост 104: http://dead.example/x.png\n  пост 104: http://i.example/deleted.gif")
+
+	original, little := pngName(large), pngName(small)
+	preview := strings.TrimSuffix(original, ".png") + "-320.jpeg"
+	s.expectQuery("posts", "SELECT string_agg(html, E'\\n' ORDER BY id) FROM posts WHERE id IN (102, 103, 105)",
+		`<figure><a href="/forum-files/`+original+`"><img src="/forum-files/`+preview+`" width="400" height="320" alt="Изображение" loading="lazy"></a></figure>
+Правила <img src="/forum-files/`+little+`" width="40" height="30" alt="Изображение" loading="lazy">
+`)
+	s.expectQuery("excerpts", "SELECT string_agg(excerpt, E'\\n' ORDER BY id) FROM posts WHERE id IN (102, 103, 105)", "Фото\nПравила\n")
+	guest := apptest.NewBrowser(t, s.address)
+	if resp, body := guest.Get("/forum-files/" + original); resp.StatusCode != http.StatusOK || body != string(large) {
+		t.Errorf("original: status %d", resp.StatusCode)
+	}
+	if resp, body := guest.Get("/topics/10/"); resp.StatusCode != http.StatusOK || !strings.Contains(body, preview) || strings.Contains(body, "i.example") {
+		t.Errorf("the topic does not show the picture from this site, status %d", resp.StatusCode)
+	}
+
+	state, files := s.state(), s.files()
+	// Two pictures, one preview and two avatars with one content.
+	expect(t, "count of files", fmt.Sprint(len(strings.Fields(files))), "4")
+	report = s.run(false)
+	expect(t, "a second import changes the data", s.state(), state)
+	expect(t, "files after the second import", s.files(), files)
+	expect(t, "second report", strings.Split(report, "\n")[4], "Посты: новых 0, обновлено 0, без изменений 6")
+
+	if err := os.WriteFile(filepath.Join(s.images, original), large[:len(large)/2], 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s.expectError("damaged picture", original)
 }
 
 func TestImportAttachments(t *testing.T) {

@@ -41,10 +41,10 @@ var secretColumns = []string{"forum_password", "poster_ip", "user_ip", "user_pas
 	"user_actkey", "user_form_salt", "user_last_confirm_key"}
 
 // Copy makes the schema with the raw copy and the avatar files, or replaces it. If it fails, the older copy stays.
+// The table of the downloaded pictures always stays.
 func Copy(ctx context.Context, pool *pgxpool.Pool, schema string, source mysql.Source, avatars fs.FS, log io.Writer) error {
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-		name := pgx.Identifier{schema}.Sanitize()
-		if _, err := tx.Exec(ctx, "DROP SCHEMA IF EXISTS "+name+" CASCADE; CREATE SCHEMA "+name); err != nil {
+		if err := clearSchema(ctx, tx, schema); err != nil {
 			return fmt.Errorf("create schema: %w", err)
 		}
 		for _, table := range copiedTables {
@@ -68,6 +68,27 @@ func Copy(ctx context.Context, pool *pgxpool.Pool, schema string, source mysql.S
 		_, err = fmt.Fprintf(log, "avatars: %d\n", count)
 		return err
 	})
+}
+
+// clearSchema keeps the list of the downloaded pictures, because many of their servers do not exist any more.
+func clearSchema(ctx context.Context, tx pgx.Tx, schema string) error {
+	if _, err := tx.Exec(ctx, "CREATE SCHEMA IF NOT EXISTS "+pgx.Identifier{schema}.Sanitize()); err != nil {
+		return err
+	}
+	rows, err := tx.Query(ctx, "SELECT tablename FROM pg_tables WHERE schemaname = $1 AND tablename <> $2", schema, imagesTable)
+	if err != nil {
+		return err
+	}
+	tables, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
+	for _, table := range tables {
+		if _, err := tx.Exec(ctx, "DROP TABLE "+pgx.Identifier{schema, table}.Sanitize()+" CASCADE"); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func readColumns(ctx context.Context, source mysql.Source, table string) ([]mysql.Column, error) {

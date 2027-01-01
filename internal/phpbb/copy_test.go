@@ -73,10 +73,14 @@ func TestCopy(t *testing.T) {
 		if err := phpbb.Copy(t.Context(), pool, schema, fakeMySQL(text, &queries), files, io.Discard); err != nil {
 			t.Fatal(err)
 		}
+		if _, err := pool.Exec(t.Context(), "CREATE TABLE IF NOT EXISTS "+schema+`.images (address text PRIMARY KEY, name text);
+			INSERT INTO `+schema+".images VALUES ('http://a.example/', 'a.png') ON CONFLICT DO NOTHING"); err != nil {
+			t.Fatal(err)
+		}
 	}
 	expect(t, "text", queryText(t, pool, "SELECT string_agg(post_text, '') FROM "+schema+".posts"), "Привет,\nмир\t\\ \"x\"\r")
 	expect(t, "tables", queryText(t, pool, "SELECT string_agg(table_name, ' ' ORDER BY table_name) FROM information_schema.tables WHERE table_schema = $1", schema),
-		"attachments avatars forums poll_options posts smilies topics users")
+		"attachments avatars forums images poll_options posts smilies topics users")
 	expect(t, "avatars", queryText(t, pool, "SELECT string_agg(user_id || ' ' || encode(image, 'escape'), ',') FROM "+schema+".avatars"), "7 image")
 	expect(t, "secrets", queryText(t, pool, `SELECT string_agg(DISTINCT column_name, ' ') FROM information_schema.columns
 		WHERE table_schema = $1 AND column_name ~ 'password|_ip'`, schema), "")
@@ -98,4 +102,5 @@ func TestCopy(t *testing.T) {
 		t.Errorf("error %v", err)
 	}
 	expect(t, "copy after a failure", queryText(t, pool, "SELECT left(post_text, 6) FROM "+schema+".posts"), "Привет")
+	expect(t, "pictures after a second copy and a failure", queryText(t, pool, "SELECT string_agg(name, ' ') FROM "+schema+".images"), "a.png")
 }

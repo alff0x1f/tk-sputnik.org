@@ -42,6 +42,7 @@ func parseArgs(args []string) (phpbb.Options, error) {
 	flags := flag.NewFlagSet("phpbb-import", flag.ContinueOnError)
 	flags.BoolVar(&options.Trial, "trial", false, "do the full work and print the report, but save nothing")
 	flags.StringVar(&options.FilesDir, "files", "../django/media/forum/attachments", "directory with the attachments of the old forum")
+	flags.StringVar(&options.ImagesDir, "images", "phpbb-files", "directory with the pictures from phpbb-images")
 	if err := flags.Parse(args); err != nil {
 		return options, err
 	}

@@ -1,6 +1,7 @@
 package phpbb_test
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -80,11 +81,7 @@ func TestConvert(t *testing.T) {
 				`>www.a.example</a><a href="mailto:a@b.example" rel="nofollow">a@b.example</a>в`},
 		{"email", "[email:u1]a@b&#46;example[/email:u1] [email=a@b.example:u1]мне[/email:u1] [email:u1]нет[/email:u1]",
 			`<a href="mailto:a@b.example" rel="nofollow">a@b.example</a> <a href="mailto:a@b.example" rel="nofollow">мне</a> нет`},
-		{"image", "[img:u1]http&#58;//i&#46;example/a.jpg[/img:u1] [img:u1]a.jpg[/img:u1]", `<a href="http://i.example/a.jpg"` + ext + `>Изображение (i.example)</a> a.jpg`},
-		{"image in a link", "[url=http://a.example/b:u1][b:u1][img:u1]http://i.example/a.jpg[/img:u1][/b:u1][/url:u1]",
-			`<a href="http://i.example/a.jpg"` + ext + `>Изображение (i.example)</a> <a href="http://a.example/b"` + ext + `>a.example</a>`},
-		{"image in a link to itself", "[url=http://i.example/a.jpg:u1][img:u1]http://i.example/a.jpg[/img:u1][/url:u1]",
-			`<a href="http://i.example/a.jpg"` + ext + `>Изображение (i.example)</a>`},
+		{"image", "[img:u1]http&#58;//i&#46;example/a.jpg[/img:u1] [img:u1]a.jpg[/img:u1]", lostPicture("i.example") + " a.jpg"},
 		{"media", "[youtube:u1]http://www.youtube.com/watch?v=x[/youtube:u1] [vk:u1]https://vk.com/a[/vk:u1] [map:u1]54.7,55.9&#40;ТК&#41;[/map:u1] [spot:u1]#[/spot:u1]",
 			`<a href="http://www.youtube.com/watch?v=x"` + ext + `>http://www.youtube.com/watch?v=x</a> <a href="https://vk.com/a"` + ext + `>https://vk.com/a</a> 54.7,55.9(ТК) #`},
 		{"smilies", marker(":)", "smile.gif") + marker(":&quot;&quot;:", "../x.gif"), smile + ":&#34;&#34;:"},
@@ -216,6 +213,65 @@ func TestAttachments(t *testing.T) {
 	} {
 		got, _ := phpbb.Convert(phpbb.Text{UID: "u1", Source: tt.source, Attachments: tt.attachments}, resolve)
 		expect(t, tt.name, got, tt.want)
+	}
+}
+
+func lostPicture(host string) string {
+	return `<span class="post-attachment">Изображение не сохранилось (` + host + ")</span>"
+}
+
+func TestPictures(t *testing.T) {
+	t.Parallel()
+	copied := func(name string, width, height int) phpbb.Attachment {
+		return phpbb.Attachment{Name: "Изображение", Address: "/forum-files/" + name, Size: 1, Preview: media.Image{Name: "s-" + name, Width: width, Height: height}}
+	}
+	pictures := map[string]phpbb.Attachment{
+		"http://i.example/a.jpg":    copied("a.jpg", 427, 320),
+		"http://i.example/b.jpg":    copied("b.jpg", 320, 65),
+		"http://i.example/icon.gif": copied("icon.gif", 468, 64),
+		"http://i.example/full.jpg": copied("full.jpg", 427, 320),
+	}
+	img := func(name string, width, height int) string {
+		return fmt.Sprintf(`<img src="/forum-files/s-%s" width="%d" height="%d" alt="Изображение" loading="lazy">`, name, width, height)
+	}
+	figure := func(name string, width, height int) string {
+		return `<figure><a href="/forum-files/` + name + `">` + img(name, width, height) + "</a></figure>"
+	}
+	a, b, full, icon := figure("a.jpg", 427, 320), figure("b.jpg", 320, 65), figure("full.jpg", 427, 320), img("icon.gif", 468, 64)
+	inLink := "<figure>" + img("a.jpg", 427, 320) + "</figure>"
+	tag := func(name string) string { return "[img:u1]http://i.example/" + name + "[/img:u1]" }
+	link := func(address, content string) string { return "[url=" + address + ":u1]" + content + "[/url:u1]" }
+	const page = "http://a.example/ride"
+	open := `<a href="` + page + `"` + ext + ">"
+	lost := lostPicture("i.example")
+	for _, tt := range []struct{ name, source, want, lost string }{
+		{"normal", "До\n" + tag("a.jpg") + "\nпосле", "До" + a + "после", ""},
+		{"in sequence", tag("a.jpg") + "\n" + tag("b.jpg"), a + b, ""},
+		{"quote", "[quote:u1]Да\n" + tag("a.jpg") + "[/quote:u1]", "<blockquote>Да" + a + "</blockquote>", ""},
+		{"HTML", `Да<br /><img src="http://i.example/a.jpg" />`, "Да" + a, ""},
+		{"small", "До\n" + tag("icon.gif") + "\nпосле", "До<br>" + icon + "<br>после", ""},
+		{"link to the full picture", "До\n" + link("http://i.example/full.jpg", tag("a.jpg")) + "\nпосле", "До" + full + "после", ""},
+		{"link to a dead full picture", link("http://i.example/gone.jpg", tag("a.jpg")), a, ""},
+		{"small in a link to itself", link("http://i.example/icon.gif", tag("icon.gif")), icon, ""},
+		{"page of a picture host", link("http://radikal.ru/x", tag("a.jpg")), a, ""},
+		{"text in a link that disappears", link("http://radikal.ru/x", tag("a.jpg")+"Вид [b:u1]сверху[/b:u1]"), a + "Вид <b>сверху</b>", ""},
+		{"other link", "До\n" + link(page, tag("a.jpg")) + "\nпосле", "До" + open + inLink + "</a>после", ""},
+		{"small in another link", link(page, tag("icon.gif")), open + icon + "</a>", ""},
+		{"text in another link", link(page, tag("a.jpg")+"Поездка") + "\nпосле", open + inLink + "Поездка</a><br>после", ""},
+		{"two pictures and a file", link("http://i.example/full.jpg", tag("a.jpg")+tag("a.jpg")), `<a href="http://i.example/full.jpg"` + ext + ">" + inLink + inLink + "</a>", ""},
+		{"broken link", link("javascript:x", tag("a.jpg")), a + " (javascript:x)", ""},
+		{"dead", "До\n" + tag("x.jpg") + "\nпосле", "До<br>" + lost + "<br>после", "http://i.example/x.jpg"},
+		{"dead in a link to a file", link("http://other.example/y.jpg", tag("x.jpg")), lost, "http://i.example/x.jpg"},
+		{"dead on a picture host", link("http://radikal.ru/x", tag("x.jpg")), lost, "http://i.example/x.jpg"},
+		{"dead in another link", link(page, tag("x.jpg")), lost + " " + open + "a.example</a>", "http://i.example/x.jpg"},
+		{"dead in another link with a text", link(page, "[b:u1]"+tag("x.jpg")+"[/b:u1]\n[i:u1]Поездка[/i:u1]"),
+			lost + " " + open + "<b></b><br><i>Поездка</i></a>", "http://i.example/x.jpg"},
+		{"dead and good in one link", link(page, tag("x.jpg")+tag("a.jpg")), lost + " " + open + inLink + "</a>", "http://i.example/x.jpg"},
+		{"icon of a phone", "До [img:u1]http://a.example/images/mobile.png[/img:u1] после[img:u1]http://a.example/images/mobile.png[/img:u1]", "До  после", ""},
+	} {
+		got, problems := phpbb.Convert(phpbb.Text{UID: "u1", Source: tt.source, Pictures: pictures}, resolve)
+		expect(t, tt.name, got, tt.want)
+		expect(t, tt.name+": lost", strings.Join(problems.Pictures, " "), tt.lost)
 	}
 }
 
