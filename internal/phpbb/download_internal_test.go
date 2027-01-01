@@ -142,6 +142,7 @@ func (w *fakeWeb) download(ctx context.Context, save func(string) error, address
 		client: &http.Client{Transport: w},
 		save:   func(address, _ string, _ []byte) error { return save(address) },
 		local:  func(int64) ([]byte, error) { return nil, errNoFile },
+		site:   func(string) ([]byte, error) { return nil, errNoFile },
 	}
 	lost, err := d.run(ctx, pictures)
 	reasons := map[string]string{}

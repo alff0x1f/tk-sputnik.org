@@ -85,7 +85,9 @@ type downloader struct {
 	known map[string]bool
 	// local reads an attachment of the old forum.
 	local func(id int64) ([]byte, error)
-	save  func(address, name string, content []byte) error
+	// site reads a file of the old site. After an error, the address goes to the network.
+	site func(name string) ([]byte, error)
+	save func(address, name string, content []byte) error
 	// progress gets the count of the pictures that are ready. It is optional.
 	progress func(count int)
 
@@ -243,6 +245,11 @@ func (d *downloader) fetch(ctx context.Context, address string) ([]byte, error) 
 	for range maxRedirects {
 		if id, ok := forumFile(address); ok {
 			return d.local(id)
+		}
+		if name, ok := siteFile(address); ok {
+			if content, err := d.site(name); err == nil && len(content) > 0 {
+				return content, nil
+			}
 		}
 		u, err := url.Parse(address)
 		if err != nil || u.Scheme != "http" && u.Scheme != "https" || u.Hostname() == "" {

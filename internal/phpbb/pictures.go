@@ -149,6 +149,23 @@ func forumFile(address string) (id int64, ok bool) {
 	return id, err == nil
 }
 
+// siteFile returns the path in the directory of the old site for the address of a picture. Its server does not have these
+// files any more.
+func siteFile(address string) (name string, ok bool) {
+	u, err := url.Parse(address)
+	if _, isPhoto := pictureFile(address); err != nil || !isPhoto {
+		return "", false
+	}
+	name = strings.TrimPrefix(path.Clean("/"+u.Path), "/")
+	switch strings.ToLower(u.Hostname()) {
+	case "veloufa.ru", "www.veloufa.ru":
+		return name, true
+	case "static.veloufa.ru":
+		return "wp-content/uploads/" + name, true
+	}
+	return "", false
+}
+
 const (
 	pictureName = "Изображение"
 	// maxInlineHeight is for smileys, counters and small banners.

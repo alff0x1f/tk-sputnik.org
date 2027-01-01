@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 
 	"github.com/alff0x1f/tk-sputnik.org/internal/db"
@@ -17,6 +18,8 @@ import (
 func main() {
 	options := phpbb.ImagesOptions{Schema: phpbb.Schema, Client: phpbb.NewClient()}
 	flag.StringVar(&options.FilesDir, "files", "../django/media/forum/attachments", "directory with the attachments of the old forum")
+	home, _ := os.UserHomeDir()
+	flag.StringVar(&options.SiteDir, "site", filepath.Join(home, "src/veloufa/www/wordpress"), "directory with the files of the old site, empty to use only the network")
 	flag.StringVar(&options.ImagesDir, "images", "phpbb-files", "directory for the pictures")
 	flag.Parse()
 	if flag.NArg() > 0 {

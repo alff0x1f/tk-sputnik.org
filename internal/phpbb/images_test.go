@@ -182,6 +182,57 @@ func TestImages(t *testing.T) {
 	s.expectQuery("rows after a wrong directory", "SELECT count(*) FROM "+s.copy+".images", "5")
 }
 
+func TestImagesOfOldSite(t *testing.T) {
+	t.Parallel()
+	s := startSite(t)
+	web := startWeb(t)
+	dir := t.TempDir()
+	pictures := map[string][]byte{}
+	for i, name := range []string{"wp-content/uploads/2011/07/a b.png", "wp-content/uploads/2012/01/c.png", "forum/files/d.png"} {
+		pictures[name] = pngImage(t, 100+i, 90)
+		file := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(file), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, pictures[name], 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(dir, "config.php"), []byte("secret"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	web.pages["veloufa.ru/new.png"] = pngImage(t, 110, 90)
+	s.setPost(100, "[img:u1]http://www.veloufa.ru/wp-content/uploads/2011/07/a%20b.png[/img:u1][img:u1]http://static.veloufa.ru/2012/01/c.png[/img:u1]"+
+		"[img:u1]http://veloufa.ru/forum/files/d.png[/img:u1][img:u1]http://veloufa.ru/new.png[/img:u1]"+
+		"[img:u1]http://veloufa.ru/config.php[/img:u1][img:u1]http://veloufa.ru/../../x.png[/img:u1][img:u1]http://other.example/forum/files/d.png[/img:u1]")
+	var report strings.Builder
+	options := phpbb.ImagesOptions{Schema: s.copy, FilesDir: s.old, SiteDir: dir, ImagesDir: s.images, Client: web.client}
+	if err := phpbb.Images(t.Context(), s.pool, options, &report); err != nil {
+		t.Fatal(err)
+	}
+	s.expectQuery("rows", imageRows+s.copy+".images WHERE address LIKE '%veloufa.ru%'",
+		"http://static.veloufa.ru/2012/01/c.png "+pngName(pictures["wp-content/uploads/2012/01/c.png"])+
+			"\nhttp://veloufa.ru/forum/files/d.png "+pngName(pictures["forum/files/d.png"])+
+			"\nhttp://veloufa.ru/new.png "+pngName(web.pages["veloufa.ru/new.png"])+
+			"\nhttp://www.veloufa.ru/wp-content/uploads/2011/07/a%20b.png "+pngName(pictures["wp-content/uploads/2011/07/a b.png"]))
+	requests := web.takeRequests()
+	for _, name := range []string{"a b.png", "c.png", "veloufa.ru/forum/files/d.png"} {
+		if strings.Contains(requests, name) {
+			t.Errorf("a request for the local file %s: %s", name, requests)
+		}
+	}
+	for _, name := range []string{"veloufa.ru/new.png", "veloufa.ru/config.php", "other.example/forum/files/d.png"} {
+		if !strings.Contains(requests, name) {
+			t.Errorf("no request for %s: %s", name, requests)
+		}
+	}
+
+	options.SiteDir = filepath.Join(dir, "unknown")
+	if err := phpbb.Images(t.Context(), s.pool, options, &report); err == nil || !strings.Contains(err.Error(), "-site") {
+		t.Errorf("no directory of the old site: error %v", err)
+	}
+}
+
 func TestImagesStop(t *testing.T) {
 	t.Parallel()
 	s := startSite(t)

@@ -29,7 +29,17 @@ const (
 
 // falseImages are the hashes of the images that servers send in place of a deleted picture. A person adds them after
 // a look at the report of the download.
-var falseImages = []string{}
+var falseImages = []string{
+	// images.vfl.ru: «Изображение было удалено».
+	"ec872606e266d9774a98276ab0d9e19a1155304c8180a879fedb7189ffde59f1",
+	// i.ebayimg.com: a gray icon of a photo.
+	"a567462f4edd496bdf5cd00da5bbde64131c283e3cf396bfd58c0fac26b13d9a",
+	// Empty images of one pixel.
+	"930591cf63c1daebf4940e18a61a0e724034de328edf4d5354f7867609ecbc73",
+	"3eb10792d1f0c7e07e7248273540f1952d9a5a2996f4b5df70ab026cd9f05517",
+	"6c3214d6018fdf7cdbb81da19ec79b78f2f5d142b4e61b4cd8d5e17fe5b77189",
+	"b2417070d2bf6f9b3fcfa9c4b2c602d4b76067f53134dfcfd1d2a14af0655f81",
+}
 
 func isFalseImage(name string) bool {
 	hash, _, _ := strings.Cut(name, ".")
@@ -37,9 +47,10 @@ func isFalseImage(name string) bool {
 }
 
 // ImagesOptions are the places of the download. FilesDir has the attachments of the old forum, ImagesDir gets the pictures.
+// SiteDir has the files of the old site. If it is empty, their addresses go to the network.
 type ImagesOptions struct {
-	Schema, FilesDir, ImagesDir string
-	Client                      *http.Client
+	Schema, FilesDir, SiteDir, ImagesDir string
+	Client                               *http.Client
 }
 
 // Images downloads the pictures of the posts that are on other servers. It gets only what is missing.
@@ -69,6 +80,13 @@ func Images(ctx context.Context, pool *pgxpool.Pool, options ImagesOptions, repo
 		return fmt.Errorf("нет папки «%s» с вложениями старого форума: укажите её флагом -files", options.FilesDir)
 	}
 	defer func() { _ = root.Close() }()
+	var site *os.Root
+	if options.SiteDir != "" {
+		if site, err = os.OpenRoot(options.SiteDir); err != nil {
+			return fmt.Errorf("нет папки «%s» с файлами старого сайта: укажите её флагом -site", options.SiteDir)
+		}
+		defer func() { _ = site.Close() }()
+	}
 	names, err := readImages(ctx, pool, options.Schema)
 	if err != nil {
 		return fmt.Errorf("read the list of pictures: %w", err)
@@ -92,6 +110,12 @@ func Images(ctx context.Context, pool *pgxpool.Pool, options ImagesOptions, repo
 				return nil, fatalError{err}
 			}
 			return content, err
+		},
+		site: func(name string) ([]byte, error) {
+			if site == nil {
+				return nil, fs.ErrNotExist
+			}
+			return site.ReadFile(name)
 		},
 		progress: func(count int) {
 			if count%progressStep == 0 {
