@@ -129,10 +129,10 @@ The page `/topics/new` makes topics with Markdown as the source. Photos come in 
 
 ### Task 3: Topics and comments have photos
 
-- [ ] a topic with 50 photos and a comment with 10 photos are published, also on a connection that needs more than 10 seconds
-- [ ] photos in drafts come back after a page load, also after a change to the source mode and back
-- [ ] a wrong file, one photo too many and a damaged request each give a message, and nothing is saved in part
-- [ ] the page shows previews, and a click opens the large photo
+- [x] a topic with 50 photos and a comment with 10 photos are published, also on a connection that needs more than 10 seconds
+- [x] photos in drafts come back after a page load, also after a change to the source mode and back
+- [x] a wrong file, one photo too many and a damaged request each give a message, and nothing is saved in part
+- [x] the page shows previews, and a click opens the large photo
 
 ### Task 4: Members see new messages
 

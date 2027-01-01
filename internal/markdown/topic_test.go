@@ -39,6 +39,7 @@ func TestTopic(t *testing.T) {
 			"<p>" + link("https://b.c/d.png", "a") + " " + link("https://e.f", "https://e.f") + " g data:i " + link("https://m.n", "j") + "</p>"},
 		{"smileys", "a:smile: :nothing:", `<p>a<img src="/static/img/smilies/smile.gif" alt=":smile:" width="20" height="24"> :nothing:</p>`},
 		{"photos", "![](photo:" + photo + ") ![a](photo:x\" onerror=\"b)", `<p><img data-photo="` + photo + `"> ![a](photo:x&quot; onerror=&quot;b)</p>`},
+		{"photo in a link", "[a **![](photo:" + photo + ")**](https://b.c)", `<p>a <strong><img data-photo="` + photo + `"></strong></p>`},
 		{"empty", "", ""},
 	} {
 		if got := markdown.Topic(tt.source, markdown.EditorPhoto); got != tt.want {

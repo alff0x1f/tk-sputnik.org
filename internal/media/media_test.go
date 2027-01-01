@@ -174,6 +174,12 @@ func TestRoutes(t *testing.T) {
 			t.Errorf("%q: status %d, cache %q", unknown, w.Code, w.Header().Get("Cache-Control"))
 		}
 	}
+	if w := get(media.PostURL(save(media.PostsDir(dir), photo, "png"))); w.Code != http.StatusOK || w.Header().Get("Content-Type") != "image/png" {
+		t.Errorf("photo of a post: status %d, headers %v", w.Code, w.Header())
+	}
+	if w := get(media.PostURL(save(media.PostsDir(dir), photo, "pdf"))); w.Code != http.StatusNotFound {
+		t.Errorf("document of a post: status %d", w.Code)
+	}
 	if media.IsForumFile("exe") || media.IsForumFile("jpg") || !media.IsForumFile("gpx") {
 		t.Error("wrong list of extensions")
 	}

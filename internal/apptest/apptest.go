@@ -127,13 +127,28 @@ func (b Browser) Post(path, origin string, form url.Values) (Response, string) {
 	return b.do(http.MethodPost, path, origin, "application/x-www-form-urlencoded", strings.NewReader(form.Encode()))
 }
 
+// Photo is a file in a form.
+type Photo struct {
+	ID      string
+	Content []byte
+}
+
 // Send posts a form in the same way as the scripts of the site.
-func (b Browser) Send(path string, fields map[string]string) (Response, string) {
+func (b Browser) Send(path string, fields map[string]string, photos ...Photo) (Response, string) {
 	b.t.Helper()
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
 	for name, value := range fields {
 		if err := form.WriteField(name, value); err != nil {
+			b.t.Fatal(err)
+		}
+	}
+	for _, photo := range photos {
+		part, err := form.CreateFormFile("photo", photo.ID)
+		if err != nil {
+			b.t.Fatal(err)
+		}
+		if _, err := part.Write(photo.Content); err != nil {
 			b.t.Fatal(err)
 		}
 	}

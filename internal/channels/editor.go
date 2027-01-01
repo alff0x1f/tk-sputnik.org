@@ -10,15 +10,16 @@ import (
 
 	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
 	"github.com/alff0x1f/tk-sputnik.org/internal/db"
-	"github.com/alff0x1f/tk-sputnik.org/internal/excerpt"
 	"github.com/alff0x1f/tk-sputnik.org/internal/markdown"
+	"github.com/alff0x1f/tk-sputnik.org/internal/media"
 	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
 )
 
 const (
-	newTopicPath = ui.TopicsPath + "new"
-	titleLimit   = 120
-	topicLimit   = 50000
+	newTopicPath     = ui.TopicsPath + "new"
+	titleLimit       = 120
+	topicLimit       = 50000
+	topicPhotosLimit = 50
 )
 
 type editorView struct {
@@ -73,7 +74,7 @@ func (h handler) addTopic(w http.ResponseWriter, r *http.Request) {
 		h.failMessage(w, r, err)
 		return
 	}
-	id, err := createTopic(r.Context(), h.db, channelID, title, p)
+	id, err := createTopic(r.Context(), h.db, h.photosDir, channelID, title, p)
 	if err != nil {
 		h.failMessage(w, r, err)
 		return
@@ -98,14 +99,26 @@ func readTopic(r *http.Request, user auth.User) (channelID int64, title string, 
 	if extra := utf8.RuneCountInString(p.source) - topicLimit; extra > 0 {
 		return 0, "", p, invalid("Текст слишком длинный. Лишних знаков: %d.", extra)
 	}
-	if len(markdown.Photos(p.source)) > 0 {
-		return 0, "", p, invalid("Часть фото не пришла. Уберите их из текста и добавьте снова.")
+	photos, err := readPhotos(r, topicPhotosLimit, media.Medium)
+	if err != nil {
+		return 0, "", p, err
 	}
-	p.html = markdown.Topic(p.source, markdown.EditorPhoto)
+	sent := map[string]photo{}
+	for _, one := range photos {
+		sent[one.id] = one
+	}
+	for _, id := range markdown.Photos(p.source) {
+		one, ok := sent[id]
+		if !ok {
+			return 0, "", p, invalid("Часть фото не пришла. Уберите их из текста и добавьте снова.")
+		}
+		p.photos = append(p.photos, one)
+	}
+	p.html = markdown.Topic(p.source, func(id string) string { return sent[id].html() })
 	if markdown.IsBlank(p.html) {
-		return 0, "", p, invalid("Напишите текст темы.")
+		return 0, "", p, invalid("Напишите текст темы или добавьте фото.")
 	}
-	p.excerpt = excerpt.FromHTML(p.html)
+	p.excerpt = excerptOf(p)
 	return channelID, title, p, nil
 }
 

@@ -23,6 +23,7 @@ var toolGroups = [][]tool{
 	},
 	{
 		{"link", "Ссылка", "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"},
+		{"photo", "Фото", iconPhoto},
 		{"smiley", "Смайлики", iconSmiley},
 	},
 	{
@@ -88,6 +89,7 @@ templ editor(v editorView) {
 		data-user={ strconv.FormatInt(v.user.ID, 10) }
 		data-title-limit={ strconv.Itoa(titleLimit) }
 		data-text-limit={ strconv.Itoa(topicLimit) }
+		data-photo-limit={ strconv.Itoa(topicPhotosLimit) }
 	>
 		<div class="leader">
 			<p class="field-error" id="channel-error" role="alert"></p>
@@ -109,6 +111,7 @@ templ editor(v editorView) {
 			<p class="field-error" id="title-error" role="alert"></p>
 			<div class="editor-body is-blank" data-hint="Расскажите подробнее…">
 				<div class="post-body rich" id="topic-text" role="textbox" aria-multiline="true" aria-label="Текст темы" aria-describedby="text-error"></div>
+				<div class="photo-frame" hidden><button type="button" class="button">Удалить</button></div>
 			</div>
 			<textarea id="topic-source" aria-label="Текст темы в Markdown" aria-describedby="text-error" placeholder="Текст в Markdown" spellcheck="true" hidden></textarea>
 		</div>
@@ -135,6 +138,7 @@ templ editor(v editorView) {
 				}
 				<button type="button" class="tool-source" data-tool="source" aria-pressed="false" title="Исходный текст" disabled>Markdown</button>
 			</div>
+			@photoInput()
 			<div class="editor-actions">
 				<button type="button" class="link-button" id="drop-draft" hidden>Удалить черновик</button>
 				<button type="button" class="button" id="cancel-topic">Отмена</button>

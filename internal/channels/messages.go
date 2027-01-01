@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/a-h/templ"
@@ -16,10 +17,12 @@ import (
 	"github.com/alff0x1f/tk-sputnik.org/internal/db"
 	"github.com/alff0x1f/tk-sputnik.org/internal/excerpt"
 	"github.com/alff0x1f/tk-sputnik.org/internal/markdown"
+	"github.com/alff0x1f/tk-sputnik.org/internal/media"
 )
 
 const (
-	commentLimit = 5000
+	commentLimit       = 5000
+	commentPhotosLimit = 10
 	// maxTextRequest is enough for the longest text, because a character takes up to 4 bytes.
 	maxTextRequest = 1 << 20
 )
@@ -48,7 +51,7 @@ func (h handler) addComment(w http.ResponseWriter, r *http.Request) {
 		h.failMessage(w, r, err)
 		return
 	}
-	id, err := createComment(r.Context(), h.db, p)
+	id, err := createComment(r.Context(), h.db, h.photosDir, p)
 	if err != nil {
 		h.failMessage(w, r, err)
 		return
@@ -86,11 +89,29 @@ func readComment(w http.ResponseWriter, r *http.Request, user auth.User) (newPos
 		return newPost{}, invalid("Комментарий слишком длинный. Лишних знаков: %d.", extra)
 	}
 	p.html = markdown.Comment(p.source)
-	if markdown.IsBlank(p.html) {
-		return newPost{}, invalid("Напишите текст комментария.")
+	if p.photos, err = readPhotos(r, commentPhotosLimit, media.Thumbnail); err != nil {
+		return newPost{}, err
 	}
-	p.excerpt = excerpt.FromHTML(p.html)
+	if len(p.photos) > 0 {
+		// The text can have only invisible characters.
+		if markdown.IsBlank(p.html) {
+			p.source, p.html = "", ""
+		}
+		p.html += commentPhotos(p.photos)
+	}
+	if markdown.IsBlank(p.html) {
+		return newPost{}, invalid("Напишите текст комментария или добавьте фото.")
+	}
+	p.excerpt = excerptOf(p)
 	return p, nil
+}
+
+func excerptOf(p newPost) string {
+	text := excerpt.FromHTML(p.html)
+	if text == "" && len(p.photos) > 0 {
+		return "Фото"
+	}
+	return text
 }
 
 // readMessage reads the form and checks the fields that each message has.
@@ -109,7 +130,15 @@ func readMessage(w http.ResponseWriter, r *http.Request, user auth.User) error {
 }
 
 func readForm(w http.ResponseWriter, r *http.Request) error {
-	r.Body = http.MaxBytesReader(w, r.Body, maxTextRequest)
+	limit := int64(maxTextRequest)
+	// The address tells about the photos, because the time and the size are necessary before the form.
+	if r.URL.Query().Has("photos") {
+		limit = maxPhotosRequest
+		if err := http.NewResponseController(w).SetReadDeadline(time.Now().Add(photosReadTime)); err != nil {
+			return fmt.Errorf("give time for photos: %w", err)
+		}
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
 	err := r.ParseMultipartForm(maxTextRequest) //nolint:gosec // the line above limits the body
 	if _, tooLarge := errors.AsType[*http.MaxBytesError](err); tooLarge {
 		return problem{http.StatusRequestEntityTooLarge, "Сообщение слишком большое."}

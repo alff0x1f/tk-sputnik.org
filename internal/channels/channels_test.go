@@ -73,7 +73,12 @@ type people struct {
 // start makes channels with the IDs 1 to 4, all in the menu by default. Their order in the lists is different.
 func start(t *testing.T) (*pgxpool.Pool, string, people) {
 	t.Helper()
-	pool, address := apptest.Start(t)
+	return startWithMedia(t, t.TempDir())
+}
+
+func startWithMedia(t *testing.T, mediaDir string) (*pgxpool.Pool, string, people) {
+	t.Helper()
+	pool, address := apptest.StartWithMedia(t, mediaDir)
 	p := people{admin: apptest.Register(t, address, "owner"), member: apptest.Register(t, address, "member"),
 		insider: apptest.Register(t, address, "insider"), guest: apptest.NewBrowser(t, address)}
 	exec(t, pool, "INSERT INTO groups (name) VALUES ('Инструкторы')")

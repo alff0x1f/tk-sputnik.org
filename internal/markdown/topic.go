@@ -25,6 +25,9 @@ const photoScheme = "photo:"
 
 var photoID = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
+// IsPhotoID is true for an ID that a photo in the text can have.
+func IsPhotoID(id string) bool { return photoID.MatchString(id) }
+
 var (
 	kindSmiley = ast.NewNodeKind("Smiley")
 	kindPhoto  = ast.NewNodeKind("Photo")
@@ -97,9 +100,6 @@ func Photos(source string) []string {
 
 // EditorPhoto shows a photo in the editor, which has the file.
 func EditorPhoto(id string) string { return `<img data-photo="` + id + `">` }
-
-// PhotoAddress is the address of a photo in the text from the browser.
-func PhotoAddress(id string) string { return photoScheme + id }
 
 // IsBlank tells that a person sees nothing in the HTML from this package.
 func IsBlank(content string) bool {
@@ -213,7 +213,8 @@ func (transformer) Transform(document *ast.Document, reader text.Reader, _ parse
 			replaceImage(n)
 		case *ast.Link:
 			n.Destination = resolve(n.Destination)
-			if !isLink(string(n.Destination)) || isInLink(n) {
+			// A photo is a link itself, to the large photo.
+			if !isLink(string(n.Destination)) || isInLink(n) || hasPhoto(n) {
 				unwrap(n)
 			}
 		case *ast.AutoLink:
@@ -262,6 +263,15 @@ func unwrap(n ast.Node) {
 		parent.InsertBefore(parent, n, child)
 	}
 	parent.RemoveChild(parent, n)
+}
+
+func hasPhoto(n ast.Node) bool {
+	for child := n.FirstChild(); child != nil; child = child.NextSibling() {
+		if child.Kind() == kindPhoto || hasPhoto(child) {
+			return true
+		}
+	}
+	return false
 }
 
 func isInLink(n ast.Node) bool {

@@ -13,6 +13,7 @@ import (
 
 	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
 	"github.com/alff0x1f/tk-sputnik.org/internal/db"
+	"github.com/alff0x1f/tk-sputnik.org/internal/media"
 	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
 )
 
@@ -26,6 +27,8 @@ const (
 type handler struct {
 	log *slog.Logger
 	db  DB
+	// photosDir has the photos of the topics and the comments.
+	photosDir string
 }
 
 type listView struct {
@@ -39,8 +42,8 @@ type listView struct {
 
 // Routes registers the section. The router must load the user, but must not check the origin:
 // a guest gets 404 for any request that changes data.
-func Routes(router *routegroup.Bundle, log *slog.Logger, db DB) {
-	h := handler{log, db}
+func Routes(router *routegroup.Bundle, log *slog.Logger, db DB, mediaDir string) {
+	h := handler{log, db, media.PostsDir(mediaDir)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET "+path+"{$}", h.list)
 	mux.HandleFunc("GET "+path+"{id}/{$}", h.show)

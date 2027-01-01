@@ -14,6 +14,7 @@ const (
 	iconClose  = "m6 6 12 12M18 6 6 18"
 	iconDown   = "m6 9 6 6 6-6"
 	iconMember = "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"
+	iconPhoto  = "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01"
 	iconSmiley = "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 14q4 5 8 0M9 9h.01M15 9h.01"
 )
 
@@ -74,6 +75,7 @@ templ commentBar(topicID int64, user auth.User) {
 		data-topic={ strconv.FormatInt(topicID, 10) }
 		data-user={ strconv.FormatInt(user.ID, 10) }
 		data-text-limit={ strconv.Itoa(commentLimit) }
+		data-photo-limit={ strconv.Itoa(commentPhotosLimit) }
 	></div>
 	<template id="comment-field">
 		<div class="comment-field">
@@ -95,20 +97,39 @@ templ commentBar(topicID int64, user auth.User) {
 					</button>
 				</div>
 				<textarea rows="2"></textarea>
+				<ul class="field-photos" aria-label="Фото" hidden>
+					<template>
+						<li>
+							<img alt=""/>
+							<button type="button" title="Убрать фото">
+								@icon(iconClose)
+							</button>
+						</li>
+					</template>
+				</ul>
 				<p class="field-error" role="alert"></p>
 				<div class="field-smilies" role="group" aria-label="Смайлики" hidden>
 					@smileyButtons()
 				</div>
 				<div class="field-tools">
+					<button type="button" data-tool="photo" aria-label="Фото" title="Фото" disabled>
+						@icon(iconPhoto)
+					</button>
 					<button type="button" data-tool="smiley" aria-label="Смайлики" title="Смайлики" aria-expanded="false">
 						@icon(iconSmiley)
 					</button>
 					<button class="button button-primary">Отправить</button>
 				</div>
+				@photoInput()
 			</form>
 		</div>
 	</template>
 	<script type="module" src="/static/js/comments.js"></script>
+}
+
+// photoInput is hidden, and a button of the script opens it.
+templ photoInput() {
+	<input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden/>
 }
 
 templ smileyButtons() {

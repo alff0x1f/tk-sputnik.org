@@ -1,4 +1,5 @@
-import {countCharacters, deleteDraft, liftAboveKeyboard, newId, plural, readDrafts, requestLogin, saveDraft, send} from './compose.js';
+import {addPhotos, countCharacters, deleteDraft, hasFiles, liftAboveKeyboard, newId, pastedPhotos, plural, readDrafts, readPhotos, requestLogin,
+  saveDraft, send} from './compose.js';
 
 const bar = document.querySelector('.comment-bar');
 const thread = document.querySelector('.thread');
@@ -6,6 +7,7 @@ const template = document.getElementById('comment-field');
 const {address, topic, user} = bar.dataset;
 const isMember = user !== '0';
 const textLimit = Number(bar.dataset.textLimit);
+const photoLimit = Number(bar.dataset.photoLimit);
 const modifier = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
 
 const newCommentKey = 'new-comment';
@@ -74,7 +76,14 @@ function createField(parent) {
   const submit = form.querySelector('.button-primary');
   const smileyPanel = form.querySelector('.field-smilies');
   const smileyTool = form.querySelector('[data-tool=smiley]');
+  const photoList = form.querySelector('.field-photos');
+  const photoItem = photoList.querySelector('template');
+  const files = form.querySelector('[type=file]');
   const draftKey = draftPrefix + parent;
+  let photos = [];
+  // The selected files that are not ready yet.
+  let adding = Promise.resolve();
+  let addingCount = 0;
   let to = null;
   // The key stays the same only while the message is the same.
   let sendKey = null;
@@ -86,7 +95,7 @@ function createField(parent) {
   text.setAttribute('aria-label', parent ? 'Ваш ответ' : 'Комментарий');
   submit.title = modifier + 'Enter';
 
-  const isEmpty = () => !text.value.trim();
+  const isEmpty = () => !text.value.trim() && !photos.length;
 
   function setError(message) {
     error.textContent = message;
@@ -107,12 +116,13 @@ function createField(parent) {
     } else {
       const mark = document.createElement('b');
       mark.textContent = sending ? 'Отправляем' : error.textContent ? 'Не отправлен' : 'Черновик';
-      preview.replaceChildren(mark, text.value.trim().slice(0, 200));
+      preview.replaceChildren(mark, text.value.trim().slice(0, 200) || 'Фото');
     }
     const target = to && articleOf(to);
     addressee.hidden = !target;
     if (target) addressee.querySelector('b').textContent = nameOf(target);
-    submit.disabled = sending || isEmpty();
+    submit.disabled = sending || addingCount > 0 || isEmpty();
+    form.querySelector('[data-tool=photo]').disabled = sending || !draftsLoaded;
     submit.textContent = sending ? 'Отправляем…' : 'Отправить';
     text.readOnly = sending || !draftsLoaded;
     fitText();
@@ -136,9 +146,9 @@ function createField(parent) {
       dirty = false;
       const isDraft = !isEmpty();
       try {
-        await (isDraft ? saveDraft({key: draftKey, text: text.value, to, sendKey}) : deleteDraft(draftKey));
+        await (isDraft ? saveDraft({key: draftKey, text: text.value, to, sendKey}, photos) : deleteDraft(draftKey));
       } catch {
-        if (isDraft) setError('Не удалось сохранить черновик. Текст пропадёт, если закрыть страницу.');
+        if (isDraft) setError('Не удалось сохранить черновик. Сообщение пропадёт, если закрыть страницу.');
       }
     }
     saving = null;
@@ -156,6 +166,46 @@ function createField(parent) {
     save();
   }
 
+  function showPhotos() {
+    photoList.hidden = !photos.length;
+    photoList.replaceChildren(photoItem, ...photos.map((photo, i) => {
+      const item = photoItem.content.firstElementChild.cloneNode(true);
+      const remove = item.querySelector('button');
+      item.querySelector('img').src = photo.url;
+      item.querySelector('img').alt = 'Фото ' + (i + 1);
+      remove.setAttribute('aria-label', 'Убрать фото ' + (i + 1));
+      remove.addEventListener('click', () => {
+        if (sending) return;
+        photos = photos.filter(other => other !== photo);
+        URL.revokeObjectURL(photo.url);
+        setError('');
+        showPhotos();
+        changed();
+        text.focus();
+      });
+      return item;
+    }));
+  }
+
+  function addFiles(selected) {
+    if (sending || !draftsLoaded) return;
+    setError('');
+    addingCount++;
+    refresh();
+    adding = adding.then(async () => {
+      const message = await addPhotos(selected, {limit: photoLimit, place: 'комментарии', count: () => photos.length, add(photo) {
+        photos.push(photo);
+        showPhotos();
+        changed();
+        // The field leaves the page if the person closes it before the first photo is ready.
+        place();
+      }});
+      addingCount--;
+      setError(message);
+      refresh();
+    });
+  }
+
   function toggleSmilies(open) {
     smileyPanel.hidden = !open;
     smileyTool.setAttribute('aria-expanded', open);
@@ -170,8 +220,13 @@ function createField(parent) {
     changed();
   }
 
-  function restore(draft) {
+  async function restore(draft) {
     if (saving || sending || !isEmpty()) return;
+    const stored = await readPhotos(draft);
+    if (saving || sending || !isEmpty()) return;
+    photos = stored;
+    showPhotos();
+    if (photos.length < (draft.photos || []).length) setError('Часть фото из черновика не сохранилась. Добавьте их снова.');
     text.value = draft.text;
     to ??= articleOf(draft.to) ? draft.to : null;
     sendKey = draft.sendKey;
@@ -211,7 +266,7 @@ function createField(parent) {
   }
 
   async function submitText() {
-    if (sending || isEmpty()) return;
+    if (sending || addingCount > 0 || isEmpty()) return;
     const extra = countCharacters(text.value.trim()) - textLimit;
     if (extra > 0) {
       setError(`Комментарий слишком длинный. Лишних знаков: ${extra}.`);
@@ -224,7 +279,7 @@ function createField(parent) {
     await save();
     let answer;
     try {
-      answer = await send(address, {key: sendKey, user, text: text.value, parent, reply_to: to});
+      answer = await send(address, {key: sendKey, user, text: text.value, parent, reply_to: to}, {photos});
     } catch (failure) {
       sending = false;
       setError(failure.message);
@@ -233,6 +288,9 @@ function createField(parent) {
     }
     text.value = '';
     to = null;
+    for (const {url} of photos) URL.revokeObjectURL(url);
+    photos = [];
+    showPhotos();
     changed();
     // The draft must not come back on the page that opens next.
     await saving;
@@ -281,6 +339,25 @@ function createField(parent) {
   // A press on the tools must not take the cursor from the text.
   form.addEventListener('mousedown', event => {
     if (event.target.closest('button')) event.preventDefault();
+  });
+  form.querySelector('[data-tool=photo]').addEventListener('click', () => files.click());
+  files.addEventListener('change', () => {
+    addFiles([...files.files]);
+    files.value = '';
+  });
+  text.addEventListener('paste', event => {
+    const pasted = pastedPhotos(event.clipboardData);
+    if (!pasted.length) return;
+    event.preventDefault();
+    addFiles(pasted);
+  });
+  form.addEventListener('dragover', event => {
+    if (hasFiles(event)) event.preventDefault();
+  });
+  form.addEventListener('drop', event => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    addFiles([...event.dataTransfer.files]);
   });
   smileyTool.addEventListener('click', () => toggleSmilies(smileyPanel.hidden));
   smileyPanel.addEventListener('click', event => {
@@ -343,7 +420,7 @@ async function loadDrafts() {
   try {
     for (const draft of await readDrafts(draftPrefix)) {
       const parent = draft.key.slice(draftPrefix.length);
-      if (!parent || articleOf(parent)) fieldOf(parent).restore(draft);
+      if (!parent || articleOf(parent)) await fieldOf(parent).restore(draft);
     }
   } catch {
     // Without the database a person can still write, and a failed save shows its own message.

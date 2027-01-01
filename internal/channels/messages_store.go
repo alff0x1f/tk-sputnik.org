@@ -21,11 +21,12 @@ type newPost struct {
 	sendKey                 string
 	topicID                 int64
 	parentID, answeredReply *int64
+	photos                  []photo
 }
 
-// createComment returns the ID of the first copy if the same message came before.
+// createComment also saves the photos. It returns the ID of the first copy if the same message came before.
 // The error is pgx.ErrNoRows if the person cannot see the topic.
-func createComment(ctx context.Context, db DB, p newPost) (id int64, err error) {
+func createComment(ctx context.Context, db DB, photosDir string, p newPost) (id int64, err error) {
 	err = pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
 		// The lock gives the IDs in the order of the commits, and the topic cannot close before the end.
 		var closed bool
@@ -55,15 +56,17 @@ func createComment(ctx context.Context, db DB, p newPost) (id int64, err error) 
 		if !ok {
 			return errWrongParent
 		}
-		id, err = insertPost(ctx, tx, p)
-		return err
+		if id, err = insertPost(ctx, tx, p); err != nil {
+			return err
+		}
+		return savePhotos(photosDir, p.photos)
 	})
 	return id, err
 }
 
-// createTopic returns the ID of the topic, or of its first copy if the same topic came before.
+// createTopic also saves the photos. It returns the ID of the topic, or of its first copy if the same topic came before.
 // The error is pgx.ErrNoRows if the person cannot see the channel.
-func createTopic(ctx context.Context, db DB, channelID int64, title string, p newPost) (id int64, err error) {
+func createTopic(ctx context.Context, db DB, photosDir string, channelID int64, title string, p newPost) (id int64, err error) {
 	err = pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
 		if _, err := findChannel(ctx, tx, p.authorID, channelID); err != nil {
 			return err
@@ -79,8 +82,10 @@ func createTopic(ctx context.Context, db DB, channelID int64, title string, p ne
 			return fmt.Errorf("insert topic: %w", err)
 		}
 		p.topicID = id
-		_, err = insertPost(ctx, tx, p)
-		return err
+		if _, err := insertPost(ctx, tx, p); err != nil {
+			return err
+		}
+		return savePhotos(photosDir, p.photos)
 	})
 	return id, err
 }

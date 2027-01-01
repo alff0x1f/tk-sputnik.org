@@ -1,4 +1,5 @@
-import {countCharacters, deleteDraft, liftAboveKeyboard, newId, readDrafts, saveDraft, send} from './compose.js';
+import {addPhotos, countCharacters, deleteDraft, hasFiles, liftAboveKeyboard, newId, pastedPhotos, readDrafts, readPhotos, saveDraft,
+  send} from './compose.js';
 import {isPhoto, isSmiley, toMarkdown} from './to-markdown.js';
 
 const root = document.querySelector('.topic-editor');
@@ -6,6 +7,7 @@ const title = document.getElementById('topic-title');
 const titleLeft = document.getElementById('title-left');
 const body = root.querySelector('.editor-body');
 const text = document.getElementById('topic-text');
+const frame = root.querySelector('.photo-frame');
 const source = document.getElementById('topic-source');
 const panel = root.querySelector('.editor-panel');
 const linkPanel = root.querySelector('.link-panel');
@@ -22,7 +24,11 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 const titleLimit = Number(root.dataset.titleLimit);
 const textLimit = Number(root.dataset.textLimit);
 const draftKey = `${root.dataset.user}/topic`;
+const photoLimit = Number(root.dataset.photoLimit);
 const draftDelay = 300;
+
+// The photos of this page by their IDs. A removed photo stays, because the person can undo the change.
+const photos = new Map();
 
 // The images of the panel by their names.
 const smileys = new Map([...root.querySelectorAll('[data-insert]:has(img)')]
@@ -65,6 +71,14 @@ function applyInlineStyle(node) {
 }
 
 function cleanImage(img) {
+  const photo = photos.get(img.dataset.photo);
+  if (photo) {
+    for (const {name} of [...img.attributes]) img.removeAttribute(name);
+    img.src = photo.url;
+    img.alt = 'Фото';
+    img.dataset.photo = photo.id;
+    return;
+  }
   const name = isSmiley(img) ? img.getAttribute('src').split('/').pop().replace('.gif', '') : '';
   if (smileys.has(name)) img.replaceWith(smileys.get(name).cloneNode());
   else img.remove();
@@ -150,6 +164,10 @@ function fromServer(html) {
   content.querySelectorAll('p,li').forEach(block => {
     if (!block.children.length && block.textContent === '\u00a0') block.replaceChildren(document.createElement('br'));
   });
+  // A person can write an address of a photo that is not there.
+  content.querySelectorAll('img[data-photo]').forEach(img => {
+    if (!photos.has(img.dataset.photo)) img.replaceWith(`![](photo:${img.dataset.photo})`);
+  });
   for (const item of [...content.querySelectorAll('li')].reverse()) {
     while (item.lastElementChild?.matches('ul,ol') && item.lastElementChild === item.lastChild) item.after(item.lastChild);
     if (!item.childNodes.length) item.remove();
@@ -192,6 +210,9 @@ async function start() {
   let saving = Promise.resolve();
   let lastHtml = '';
   let linkRange = null;
+  let selectedPhoto = null;
+  let adding = Promise.resolve();
+  let addingCount = 0;
 
   if (title.contentEditable !== 'plaintext-only') title.contentEditable = 'true';
 
@@ -200,6 +221,13 @@ async function start() {
   const isTextEmpty = () => mode === 'source' ? !source.value.trim()
     : !text.textContent.replace(/[\u200b\ufeff]/g, '').trim() && !text.querySelector('img');
   const isEmpty = () => !titleText() && isTextEmpty();
+
+  // The photos that the text has now, in both modes.
+  function usedPhotos() {
+    const ids = mode === 'source' ? [...source.value.matchAll(/photo:([0-9a-f]{32})/g)].map(([, id]) => id)
+      : [...text.querySelectorAll('img[data-photo]')].map(img => img.dataset.photo);
+    return [...new Set(ids)].map(id => photos.get(id)).filter(Boolean);
+  }
 
   function changed() {
     sendKey = null;
@@ -210,13 +238,21 @@ async function start() {
     timer = setTimeout(save, draftDelay);
   }
 
+  // The address of a photo is correct only until the page closes.
+  function savedHtml() {
+    const holder = document.createElement('div');
+    holder.append(parse(editor.getHTML()));
+    holder.querySelectorAll('img[data-photo]').forEach(img => img.removeAttribute('src'));
+    return holder.innerHTML;
+  }
+
   function save() {
     clearTimeout(timer);
     dirty = false;
     const empty = isEmpty();
     const draft = {key: draftKey, channel, title: title.textContent, mode, sendKey,
-      ...mode === 'source' ? {source: source.value} : {html: editor.getHTML()}};
-    saving = (empty ? deleteDraft(draftKey) : saveDraft(draft)).then(
+      ...mode === 'source' ? {source: source.value} : {html: savedHtml()}};
+    saving = (empty ? deleteDraft(draftKey) : saveDraft(draft, usedPhotos())).then(
       () => { if (!dirty) draftStatus.textContent = empty ? '' : 'Черновик сохранён'; },
       () => { if (!dirty) draftStatus.textContent = 'Не удалось сохранить черновик'; });
     return saving;
@@ -299,6 +335,7 @@ async function start() {
   let draftFailed = false;
   try {
     draft = (await readDrafts(draftKey)).find(({key}) => key === draftKey);
+    if (draft) for (const photo of await readPhotos(draft)) photos.set(photo.id, photo);
   } catch {
     draftFailed = true;
   }
@@ -383,6 +420,7 @@ async function start() {
     if (inBlock('li')) tool('heading').disabled = true;
     tool('undo').disabled = !isVisual || !canUndo;
     tool('redo').disabled = !isVisual || !canRedo;
+    tool('photo').disabled = false;
     tool('smiley').disabled = false;
     tool('source').disabled = false;
     tool('source').setAttribute('aria-pressed', !isVisual);
@@ -390,6 +428,7 @@ async function start() {
 
   function showMode() {
     body.hidden = mode === 'source';
+    hidePhotoFrame();
     source.hidden = mode === 'visual';
     togglePanel(null);
     showBlank();
@@ -403,6 +442,9 @@ async function start() {
   });
   editor.addEventListener('input', () => {
     showBlank();
+    // Squire also reports its own cleanup after a click, and the photo is still there.
+    if (selectedPhoto?.isConnected) placePhotoFrame();
+    else hidePhotoFrame();
     const html = editor.getHTML();
     if (html === lastHtml) return;
     lastHtml = html;
@@ -449,7 +491,7 @@ async function start() {
     }
     setBusy(true);
     try {
-      const answer = await send(root.dataset.address + '/preview', {text: source.value}, 'показать');
+      const answer = await send(root.dataset.address + '/preview', {text: source.value}, {action: 'показать'});
       setHtml(fromServer(answer.text));
       mode = 'visual';
     } catch (failure) {
@@ -505,6 +547,8 @@ async function start() {
       else togglePanel(null);
     } else if (name === 'smiley') {
       togglePanel(smileyPanel, smileyPanel.hidden);
+    } else if (name === 'photo') {
+      files.click();
     } else if (name === 'source') {
       toggleSource();
     } else if (name) {
@@ -579,9 +623,126 @@ async function start() {
     }
   });
 
+  function insertPhoto(photo) {
+    photos.set(photo.id, photo);
+    if (mode === 'source') {
+      insertSource(`![](photo:${photo.id})\n\n`);
+      return;
+    }
+    const line = document.createElement('p');
+    const img = document.createElement('img');
+    img.src = photo.url;
+    img.alt = 'Фото';
+    img.dataset.photo = photo.id;
+    line.append(img);
+    editor.saveUndoState();
+    editor.insertElement(line);
+  }
+
+  function addFiles(selected) {
+    setError('text', '');
+    addingCount++;
+    publish.disabled = true;
+    tool('source').disabled = true;
+    adding = adding.then(async () => {
+      const message = await addPhotos(selected, {limit: photoLimit, place: 'теме', count: () => usedPhotos().length, add: insertPhoto});
+      addingCount--;
+      if (addingCount === 0) {
+        publish.disabled = false;
+        showTools();
+      }
+      setError('text', message);
+    });
+  }
+
+  const files = panel.querySelector('[type=file]');
+  files.addEventListener('change', () => {
+    addFiles([...files.files]);
+    files.value = '';
+  });
+  for (const field of [text, source]) {
+    field.addEventListener('paste', event => {
+      const pasted = pastedPhotos(event.clipboardData);
+      if (!pasted.length) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      addFiles(pasted);
+    }, true);
+  }
+  root.addEventListener('dragover', event => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    body.classList.add('is-target');
+  });
+  root.addEventListener('dragleave', event => {
+    if (!root.contains(event.relatedTarget)) body.classList.remove('is-target');
+  });
+  root.addEventListener('drop', event => {
+    body.classList.remove('is-target');
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const point = document.caretPositionFromPoint?.(event.clientX, event.clientY);
+    const range = point ? document.createRange() : document.caretRangeFromPoint?.(event.clientX, event.clientY);
+    if (point) range.setStart(point.offsetNode, point.offset);
+    if (range && range.startContainer !== text && text.contains(range.startContainer)) editor.setSelection(range);
+    addFiles([...event.dataTransfer.files]);
+  }, true);
+
+  function hidePhotoFrame() {
+    selectedPhoto = null;
+    frame.hidden = true;
+  }
+
+  function placePhotoFrame() {
+    if (!selectedPhoto) return;
+    const box = selectedPhoto.getBoundingClientRect();
+    const base = body.getBoundingClientRect();
+    frame.style.left = box.left - base.left + 'px';
+    frame.style.top = box.top - base.top + 'px';
+    frame.style.width = box.width + 'px';
+    frame.style.height = box.height + 'px';
+  }
+
+  function removePhoto() {
+    const block = selectedPhoto.closest('p,li') || selectedPhoto;
+    const next = block.nextElementSibling || block.previousElementSibling;
+    editor.saveUndoState();
+    if (block.matches('li') || block.querySelectorAll('img').length > 1 || block.textContent.trim()) selectedPhoto.remove();
+    else block.remove();
+    if (!text.children.length) text.append(editor.createDefaultBlock());
+    const range = document.createRange();
+    range.setStart(next?.isConnected ? next : text.firstElementChild, 0);
+    editor.setSelection(range);
+    hidePhotoFrame();
+    editor.focus();
+  }
+
   text.addEventListener('click', event => {
     if (event.target.closest('a')) event.preventDefault();
+    if (!isPhoto(event.target)) {
+      hidePhotoFrame();
+      return;
+    }
+    selectedPhoto = event.target;
+    const range = document.createRange();
+    range.selectNode(selectedPhoto);
+    editor.setSelection(range);
+    placePhotoFrame();
+    frame.hidden = false;
   });
+  text.addEventListener('keydown', event => {
+    if (!selectedPhoto) return;
+    if (event.key === 'Backspace' || event.key === 'Delete') {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      removePhoto();
+    } else {
+      hidePhotoFrame();
+    }
+  }, true);
+  frame.querySelector('button').addEventListener('click', removePhoto);
+  addEventListener('resize', placePhotoFrame);
   // The empty space below the text belongs to the text too.
   body.addEventListener('click', event => {
     if (event.target !== body) return;
@@ -611,14 +772,16 @@ async function start() {
     if (!channel) return ['channel', 'Выберите канал для темы.', pickerButton];
     if (!name) return ['title', 'Напишите заголовок.', title];
     if (countCharacters(name) > titleLimit) return ['title', `Сократите заголовок до ${titleLimit} знаков.`, title];
-    if (isTextEmpty()) return ['text', 'Напишите текст темы.'];
+    if (isTextEmpty()) return ['text', 'Напишите текст темы или добавьте фото.'];
     const extra = countCharacters(content.trim()) - textLimit;
     if (extra > 0) return ['text', `Текст слишком длинный. Лишних знаков: ${extra}.`];
+    const extraPhotos = usedPhotos().length - photoLimit;
+    if (extraPhotos > 0) return ['text', `В теме может быть до ${photoLimit} фото. Лишних фото: ${extraPhotos}.`];
     return null;
   }
 
   async function publishTopic() {
-    if (busy) return;
+    if (busy || addingCount > 0) return;
     const name = titleText();
     const content = markdown();
     for (const field of ['channel', 'title', 'text']) setError(field, '');
@@ -637,7 +800,7 @@ async function start() {
     await save();
     let answer;
     try {
-      answer = await send(root.dataset.address, {key: sendKey, user: root.dataset.user, channel, title: name, text: content});
+      answer = await send(root.dataset.address, {key: sendKey, user: root.dataset.user, channel, title: name, text: content}, {photos: usedPhotos()});
     } catch (failure) {
       setBusy(false);
       publish.textContent = 'Опубликовать';
@@ -670,6 +833,7 @@ async function start() {
     else setHtml(draft.html);
     draftStatus.textContent = 'Черновик сохранён';
     dropDraft.hidden = false;
+    if (photos.size < (draft.photos || []).length) setError('text', 'Часть фото из черновика не сохранилась. Добавьте их снова.');
   } else if (draftFailed) {
     draftStatus.textContent = 'Не удалось сохранить черновик';
   }

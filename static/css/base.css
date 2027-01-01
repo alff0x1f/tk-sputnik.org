@@ -2459,6 +2459,71 @@ html:has(.comment-bar) {
   line-height: 1;
 }
 
+.field-photos {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.field-photos li {
+  position: relative;
+  flex: none;
+}
+
+.field-photos img {
+  display: block;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: var(--radius);
+  object-fit: cover;
+}
+
+.field-photos button {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  display: grid;
+  padding: 0.375rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--background);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+.field-photos svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.comment-photos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.comment-photos a {
+  display: block;
+  max-width: 100%;
+}
+
+.comment-photos img {
+  display: block;
+  width: auto;
+  max-height: 20rem;
+  border-radius: var(--radius);
+}
+
+.comment-photos a:not(:only-child) img {
+  height: 10rem;
+  object-fit: cover;
+}
+
 /* Topic editor */
 
 .new-topic {
@@ -2489,6 +2554,50 @@ html:has(.comment-bar) {
 .post-body.rich li > * + *,
 .post-body.rich :is(ul, ol) > :is(ul, ol) {
   margin-top: 0;
+}
+
+/* In the editor a photo is only an image, and on the page it is also a link. */
+.rich :is(img[data-photo], a:has(> img[loading])) {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-block: var(--space-2);
+}
+
+.rich img[loading] {
+  display: block;
+}
+
+/* The editor puts a line break after a photo, and it looks like an empty line. */
+.rich :is(img[data-photo], a:has(> img[loading])) + br {
+  display: none;
+}
+
+/* The preview on the page has the same size. */
+.rich img[data-photo] {
+  max-height: 64rem;
+  max-width: min(100%, 64rem);
+}
+
+.editor-body.is-target {
+  border-radius: var(--radius);
+  outline: 2px dashed var(--accent);
+  outline-offset: var(--space-2);
+}
+
+.photo-frame {
+  position: absolute;
+  border-radius: var(--radius);
+  outline: 3px solid var(--accent);
+  pointer-events: none;
+}
+
+.photo-frame button {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  color: var(--error);
+  pointer-events: auto;
 }
 
 .editor-back {
@@ -2663,10 +2772,6 @@ html:has(.topic-editor) {
   field-sizing: content;
 }
 
-#topic-source[hidden] {
-  display: none;
-}
-
 .editor-panel {
   position: sticky;
   bottom: 0;
@@ -2766,10 +2871,6 @@ html:has(.topic-editor) {
 .link-panel .field-error {
   flex-basis: 100%;
   margin: 0;
-}
-
-:is(.link-panel, .field-smilies, #title-left, #drop-draft, .channel-picker > div)[hidden] {
-  display: none;
 }
 
 /* Admin pages */
@@ -3237,5 +3338,9 @@ a.row-name:hover,
 
   .page-header .new-topic {
     padding-inline: var(--space-3);
+  }
+
+  .comment-photos a:not(:only-child) img {
+    height: 7rem;
   }
 }
