@@ -30,6 +30,7 @@ const paths = {
   quote:'M4 6v12M9 7h11M9 12h11M9 17h7',
   link:'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',
   smiley:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 14q4 5 8 0M9 9h.01M15 9h.01',
+  more:'M5 12h.01M12 12h.01M19 12h.01',
   reply:'M5 4v7q0 4 4 4h10M15 11l4 4-4 4',
   undo:'M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10H9',
   redo:'M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h5'
@@ -337,6 +338,7 @@ function render() {
     showEditorAuthor();
     return;
   }
+  if (filter === 'new-album' && albumEditor) return;
   const video = videoFromKey(filter);
   const watching = video && feed.querySelector('.watch');
   // A new login must not stop the video or clear the comment field.
@@ -344,14 +346,20 @@ function render() {
     renderVideoPeople(watching, video);
     return;
   }
+  const album = albumFromKey(filter);
+  const albumPage = album && feed.querySelector('.album');
+  if (albumPage?.dataset.key === filter) {
+    renderAlbumPeople(albumPage, album);
+    return;
+  }
   const newTopic = newTopicFromKey(filter);
   const article = filter === 'new-topic' || !!newTopic;
   $('main').classList.toggle('thread', article);
-  $('main').classList.toggle('writing', filter === 'new-topic');
+  $('main').classList.toggle('writing', filter === 'new-topic' || filter === 'new-album');
   $('#crumbs').hidden = !article;
   $('#crumbs').replaceChildren();
   const task = taskFromKey(filter);
-  $('h1').textContent = filter === 'channels' ? 'Все каналы' : task ? sections.check : video ? sections.video : sections[filter] || channels[filter];
+  $('h1').textContent = filter === 'channels' ? 'Все каналы' : task ? sections.check : filter === 'new-album' ? 'Новый альбом' : video ? sections.video : album ? sections.photo : sections[filter] || channels[filter];
   $('#tabs').replaceChildren();
   if (filter === 'home') {
     for (const name of ['Свежее','Обсуждения','Из чатов']) {
@@ -366,11 +374,13 @@ function render() {
   $('.layout').classList.toggle('schedule', schedule);
   const todo = filter === 'check' || !!task;
   $('.layout').classList.toggle('todo', todo);
-  $('#new span').textContent = schedule ? 'Добавить событие' : filter === 'video' || video ? 'Добавить видео' : todo ? 'Новая задача' : forum ? 'Новая тема' : 'Создать';
-  $('#new').setAttribute('aria-label', schedule ? 'Добавить событие' : filter === 'video' || video ? 'Добавить видео' : todo ? 'Новая задача' : 'Создать тему');
-  const media = filter === 'photo' || filter === 'video' || !!video;
+  const create = schedule ? 'Добавить событие' : filter === 'video' || video ? 'Добавить видео' : filter === 'photo' ? 'Новый альбом' : todo ? 'Новая задача' : '';
+  $('#new span').textContent = create || (forum ? 'Новая тема' : 'Создать');
+  $('#new').setAttribute('aria-label', create || 'Создать тему');
+  const media = filter === 'photo' || filter === 'new-album' || filter === 'video' || !!video || !!album;
   const directory = filter === 'members';
   $('.layout').classList.toggle('media', media || directory);
+  $('.layout').classList.toggle('photos', filter === 'photo');
   $('.layout').classList.toggle('videos', filter === 'video' || !!video);
   $('#school').hidden = !directory;
   if (directory) {
@@ -395,18 +405,26 @@ function render() {
     openTopicEditor(history.state?.from);
     return;
   }
+  if (filter === 'new-album') {
+    openAlbumEditor();
+    return;
+  }
   if (newTopic) {
     renderNewTopic(newTopic);
     return;
   }
-  query.placeholder = query.ariaLabel = filter === 'video' ? 'Поиск по названию, автору, региону или году' : media ? 'Поиск по названию, теме или году' : 'Поиск по ленте';
+  query.placeholder = query.ariaLabel = filter === 'video' ? 'Поиск по названию, автору, региону или году' : media ? 'Поиск по названию, месту, автору или году' : 'Поиск по ленте';
   if (video) {
     renderVideo(video);
     return;
   }
+  if (album) {
+    renderAlbum(album);
+    return;
+  }
   if (media) {
     if (filter === 'video') renderVideos();
-    else renderPhotos();
+    else renderAlbums();
     return;
   }
   if (filter === 'channels') {
@@ -621,14 +639,15 @@ function select(key) {
   const forum = key === 'chat' || typeof key === 'number';
   const article = key === 'new-topic' || !!newTopicFromKey(key);
   const hash = article ? '#' + key : forum ? (key === 'chat' ? '#forum' : '#forum-' + key) :
-    key === 'check' ? '#tasks' : typeof key === 'string' && /^(task|video)-/.test(key) ? '#' + key :
-    ['channels','calendar','photo','video','members','saved'].includes(key) ? '#' + key : '';
+    key === 'check' ? '#tasks' : typeof key === 'string' && /^(task|video|album)-/.test(key) ? '#' + key :
+    ['channels','calendar','photo','new-album','video','members','saved'].includes(key) ? '#' + key : '';
   if (!feed) {
     location.assign($('.brand').href + hash);
     return;
   }
-  if (location.hash !== hash) history.pushState(key === 'new-topic' ? {key, from:filter} : {key}, '', location.pathname + location.search + hash);
+  if (location.hash.split('/')[0] !== hash) history.pushState(key === 'new-topic' ? {key, from:filter} : {key}, '', location.pathname + location.search + hash);
   if (key !== 'new-topic') closeTopicEditor();
+  if (key !== 'new-album') closeAlbumEditor();
   const previous = taskFromKey(filter);
   filter = key;
   tab = forum ? 'Все темы' : key === 'check' ? taskTab : key === 'channels' ? 'Все' : 'Свежее';
@@ -637,9 +656,9 @@ function select(key) {
     tab = 'Все';
     $('#school').value = '';
   }
-  query.hidden = !hash || key === 'saved' || key === 'calendar' || article || !!taskFromKey(key) || !!videoFromKey(key);
+  query.hidden = !hash || key === 'saved' || key === 'calendar' || key === 'new-album' || article || !!taskFromKey(key) || !!videoFromKey(key) || !!albumFromKey(key);
   $('#feature').hidden = $('#mobileEvents').hidden = key !== 'home';
-  const current = article ? 'chat' : taskFromKey(key) ? 'check' : videoFromKey(key) ? 'video' : String(key);
+  const current = article ? 'chat' : taskFromKey(key) ? 'check' : videoFromKey(key) ? 'video' : albumFromKey(key) || key === 'new-album' ? 'photo' : String(key);
   document.querySelectorAll('#side button').forEach(b => b.setAttribute('aria-current', b.dataset.key === current));
   render();
   window.scrollTo(0,0);
@@ -671,6 +690,10 @@ function initFeed() {
     if (filter === 'calendar') return eventForm();
     if (filter === 'video' || videoFromKey(filter)) return videoForm();
     if (filter === 'check' || taskFromKey(filter)) return taskForm({});
+    if (filter === 'photo') {
+      saveList('photo');
+      return select('new-album');
+    }
     select('new-topic');
   };
 }
@@ -679,6 +702,7 @@ calendar();
 function restoreSection() {
   if (dialog.open) dialog.close();
   const section = location.hash.slice(1);
+  if (viewer?.open && !section.startsWith(filter + '/')) viewer.close();
   if (section === 'forum') return select('chat');
   if (section === 'new-topic' || newTopicFromKey(section)) return select(section);
   // New topics live until a reload, but their addresses stay in the browser history.
@@ -689,10 +713,12 @@ function restoreSection() {
   if (section === 'tasks' || section.startsWith('task-')) return select(taskFromKey(section) ? section : 'check');
   if (videoFromKey(section)) return select(section);
   if (section.startsWith('video-')) history.replaceState({key:'video'}, '', '#video');
-  if (section === 'video' || section.startsWith('video-')) return restoreVideos();
+  if (section === 'video' || section.startsWith('video-')) return restoreList('video');
+  if (section.startsWith('album-')) return restoreAlbum(section);
+  if (section === 'photo') return restoreList('photo');
   const category = channels.findIndex((_, i) => section === 'forum-' + i);
   if (category >= 0) return select(category);
-  select(['channels','calendar','photo','video','members','saved'].includes(section) ? section : history.state?.key ?? 'home');
+  select(['channels','calendar','photo','new-album','video','members','saved'].includes(section) ? section : history.state?.key ?? 'home');
 }
 if (feed) {
   tasks = sampleTasks();

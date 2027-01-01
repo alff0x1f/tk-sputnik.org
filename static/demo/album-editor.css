@@ -1,0 +1,88 @@
+.writing :is(#feed:has(.album-editor),.album-editor) {display:flex;flex-direction:column;flex:1}
+.album-editor {min-width:0}
+.album-editor-top {display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.album-editor label {margin:0 0 5px;font-weight:500}
+.album-editor>:is(label,input,textarea) {max-width:760px}
+.album-editor .fields {max-width:760px}
+.album-editor textarea {display:block;min-height:0;overflow:hidden;resize:none}
+#album-title {font-size:17px;font-weight:600}
+.album-editor .field-error {margin:-4px 0 12px}
+
+.album-drop {justify-content:center;gap:14px;width:100%;min-height:128px;margin:10px 0 16px;padding:20px;border:2px dashed #b9c6de;border-radius:14px;background:#f7f9fd;text-align:left}
+.album-drop:hover,.album-drop.dropping {border-color:var(--blue);background:var(--tint);color:inherit}
+.album-drop svg {width:32px;height:32px;color:var(--blue)}
+.album-drop :is(strong,small) {display:block}
+.album-drop small {margin-top:3px}
+
+.album-editor>.note {margin:-6px 0 18px}
+
+.album-section {padding:22px 0;border-top:1px solid var(--line)}
+.section-head {display:flex;align-items:center;gap:8px}
+.album-editor .section-title {flex:1;min-width:0;margin:0 0 0 -9px;padding:7px 8px;border-color:transparent;font-size:17px;font-weight:600;letter-spacing:-.35px;text-overflow:ellipsis}
+.album-editor .section-title:is(:hover,:focus) {border-color:#cdd3dc}
+.section-menu {position:relative}
+.section-menu>button {padding:9px;border-radius:50%}
+.section-menu>button svg {stroke-width:3}
+.section-menu>button:is(:hover,[aria-expanded=true]) {background:var(--tint)}
+.section-menu>div {position:absolute;top:calc(100% + 4px);right:0;z-index:3;width:150px;padding:6px;background:white;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #101a2b24}
+.section-menu>div button {display:block;width:100%;padding:9px 11px;border-radius:8px;text-align:left}
+.section-menu>div button:hover {background:var(--tint)}
+.section-menu>div button:last-child {color:#b3261e}
+.album-editor button:disabled {opacity:.35;cursor:default}
+.album-section textarea {max-width:760px;margin:6px 0 14px}
+.section-photos {display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.section-photos:empty {display:none}
+.album-editor .shot {position:relative;display:block;margin:0;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--line);text-decoration:none}
+.shot img {display:block;width:100%;height:100%;object-fit:cover}
+/* A press must reach the label: Firefox does not drag form controls. */
+.shot input {position:absolute;opacity:0;pointer-events:none}
+.shot:has(:checked) {outline:4px solid var(--blue);outline-offset:-4px}
+.shot:has(:focus-visible) {box-shadow:0 0 0 3px #88aaff}
+.shot-mark {position:absolute;top:8px;right:8px;display:none;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--blue);color:white}
+.shot-mark svg {width:15px;height:15px;stroke-width:3}
+.shot:has(:checked) .shot-mark {display:grid}
+.shot small {position:absolute;left:8px;bottom:8px;padding:2px 7px;border-radius:6px;background:#101a2bcc;color:white;font-size:12px}
+.shot small:empty {display:none}
+.shot.dragged {opacity:.4}
+.shot.drop-before {box-shadow:-5px 0 0 var(--blue)}
+.shot.drop-after {box-shadow:5px 0 0 var(--blue)}
+.album-section.drop-here {background:var(--tint)}
+.add-photos,.add-section {align-self:start;color:var(--blue);font-size:14px;font-weight:500;padding:10px 0}
+.add-photos {margin-top:6px}
+.add-section {margin-bottom:20px}
+:is(.add-photos,.add-section) svg {width:17px;height:17px}
+
+.album-editor .editor-panel {margin-top:auto}
+.album-editor .editor-actions {margin:0}
+.album-editor .editor-actions small {margin-right:auto}
+#drop-album {margin-left:-14px;color:#b3261e}
+.album-editor .editor-panel .field-error {margin:0 0 10px}
+.album-marks>div:first-child {display:flex;align-items:center;gap:16px;margin-bottom:8px}
+.album-marks>div:first-child button {padding:4px 0;color:var(--blue);font-size:14px}
+.album-marks label {margin:0 0 10px}
+.album-marks input {flex:1;min-width:0;max-width:640px;margin:0}
+.mark-actions {display:flex;flex-wrap:wrap;gap:8px}
+.mark-actions button {gap:4px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-weight:500}
+.mark-actions button:not(:disabled):hover {background:var(--tint)}
+.mark-actions svg {width:16px;height:16px}
+.mark-actions [data-action=delete] {color:#b3261e}
+.section-choice {display:grid;max-height:60dvh;overflow:auto}
+.section-choice button {justify-content:space-between;padding:12px 8px;border-bottom:1px solid var(--line);text-align:left}
+.section-choice button:hover {background:var(--tint)}
+.section-choice span {min-width:0;overflow-wrap:anywhere}
+.section-choice small {flex:none}
+.album-progress {display:flex;align-items:center;gap:12px;margin-bottom:10px;font-variant-numeric:tabular-nums}
+.album-progress progress {flex:1;height:8px;accent-color:var(--blue)}
+.album-rejected {position:relative;max-height:30dvh;overflow:auto;margin-bottom:10px;padding:10px 44px 10px 14px;border-radius:10px;background:#fdf1f0;font-size:14px;overflow-wrap:anywhere}
+.album-rejected p+p {margin-top:6px}
+.album-rejected button {position:absolute;top:4px;right:4px;padding:9px}
+
+@media(max-width:560px) {
+  .album-editor .fields {grid-template-columns:minmax(0,1fr)}
+  .section-photos {grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  .album-drop {min-height:104px}
+  .mark-actions {gap:6px}
+  .mark-actions button {padding:7px 9px;font-size:13px}
+  .album-editor .editor-actions small {order:-1;flex-basis:100%}
+  .album-editor .editor-actions .primary {margin-left:auto}
+}

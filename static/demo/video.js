@@ -115,34 +115,42 @@ function videoLink(item, className, html) {
   return link;
 }
 
+const searchText = value => value.toLowerCase().replaceAll('ё', 'е');
+
+// The Back button returns to the list with the same filter, search and scroll position.
+function saveList(key) {
+  history.replaceState({key, tab, search:query.value, scroll:window.scrollY}, '');
+}
+
+function rememberList(card, key) {
+  card.addEventListener('click', () => saveList(key));
+}
+
 function renderVideos() {
   if (tab === 'Свежее') tab = 'Все';
   for (const kind of ['Все', ...videoKinds]) {
     $('#tabs').append(button(kind, () => { tab = kind; render(); }, tab === kind));
   }
-  const normalize = value => value.toLowerCase().replaceAll('ё', 'е');
-  const search = normalize(query.value.trim());
+  const search = searchText(query.value.trim());
   const grid = document.createElement('div');
   grid.className = 'video-grid';
   for (const item of videos) {
     if (tab !== 'Все' && tab !== item.kind) continue;
-    if (!normalize([item.title, authorName(item), item.label, item.kind, item.year, item.region, item.text].join(' ')).includes(search)) continue;
+    if (!searchText([item.title, authorName(item), item.label, item.kind, item.year, item.region, item.text].join(' ')).includes(search)) continue;
     const card = videoLink(item, 'video-card', `${videoCover(item)}
       ${videoAvatar(authorName(item))}
       <span class="video-info"><strong>${escapeText(item.title)}</strong>
         <small>${escapeText(authorName(item))}</small><small>${item.label} · ${item.year}</small></span>`);
-    card.addEventListener('click', () => {
-      history.replaceState({key:'video', tab, search:query.value, scroll:window.scrollY}, '');
-    });
+    rememberList(card, 'video');
     grid.append(card);
   }
   if (grid.childElementCount) feed.append(grid);
   else feed.textContent = 'Ничего не найдено. Попробуйте другую тему или год.';
 }
 
-function restoreVideos() {
+function restoreList(key) {
   const saved = history.state;
-  select('video');
+  select(key);
   if (!saved?.tab) return;
   tab = saved.tab;
   query.value = saved.search;
@@ -253,23 +261,7 @@ function renderVideo(item) {
   save.onclick = () => { item.saved = !item.saved; refresh(); };
   refresh();
 
-  const shareLabel = icon('share') + 'Поделиться';
-  let shareTimer;
-  share.innerHTML = shareLabel;
-  share.onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(location.href);
-    } catch {
-      show('Ссылка на видео', '<input readonly aria-label="Ссылка на видео">');
-      const field = $('#content input');
-      field.value = location.href;
-      field.select();
-      return;
-    }
-    share.innerHTML = icon('tick') + 'Ссылка скопирована';
-    clearTimeout(shareTimer);
-    shareTimer = setTimeout(() => { share.innerHTML = shareLabel; }, 2000);
-  };
+  setUpShare(share, icon('share') + 'Поделиться', 'Ссылка на видео');
 
   const more = find('.about button');
   more.onclick = () => {
@@ -337,4 +329,33 @@ function renderVideoPeople(page, item) {
     return `<div class="remark">${videoAvatar(name)}<div><strong>${escapeText(name)}</strong> <time>${comment.time}</time>
       <p>${escapeText(comment.text)}</p></div></div>`;
   }).join('');
+}
+
+function setUpShare(share, label, title) {
+  let timer;
+  let attempt = 0;
+  share.reset = () => {
+    attempt++;
+    clearTimeout(timer);
+    share.innerHTML = label;
+  };
+  share.reset();
+  share.onclick = async () => {
+    share.reset();
+    const current = attempt;
+    const url = location.href;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      show(title, `<input readonly aria-label="${title}">`);
+      const field = $('#content input');
+      field.value = url;
+      field.select();
+      return;
+    }
+    // The button can belong to another photo by now.
+    if (current !== attempt) return;
+    share.innerHTML = icon('tick') + 'Ссылка скопирована';
+    timer = setTimeout(share.reset, 2000);
+  };
 }

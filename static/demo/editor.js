@@ -256,6 +256,17 @@ function editorHtml() {
   </div>`;
 }
 
+// The keyboard of iOS covers the bottom of the page and does not change its height.
+function liftPanel(panel, signal) {
+  if (!window.visualViewport) return;
+  const lift = () => {
+    const covered = innerHeight - visualViewport.height - visualViewport.offsetTop;
+    panel.style.bottom = visualViewport.scale === 1 ? Math.max(0, covered) + 'px' : '';
+  };
+  visualViewport.addEventListener('resize', lift, {signal});
+  visualViewport.addEventListener('scroll', lift, {signal});
+}
+
 function showEditorAuthor() {
   const name = profile?.displayName || 'Вы';
   $('.topic-editor .avatar').textContent = initials(name);
@@ -758,15 +769,7 @@ async function openTopicEditor(from) {
   addEventListener('resize', placePhotoFrame, {signal});
   addEventListener('pagehide', () => { if (dirty) saveDraft(); }, {signal});
   document.addEventListener('visibilitychange', () => { if (document.hidden && dirty) saveDraft(); }, {signal});
-  // The keyboard of iOS covers the bottom of the page and does not change its height.
-  if (window.visualViewport) {
-    const lift = () => {
-      const covered = innerHeight - visualViewport.height - visualViewport.offsetTop;
-      $('.editor-panel').style.bottom = visualViewport.scale === 1 ? Math.max(0, covered) + 'px' : '';
-    };
-    visualViewport.addEventListener('resize', lift, {signal});
-    visualViewport.addEventListener('scroll', lift, {signal});
-  }
+  liftPanel($('.editor-panel'), signal);
 
   $('#drop-draft').onclick = () => {
     show('Удалить черновик?', `<p>Заголовок, текст и фото пропадут.</p>
