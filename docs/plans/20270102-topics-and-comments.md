@@ -121,11 +121,11 @@ The topic page has the bottom field and groups of replies, with text, smileys an
 
 The page `/topics/new` makes topics with Markdown as the source. Photos come in Task 3.
 
-- [ ] a topic with each format of the toolbar looks the same in the editor and on its page
-- [ ] a set of difficult examples stays the same after the change to Markdown, through the server and back
-- [ ] dangerous links, HTML and images from other servers do nothing harmful in the result
-- [ ] a topic can be published from both modes, and its draft comes back in the mode in which it was left
-- [ ] text pasted from Word or a website keeps only the formats of the toolbar
+- [x] a topic with each format of the toolbar looks the same in the editor and on its page
+- [x] a set of difficult examples stays the same after the change to Markdown, through the server and back
+- [x] dangerous links, HTML and images from other servers do nothing harmful in the result
+- [x] a topic can be published from both modes, and its draft comes back in the mode in which it was left
+- [x] text pasted from Word or a website keeps only the formats of the toolbar
 
 ### Task 3: Topics and comments have photos
 

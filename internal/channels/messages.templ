@@ -97,10 +97,7 @@ templ commentBar(topicID int64, user auth.User) {
 				<textarea rows="2"></textarea>
 				<p class="field-error" role="alert"></p>
 				<div class="field-smilies" role="group" aria-label="Смайлики" hidden>
-					for _, character := range emoji {
-						<button type="button" data-insert={ character }>{ character }</button>
-					}
-					@oldSmilies()
+					@smileyButtons()
 				</div>
 				<div class="field-tools">
 					<button type="button" data-tool="smiley" aria-label="Смайлики" title="Смайлики" aria-expanded="false">
@@ -114,7 +111,10 @@ templ commentBar(topicID int64, user auth.User) {
 	<script type="module" src="/static/js/comments.js"></script>
 }
 
-templ oldSmilies() {
+templ smileyButtons() {
+	for _, character := range emoji {
+		<button type="button" data-insert={ character }>{ character }</button>
+	}
 	for _, name := range smilies.Names() {
 		{{ code := smilies.Code(name) }}
 		{{ image, _ := smilies.Image(name, code) }}

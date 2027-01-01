@@ -61,6 +61,30 @@ func createComment(ctx context.Context, db DB, p newPost) (id int64, err error) 
 	return id, err
 }
 
+// createTopic returns the ID of the topic, or of its first copy if the same topic came before.
+// The error is pgx.ErrNoRows if the person cannot see the channel.
+func createTopic(ctx context.Context, db DB, channelID int64, title string, p newPost) (id int64, err error) {
+	err = pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		if _, err := findChannel(ctx, tx, p.authorID, channelID); err != nil {
+			return err
+		}
+		// Without the lock, the same request at the same moment fails on the key.
+		if _, err := tx.Exec(ctx, "SELECT FROM users WHERE id = $1 FOR NO KEY UPDATE", p.authorID); err != nil {
+			return fmt.Errorf("lock the author: %w", err)
+		}
+		if _, id, err = findSent(ctx, tx, p); !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if err := tx.QueryRow(ctx, "INSERT INTO topics (channel_id, title) VALUES ($1, $2) RETURNING id", channelID, title).Scan(&id); err != nil {
+			return fmt.Errorf("insert topic: %w", err)
+		}
+		p.topicID = id
+		_, err = insertPost(ctx, tx, p)
+		return err
+	})
+	return id, err
+}
+
 // findSent returns pgx.ErrNoRows if the message did not come before.
 func findSent(ctx context.Context, tx pgx.Tx, p newPost) (id, topicID int64, err error) {
 	err = tx.QueryRow(ctx, "SELECT id, topic_id FROM posts WHERE author_id = $1 AND send_key = $2", p.authorID, p.sendKey).Scan(&id, &topicID)

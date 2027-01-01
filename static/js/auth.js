@@ -28,6 +28,12 @@ function openWantedPage() {
 
 document.getElementById('login-open').addEventListener('click', () => openDialog(''));
 document.addEventListener('login-request', event => openDialog(event.detail));
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[data-login]');
+  if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
+  openDialog(link.href);
+});
 
 dialog.addEventListener('click', event => {
   if (event.target.closest('[data-close]')) dialog.close();

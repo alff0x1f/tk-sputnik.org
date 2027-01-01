@@ -6,6 +6,7 @@ require (
 	github.com/a-h/templ v0.3.1118
 	github.com/go-pkgz/routegroup v1.6.3
 	github.com/jackc/pgx/v5 v5.14.1
+	github.com/yuin/goldmark v1.8.8
 	golang.org/x/image v0.48.0
 	golang.org/x/net v0.62.0
 	golang.org/x/sync v0.25.0

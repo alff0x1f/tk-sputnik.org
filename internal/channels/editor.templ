@@ -1,0 +1,156 @@
+package channels
+
+import (
+	"github.com/alff0x1f/tk-sputnik.org/internal/avatars"
+	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
+	"strconv"
+)
+
+// tool is a button of the editor. The label is also its hint.
+type tool struct{ name, label, icon string }
+
+var toolGroups = [][]tool{
+	{
+		{"bold", "Жирный", "M7 4h6a4 4 0 0 1 0 8H7ZM7 12h7a4 4 0 0 1 0 8H7Z"},
+		{"italic", "Курсив", "M10 4h8M6 20h8M14 4l-4 16"},
+		{"strike", "Зачёркнутый", "M4 12h16M17 7q-1-3-5-3-5 0-5 4 0 2 2 4M7 16q1 4 5 4 5 0 5-4"},
+	},
+	{
+		{"heading", "Подзаголовок", "M6 4v16M18 4v16M6 12h12"},
+		{"bullets", "Маркированный список", "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"},
+		{"numbers", "Нумерованный список", "M10 6h11M10 12h11M10 18h11M4 4l1.5-1v6M4 15q3-2 3 0 0 1-3 4h3"},
+		{"quote", "Цитата", "M4 6v12M9 7h11M9 12h11M9 17h7"},
+	},
+	{
+		{"link", "Ссылка", "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"},
+		{"smiley", "Смайлики", iconSmiley},
+	},
+	{
+		{"undo", "Отменить", "M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10H9"},
+		{"redo", "Повторить", "M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h5"},
+	},
+}
+
+// newTopicButton opens the login dialog for a guest, and then the editor.
+templ newTopicButton(channelID int64) {
+	<a class="button button-primary new-topic" href={ templ.URL(newTopicURL(channelID)) } data-login>Новая тема</a>
+}
+
+templ editorPage(v editorView) {
+	@ui.Layout("Новая тема — Турклуб «Спутник»") {
+		<div class="shell">
+			@ui.SiteSide(newTopicPath)
+			<main class="content content-wide">
+				@ui.PageHeader(newTopicPath) {
+					<a class="back editor-back" href={ templ.URL(ui.TopicsPath) }><span aria-hidden="true">‹</span> Обсуждения</a>
+					if v.user.ID != 0 {
+						<div class="channel-picker" data-selected={ strconv.FormatInt(v.channelID, 10) }>
+							<button type="button" aria-expanded="false" aria-describedby="channel-error">
+								<span class="channel-picked">Выберите канал</span>
+								@icon(iconDown)
+							</button>
+							<div hidden>
+								for _, c := range v.channels {
+									<button type="button" value={ strconv.FormatInt(c.ID, 10) }>
+										<span class="channel-picked">
+											@ui.ChannelMark(c.ID)
+											<strong>{ c.Name }</strong>
+										</span>
+										if c.Description != "" {
+											<small>{ c.Description }</small>
+										}
+									</button>
+								}
+							</div>
+						</div>
+						<small class="draft-status" role="status"></small>
+					}
+				}
+				if v.user.ID == 0 {
+					<h1>Новая тема</h1>
+					<p>Войдите, чтобы создать тему.</p>
+					<p><a class="button button-primary" href={ templ.URL(newTopicURL(v.channelID)) } data-login>Войти</a></p>
+				} else {
+					@editor(v)
+				}
+			</main>
+		</div>
+	}
+}
+
+templ editor(v editorView) {
+	<noscript>
+		<p>Чтобы создать тему, включите JavaScript.</p>
+	</noscript>
+	<div
+		class="thread topic-editor"
+		data-address={ newTopicPath }
+		data-user={ strconv.FormatInt(v.user.ID, 10) }
+		data-title-limit={ strconv.Itoa(titleLimit) }
+		data-text-limit={ strconv.Itoa(topicLimit) }
+	>
+		<div class="leader">
+			<p class="field-error" id="channel-error" role="alert"></p>
+			<div class="post-head">
+				@avatars.Avatar(v.user.Username, v.user.Avatar)
+				<strong>{ v.user.Username }</strong>
+			</div>
+			<h1
+				id="topic-title"
+				contenteditable="plaintext-only"
+				role="textbox"
+				aria-label="Заголовок"
+				aria-describedby="title-error"
+				data-hint="Заголовок"
+				class="is-blank"
+				enterkeyhint="next"
+			></h1>
+			<small id="title-left" hidden></small>
+			<p class="field-error" id="title-error" role="alert"></p>
+			<div class="editor-body is-blank" data-hint="Расскажите подробнее…">
+				<div class="post-body rich" id="topic-text" role="textbox" aria-multiline="true" aria-label="Текст темы" aria-describedby="text-error"></div>
+			</div>
+			<textarea id="topic-source" aria-label="Текст темы в Markdown" aria-describedby="text-error" placeholder="Текст в Markdown" spellcheck="true" hidden></textarea>
+		</div>
+		<div class="editor-panel">
+			<p class="field-error" id="text-error" role="alert"></p>
+			<form class="link-panel" hidden novalidate>
+				<input type="text" inputmode="url" aria-label="Адрес ссылки" placeholder="https://" autocomplete="off" autocapitalize="none" spellcheck="false"/>
+				<button class="button button-primary">Готово</button>
+				<button type="button" class="button" id="unlink">Убрать</button>
+				<p class="field-error" role="alert"></p>
+			</form>
+			<div class="field-smilies" role="group" aria-label="Смайлики" hidden>
+				@smileyButtons()
+			</div>
+			<div class="tools" role="group" aria-label="Форматирование">
+				for _, group := range toolGroups {
+					<span>
+						for _, t := range group {
+							<button type="button" data-tool={ t.name } aria-label={ t.label } title={ t.label } disabled>
+								@icon(t.icon)
+							</button>
+						}
+					</span>
+				}
+				<button type="button" class="tool-source" data-tool="source" aria-pressed="false" title="Исходный текст" disabled>Markdown</button>
+			</div>
+			<div class="editor-actions">
+				<button type="button" class="link-button" id="drop-draft" hidden>Удалить черновик</button>
+				<button type="button" class="button" id="cancel-topic">Отмена</button>
+				<button type="button" class="button button-primary" id="publish" disabled>Опубликовать</button>
+			</div>
+		</div>
+		<dialog id="drop-dialog" aria-labelledby="drop-heading">
+			<h2 id="drop-heading">Удалить черновик?</h2>
+			<p>Заголовок, текст и фото пропадут.</p>
+			<form method="dialog" class="editor-actions">
+				<button class="button">Оставить</button>
+				<button class="button button-primary" value="drop">Удалить</button>
+			</form>
+		</dialog>
+	</div>
+	<script defer src="/static/vendor/dompurify/purify.min.js"></script>
+	<script defer src="/static/vendor/squire/squire.js"></script>
+	<script type="module" src="/static/js/editor.js"></script>
+}

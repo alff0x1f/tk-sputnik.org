@@ -51,7 +51,7 @@ async function deleteOldDrafts() {
 deleteOldDrafts().catch(() => {});
 
 // send returns the answer of the server, or throws an error with a message for the person.
-export async function send(address, fields) {
+export async function send(address, fields, action = 'отправить') {
   const body = new FormData();
   for (const [name, value] of Object.entries(fields)) body.append(name, value ?? '');
   let response;
@@ -60,11 +60,11 @@ export async function send(address, fields) {
     response = await fetch(address, {method: 'POST', body, signal: AbortSignal.timeout(answerTimeout)});
     text = await response.text();
   } catch {
-    throw new Error('Не удалось отправить: нет связи с сервером. Текст сохранён, попробуйте ещё раз.');
+    throw new Error(`Не удалось ${action}: нет связи с сервером. Текст сохранён, попробуйте ещё раз.`);
   }
   if (response.ok) return {text, address: response.headers.get('Location')};
   if ([400, 409, 413, 422].includes(response.status)) throw new Error(text.trim());
-  if (response.status === 404) throw new Error('Не удалось отправить: страница больше недоступна или вы вышли из аккаунта. Текст сохранён.');
+  if (response.status === 404) throw new Error(`Не удалось ${action}: страница больше недоступна или вы вышли из аккаунта. Текст сохранён.`);
   throw new Error('Сервер не ответил как нужно. Текст сохранён, попробуйте ещё раз чуть позже.');
 }
 

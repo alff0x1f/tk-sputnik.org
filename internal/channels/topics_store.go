@@ -51,6 +51,8 @@ type post struct {
 	Avatar    string
 	HTML      string
 	CreatedAt time.Time
+	// IsImported is true for a post from an old site.
+	IsImported bool
 	// HasText is false for a comment that has only photos.
 	HasText bool
 	// ParentID is 0 for the leader and for a first-level comment.
@@ -173,7 +175,7 @@ func findPost(ctx context.Context, db DB, userID, id int64) (topicID int64, posi
 	return topicID, position, err
 }
 
-const selectPosts = `SELECT p.id, ` + postAuthor + `, coalesce(u.avatar, ''), p.html, p.created_at, coalesce(p.source, '') <> '',
+const selectPosts = `SELECT p.id, ` + postAuthor + `, coalesce(u.avatar, ''), p.html, p.created_at, p.source IS NULL, coalesce(p.source, '') <> '',
 		coalesce(p.parent_id, 0), coalesce(p.reply_to_id, 0), coalesce(answered.username, '')
 	FROM posts p LEFT JOIN users u ON u.id = p.author_id
 	LEFT JOIN posts r ON r.id = p.reply_to_id LEFT JOIN users answered ON answered.id = r.author_id

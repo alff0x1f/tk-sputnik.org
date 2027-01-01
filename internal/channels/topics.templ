@@ -110,7 +110,7 @@ templ topicPage(v topicView) {
 							@author(v.leader)
 						</div>
 						<h1>{ v.Title }</h1>
-						<div class="post-body">
+						<div class={ "post-body", templ.KV("rich", !v.leader.IsImported) }>
 							@templ.Raw(v.leader.HTML)
 						</div>
 						@connectedTopics(v.connected)

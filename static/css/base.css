@@ -2459,6 +2459,319 @@ html:has(.comment-bar) {
   line-height: 1;
 }
 
+/* Topic editor */
+
+.new-topic {
+  flex: none;
+}
+
+/* The editor and the published topic must look the same. */
+.rich {
+  white-space: pre-wrap;
+}
+
+.post-body.rich :is(p, div, h2, ul, ol, blockquote) {
+  margin: 0;
+}
+
+.post-body.rich :is(p, div, h2, ul, ol, blockquote) + * {
+  margin-top: var(--space-3);
+}
+
+.post-body.rich * + h2 {
+  margin-top: var(--space-6);
+}
+
+.post-body.rich h2 + * {
+  margin-top: var(--space-2);
+}
+
+.post-body.rich li > * + *,
+.post-body.rich :is(ul, ol) > :is(ul, ol) {
+  margin-top: 0;
+}
+
+.editor-back {
+  margin-right: 0;
+  white-space: nowrap;
+}
+
+.channel-picker {
+  position: relative;
+  min-width: 0;
+}
+
+.channel-picker button {
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.channel-picker > button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: var(--space-2);
+}
+
+.channel-picker > button:is(:hover, [aria-expanded="true"]),
+.channel-picker > div button[aria-pressed="true"] {
+  background: var(--accent-tint);
+}
+
+.channel-picker > button > svg {
+  width: 1rem;
+  height: 1rem;
+  color: var(--muted);
+}
+
+.channel-picked {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.channel-picked strong {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.channel-picker > button strong {
+  white-space: nowrap;
+}
+
+.channel-picker > div {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  z-index: 4;
+  width: min(21rem, calc(100vw - 5rem));
+  max-height: 60vh;
+  padding: var(--space-1);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-large);
+  background: var(--background);
+  box-shadow: var(--shadow);
+}
+
+.channel-picker > div button {
+  display: block;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+}
+
+.channel-picker > div button:hover {
+  background: var(--hover);
+}
+
+.channel-picker small {
+  display: block;
+  margin-left: 1.625rem;
+  color: var(--muted);
+}
+
+.draft-status {
+  margin-left: auto;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.content:has(> .topic-editor) {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.topic-editor,
+.topic-editor .leader {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+}
+
+html:has(.topic-editor) {
+  scroll-padding-bottom: 9rem;
+}
+
+[data-hint] {
+  position: relative;
+}
+
+.is-blank[data-hint]::before {
+  content: attr(data-hint);
+  position: absolute;
+  inset: 0 auto auto 0;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.editor-body.is-blank::before {
+  font-size: 1.0625rem;
+  line-height: 1.62;
+}
+
+#topic-title,
+#topic-text {
+  min-width: 0;
+  outline: none;
+}
+
+#topic-title {
+  cursor: text;
+}
+
+#title-left {
+  margin-bottom: var(--space-3);
+  color: var(--muted);
+}
+
+#title-left.is-over {
+  color: var(--error);
+}
+
+.topic-editor .field-error {
+  margin: 0 0 var(--space-3);
+}
+
+.editor-body {
+  flex: 1;
+  min-height: 13rem;
+  padding-bottom: var(--space-6);
+  cursor: text;
+}
+
+#topic-source {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-height: 18rem;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: none;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 1rem;
+  line-height: 1.5;
+  resize: none;
+  field-sizing: content;
+}
+
+#topic-source[hidden] {
+  display: none;
+}
+
+.editor-panel {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding-block: 0.625rem 0.875rem;
+  border-top: 1px solid var(--line);
+  background: var(--background);
+}
+
+.editor-panel .field-smilies {
+  margin: 0 0 var(--space-2);
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tools span {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+
+.tools span + span {
+  margin-left: var(--space-2);
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--line);
+}
+
+.tools button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  cursor: pointer;
+}
+
+.tools button:hover:enabled {
+  background: var(--hover);
+}
+
+.tools button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.tools button:is([aria-pressed="true"], [aria-expanded="true"]) {
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+
+.tools .tool-source {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.editor-actions {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: var(--space-2);
+  margin-top: 0.625rem;
+}
+
+#drop-draft {
+  margin-right: auto;
+  color: var(--error);
+  font-size: 0.875rem;
+}
+
+.link-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: 0.625rem;
+}
+
+.link-panel input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius);
+  background: var(--background);
+  font-size: 1rem;
+}
+
+.link-panel .field-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+:is(.link-panel, .field-smilies, #title-left, #drop-draft, .channel-picker > div)[hidden] {
+  display: none;
+}
+
 /* Admin pages */
 
 .narrow {
@@ -2877,5 +3190,52 @@ a.row-name:hover,
 
   .respond {
     padding-block: var(--space-1);
+  }
+
+  .content:has(> .topic-editor) {
+    min-height: 100dvh;
+  }
+
+  .content:has(> .topic-editor) .page-header {
+    position: relative;
+  }
+
+  .channel-picker {
+    margin-right: auto;
+  }
+
+  .draft-status {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    font-size: 0.75rem;
+  }
+
+  .editor-back {
+    display: none;
+  }
+
+  .editor-body.is-blank::before {
+    font-size: 1rem;
+  }
+
+  .editor-panel {
+    padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+  }
+
+  .tools .tool-source {
+    margin-left: var(--space-2);
+  }
+
+  .topic-editor > .editor-panel .editor-actions {
+    flex-wrap: wrap;
+  }
+
+  #publish {
+    flex-basis: 100%;
+  }
+
+  .page-header .new-topic {
+    padding-inline: var(--space-3);
   }
 }
