@@ -120,7 +120,7 @@ func TestCommentPhotos(t *testing.T) {
 	}
 	resp, body = p.member.Send("/topics/1/comments?photos", fields(form, "key", "key-00000001", "text", "Вид"), photos[0])
 	expectStatus(t, "text and a photo", resp, http.StatusCreated)
-	if !strings.Contains(body, `Вид<div class="comment-photos"><a href="/post-files/`) {
+	if !strings.Contains(body, `<p>Вид</p><div class="comment-photos"><a href="/post-files/`) {
 		t.Errorf("the photo is not below the text: %s", body)
 	}
 }

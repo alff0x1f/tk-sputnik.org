@@ -74,7 +74,7 @@ func TestCommentPages(t *testing.T) {
 		t.Errorf("first page: %d comments, the first are %s", len(ids), got)
 	}
 	expect(t, "answered reply", texts(replyTo, body), first+" insider")
-	if !strings.Contains(body, ">insider</a>, Ещё") {
+	if !strings.Contains(body, ">insider</a>, <p>Ещё</p>") {
 		t.Error("no comma after the name")
 	}
 	for text, want := range map[string]int{"44 комментария": 1, `class="replies"`: 1, `data-parent="1001"`: 1, `id="replies-1001"`: 1, `class="respond">`: 22,

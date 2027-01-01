@@ -12,4 +12,4 @@ CREATE UNIQUE INDEX posts_send_key_key ON posts (author_id, send_key) WHERE send
 COMMENT ON COLUMN posts.parent_id IS 'The first-level comment above a reply. Empty for the leader and for first-level comments';
 COMMENT ON COLUMN posts.reply_to_id IS 'The reply of the same group that this reply answers. Empty if it answers the first-level comment';
 COMMENT ON COLUMN posts.send_key IS 'The browser sends the same key again if it got no answer, so the message is saved only once';
-COMMENT ON COLUMN posts.source IS 'Markdown of a topic, or plain text of a comment. Empty for a post from an old site, which nobody can edit';
+COMMENT ON COLUMN posts.source IS 'Markdown. Empty for a post from an old site, which nobody can edit';

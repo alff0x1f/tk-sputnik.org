@@ -51,15 +51,23 @@ func (n *inline) Dump(source []byte, level int) {
 //
 // The result has no line breaks between the elements, because the pages and the editor show all spaces.
 func Topic(source string, photo func(id string) string) string {
+	return convert(source, photo, util.Prioritized(parser.NewATXHeadingParser(), 600))
+}
+
+// Comment has the formats of a topic without subheadings and photos. The photos of a comment are not a part of its text.
+func Comment(source string) string { return convert(source, nil) }
+
+// convert shows each image as a link if photo is nil.
+func convert(source string, photo func(id string) string, blocks ...util.PrioritizedValue) string {
+	blocks = append(blocks,
+		util.Prioritized(parser.NewListParser(), 300),
+		util.Prioritized(parser.NewListItemParser(), 400),
+		util.Prioritized(parser.NewBlockquoteParser(), 800),
+		util.Prioritized(paragraphParser{parser.NewParagraphParser()}, 1000),
+	)
 	engine := goldmark.New(
 		goldmark.WithParser(parser.NewParser(
-			parser.WithBlockParsers(
-				util.Prioritized(parser.NewListParser(), 300),
-				util.Prioritized(parser.NewListItemParser(), 400),
-				util.Prioritized(parser.NewATXHeadingParser(), 600),
-				util.Prioritized(parser.NewBlockquoteParser(), 800),
-				util.Prioritized(paragraphParser{parser.NewParagraphParser()}, 1000),
-			),
+			parser.WithBlockParsers(blocks...),
 			parser.WithInlineParsers(
 				util.Prioritized(smileyParser{}, 100),
 				util.Prioritized(addressParser{}, 100),
@@ -68,7 +76,7 @@ func Topic(source string, photo func(id string) string) string {
 				util.Prioritized(parser.NewEmphasisParser(), 500),
 				util.Prioritized(extension.NewStrikethroughParser(), 500),
 			),
-			parser.WithASTTransformers(util.Prioritized(transformer{}, 100)),
+			parser.WithASTTransformers(util.Prioritized(transformer{hasPhotos: photo != nil}, 100)),
 		)),
 		goldmark.WithRenderer(renderer.NewRenderer(renderer.WithNodeRenderers(
 			util.Prioritized(nodeRenderer{photo}, 100),
@@ -156,7 +164,7 @@ const maxAddress = 2048
 
 var addressStart = regexp.MustCompile("^" + webAddress.String())
 
-// addressParser makes a link from an address in the text, the same as in a comment.
+// addressParser makes a link from an address in the text.
 type addressParser struct{}
 
 // Trigger has a space for a space and for the start of a line. Goldmark permits no letters here, and a semicolon
@@ -194,9 +202,9 @@ func (addressParser) Parse(parent ast.Node, block text.Reader, pc parser.Context
 }
 
 // transformer removes everything that the editor cannot show.
-type transformer struct{}
+type transformer struct{ hasPhotos bool }
 
-func (transformer) Transform(document *ast.Document, reader text.Reader, _ parser.Context) {
+func (t transformer) Transform(document *ast.Document, reader text.Reader, _ parser.Context) {
 	var nodes []ast.Node
 	_ = ast.Walk(document, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		// The children come first, so a link knows what is in it.
@@ -210,7 +218,7 @@ func (transformer) Transform(document *ast.Document, reader text.Reader, _ parse
 		case *ast.Heading:
 			n.Level = 2
 		case *ast.Image:
-			replaceImage(n)
+			t.replaceImage(n)
 		case *ast.Link:
 			n.Destination = resolve(n.Destination)
 			// A photo is a link itself, to the large photo.
@@ -228,9 +236,9 @@ func (transformer) Transform(document *ast.Document, reader text.Reader, _ parse
 	}
 }
 
-func replaceImage(n *ast.Image) {
+func (t transformer) replaceImage(n *ast.Image) {
 	address := string(resolve(n.Destination))
-	if id, ok := strings.CutPrefix(address, photoScheme); ok && photoID.MatchString(id) {
+	if id, ok := strings.CutPrefix(address, photoScheme); ok && t.hasPhotos && photoID.MatchString(id) {
 		replace(n, &inline{kind: kindPhoto, value: id})
 		return
 	}

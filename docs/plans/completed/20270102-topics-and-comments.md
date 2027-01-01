@@ -38,7 +38,7 @@ The work is done when a member writes a topic with formatted text and photos, ot
 - A reply moves its topic up in the lists, the same as a comment.
 - The bottom field, the fields in the groups, the keys, the name at the start of a reply to a reply, and the smiley panel work as in the demo.
 - A new reply appears at the end of its group and the page does not move. After a new comment, the person goes to it on the last page.
-- Comments are plain text, and `source` keeps this text. Text is escaped. Only `http` and `https` addresses become links. An old smiley is its name between colons, for example `:smile:`.
+- The source of a comment is Markdown too: bold, italic, strikethrough, lists, quotes and links, with the rules of a topic. There are no subheadings, and an image in the text becomes a link. The field is a normal text field without a toolbar and a preview. An old smiley is its name between colons, for example `:smile:`.
 
 ### Topic editor
 
