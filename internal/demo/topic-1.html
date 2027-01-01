@@ -9,8 +9,11 @@
   <link rel="icon" href="/static/demo/favicon.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/static/demo/favicon.png">
   <link rel="stylesheet" href="/static/demo/home.css">
-  <script defer src="/static/demo/topic.js"></script><link rel="stylesheet" href="/static/demo/topic.css">
+  <link rel="stylesheet" href="/static/demo/topic.css">
+  <link rel="stylesheet" href="/static/demo/comments.css">
+  <script defer src="/static/demo/compose.js"></script>
   <script defer src="/static/demo/home.js"></script>
+  <script defer src="/static/demo/comments.js"></script>
 </head>
 <body data-topic-url="/demo/forum/t/1294/">
 <div class="layout">
@@ -39,11 +42,10 @@
           <img src="/static/demo/avatars/4.jpg" alt="">
         </span>
         <strong>Uralla</strong>
-        <time data-position="0"></time>
+        <a class="post-date" href="?page=1#post-23798" title="Ссылка на сообщение"><time data-position="0"></time></a>
       </div>
     <h1>12 июня. Нугуш, Куперля, Пятилистник. Вокруг вдхр.</h1>
     <div class="post-body">Хочется проехать вокруг Нугушского вдхр. с заездом, зафотом и заныром в Куперле и Пятилистнике. <img src="/static/demo/smilies/smile.gif" alt=":)"></div>
-    <button class="primary" id="compose"><i data-icon="chat"></i>Комментировать</button>
   </article>
   <div class="comments-head">
     <h2 id="message-count">101 комментарий</h2>
@@ -62,8 +64,7 @@
         <span class="avatar">A
         </span>
         <strong>Azazello</strong>
-        <time data-position="1"></time>
-        <a href="?page=1#post-23799" title="Ссылка на комментарий">#1</a>
+        <a class="post-date" href="?page=1#post-23799" title="Ссылка на сообщение"><time data-position="1"></time></a>
       </div>
       <div class="post-body">хотелось бы подробнее маршрут узнать <img src="/static/demo/smilies/smile.gif" alt=":)"> <br />заброска на авто?</div>
       <button class="respond">Ответить</button>
@@ -74,8 +75,7 @@
           <img loading="lazy" src="/static/demo/avatars/4.jpg" alt="">
         </span>
         <strong>Uralla</strong>
-        <time data-position="2"></time>
-        <a href="?page=1#post-23801" title="Ссылка на комментарий">#2</a>
+        <a class="post-date" href="?page=1#post-23801" title="Ссылка на сообщение"><time data-position="2"></time></a>
       </div>
       <div class="post-body">Думаю про 4 дня. Заброска наверное оптимальнее всего автобусом до чего там ближе всего. Мелеуз вроде бы. Доехать до поселка Нугуш, от него по левой стороне мимо турбаз и на поляну. На след день на куперлю, там потусить и на пятилистник. На третий день объехать вокруг и обратно на автовокзал. Упаковаться в автобус и домой.</div>
       <button class="respond">Ответить</button>
@@ -86,8 +86,7 @@
           <img loading="lazy" src="/static/demo/avatars/5.jpg" alt="">
         </span>
         <strong>vixenka</strong>
-        <time data-position="3"></time>
-        <a href="?page=1#post-23804" title="Ссылка на комментарий">#3</a>
+        <a class="post-date" href="?page=1#post-23804" title="Ссылка на сообщение"><time data-position="3"></time></a>
       </div>
       <div class="post-body">можно вариант с газелью продумать</div>
       <button class="respond">Ответить</button>
@@ -98,8 +97,7 @@
           <img loading="lazy" src="/static/demo/avatars/4.jpg" alt="">
         </span>
         <strong>Uralla</strong>
-        <time data-position="4"></time>
-        <a href="?page=1#post-23807" title="Ссылка на комментарий">#4</a>
+        <a class="post-date" href="?page=1#post-23807" title="Ссылка на сообщение"><time data-position="4"></time></a>
       </div>
       <div class="post-body">С газелью - это вариант. Зависит только от количества народа.</div>
       <button class="respond">Ответить</button>
@@ -109,8 +107,7 @@
         <span class="avatar">A
         </span>
         <strong>Azazello</strong>
-        <time data-position="5"></time>
-        <a href="?page=1#post-23811" title="Ссылка на комментарий">#5</a>
+        <a class="post-date" href="?page=1#post-23811" title="Ссылка на сообщение"><time data-position="5"></time></a>
       </div>
       <div class="post-body">место интересное для меня еще в прошлом году туда думал сгонять. <br />еще тама рядом мелеуз, до него ходят поезда, от ж.д. вокзала мелеуза до турбаз на Нугуше 45км по асвальту, еще в мелеузе пиво грят отличное!</div>
       <button class="respond">Ответить</button>
@@ -120,8 +117,7 @@
         <span class="avatar">F
         </span>
         <strong>Flёnka</strong>
-        <time data-position="6"></time>
-        <a href="?page=1#post-23813" title="Ссылка на комментарий">#6</a>
+        <a class="post-date" href="?page=1#post-23813" title="Ссылка на сообщение"><time data-position="6"></time></a>
       </div>
       <div class="post-body">скажите мне по тлф сколько км до туда и откуда надо будет забрать + тоже км. я перезвоню, скажу цену<br />на всякий случай, можно с вами?</div>
       <button class="respond">Ответить</button>
@@ -132,8 +128,7 @@
           <img loading="lazy" src="/static/demo/avatars/4.jpg" alt="">
         </span>
         <strong>Uralla</strong>
-        <time data-position="7"></time>
-        <a href="?page=1#post-23816" title="Ссылка на комментарий">#7</a>
+        <a class="post-date" href="?page=1#post-23816" title="Ссылка на сообщение"><time data-position="7"></time></a>
       </div>
       <div class="post-body">Я чет слышал что до мелеуза поездом аццки медленно ехать.<br /><br />До поселка Нугуш 260 км.<br /><br />Были в том году пешком. Попали на Куперлю перед самым дождем. Погода была такая что дае фоткать желания небыло.</div>
       <button class="respond">Ответить</button>
@@ -144,8 +139,7 @@
           <img loading="lazy" src="/static/demo/avatars/5.jpg" alt="">
         </span>
         <strong>vixenka</strong>
-        <time data-position="8"></time>
-        <a href="?page=1#post-23817" title="Ссылка на комментарий">#8</a>
+        <a class="post-date" href="?page=1#post-23817" title="Ссылка на сообщение"><time data-position="8"></time></a>
       </div>
       <div class="post-body"><blockquote>на всякий случай, можно с вами?</blockquote>нужно <img src="/static/demo/smilies/wink.gif" alt=";)"></div>
       <button class="respond">Ответить</button>
@@ -156,8 +150,7 @@
           <img loading="lazy" src="/static/demo/avatars/168.jpg" alt="">
         </span>
         <strong>maestro</strong>
-        <time data-position="9"></time>
-        <a href="?page=1#post-23834" title="Ссылка на комментарий">#9</a>
+        <a class="post-date" href="?page=1#post-23834" title="Ссылка на сообщение"><time data-position="9"></time></a>
       </div>
       <div class="post-body">Маршрут зачетный, места там клевые! <br />Ехать лучше на тачилах, их можно без проблем оставить за символическую  плату на стоянке в самой дальней (т.е. самой ближней к заливу) турбазе. <br />Прямо над куперлей есть зачетная стояночка, хотя я предпочитаю стоять на Нугуше..! Но спуск до Нугуша с велами будет опасным.<br /><br />Короче истекаю слюнями, но на 12-е июня традиционно Сумган! Не могу отказать себе в удовольствии повисеть под ледопадом&#8230;</div>
       <button class="respond">Ответить</button>
@@ -168,8 +161,7 @@
           <img loading="lazy" src="/static/demo/avatars/483.jpg" alt="">
         </span>
         <strong>Freken_Bok</strong>
-        <time data-position="10"></time>
-        <a href="?page=1#post-23835" title="Ссылка на комментарий">#10</a>
+        <a class="post-date" href="?page=1#post-23835" title="Ссылка на сообщение"><time data-position="10"></time></a>
       </div>
       <div class="post-body">Всем привет, новеньких берете?  <img src="/static/demo/smilies/blush.gif" alt=":oops:"></div>
       <button class="respond">Ответить</button>
@@ -180,8 +172,7 @@
           <img loading="lazy" src="/static/demo/avatars/4.jpg" alt="">
         </span>
         <strong>Uralla</strong>
-        <time data-position="11"></time>
-        <a href="?page=1#post-23836" title="Ссылка на комментарий">#11</a>
+        <a class="post-date" href="?page=1#post-23836" title="Ссылка на сообщение"><time data-position="11"></time></a>
       </div>
       <div class="post-body">Определимся с маршрутом, заброской и тогда будем решать. <img src="/static/demo/smilies/smile.gif" alt=":)"></div>
       <button class="respond">Ответить</button>
@@ -192,8 +183,7 @@
           <img loading="lazy" src="/static/demo/avatars/4.jpg" alt="">
         </span>
         <strong>Uralla</strong>
-        <time data-position="12"></time>
-        <a href="?page=1#post-24959" title="Ссылка на комментарий">#12</a>
+        <a class="post-date" href="?page=1#post-24959" title="Ссылка на сообщение"><time data-position="12"></time></a>
       </div>
       <div class="post-body">Вообщем сейчас такой расклад: есть выхи на 12 июня. По произв. календарю с 12 по 14. <a href="http://www.superjob.ru/proizvodstvennyj_kalendar/" target="_blank" rel="nofollow noreferrer">http://www.superjob.ru/proizvodstvennyj_kalendar/</a><br />Есть сильное желание ездить 4 дня, а не 3, но это по возможности. У меня возможность есть.<br /><br />Предлагаю захватить 11 число - все равно укороченный день.<br /><br />Сейчас есть вариант с газель-вагеном. Стоимость - около 6 тыров туда-сюда.<br /><br />Отписываемся, кто и на сколько может. Будем сообща решать как ехать.<br /><br />Из задач:<br />1. Объехать вокруг Нугуша.<br />2. Побывать на Куперле<br />3. Побывать на Пятилистнике</div>
       <button class="respond">Ответить</button>
@@ -204,8 +194,7 @@
           <img loading="lazy" src="/static/demo/avatars/4.jpg" alt="">
         </span>
         <strong>Uralla</strong>
-        <time data-position="13"></time>
-        <a href="?page=1#post-24982" title="Ссылка на комментарий">#13</a>
+        <a class="post-date" href="?page=1#post-24982" title="Ссылка на сообщение"><time data-position="13"></time></a>
       </div>
       <div class="post-body"><img src="/static/demo/5-listnik.jpg" alt="5-listnik.jpg"><br /><br />Пятилистник. Река от одной точки уходит на полтора километра и возвращается обратно в 30 метрах от этой точки.</div>
       <button class="respond">Ответить</button>
@@ -216,8 +205,7 @@
           <img loading="lazy" src="/static/demo/avatars/441.jpg" alt="">
         </span>
         <strong>Fess</strong>
-        <time data-position="14"></time>
-        <a href="?page=1#post-24983" title="Ссылка на комментарий">#14</a>
+        <a class="post-date" href="?page=1#post-24983" title="Ссылка на сообщение"><time data-position="14"></time></a>
       </div>
       <div class="post-body">Я хотел поехать, в четверг только скорей всего не получиться отпроситься, если только вечером после работы 11 числа поехать , а в воскресенье 14 обратно.</div>
       <button class="respond">Ответить</button>
@@ -228,8 +216,7 @@
           <img loading="lazy" src="/static/demo/avatars/51.jpg" alt="">
         </span>
         <strong>Lullaby</strong>
-        <time data-position="15"></time>
-        <a href="?page=1#post-24985" title="Ссылка на комментарий">#15</a>
+        <a class="post-date" href="?page=1#post-24985" title="Ссылка на сообщение"><time data-position="15"></time></a>
       </div>
       <div class="post-body">Хочется с вами. Определюсь с приездом в Уфу и точно отпишусь.</div>
       <button class="respond">Ответить</button>
@@ -239,8 +226,7 @@
         <span class="avatar">F
         </span>
         <strong>Flёnka</strong>
-        <time data-position="16"></time>
-        <a href="?page=1#post-24987" title="Ссылка на комментарий">#16</a>
+        <a class="post-date" href="?page=1#post-24987" title="Ссылка на сообщение"><time data-position="16"></time></a>
       </div>
       <div class="post-body">11 июня только после работы. и так должна еще один день отрабатывать  <img src="/static/demo/smilies/pardon.gif" alt=":pardon:"></div>
       <button class="respond">Ответить</button>
@@ -251,8 +237,7 @@
           <img loading="lazy" src="/static/demo/avatars/36.jpg" alt="">
         </span>
         <strong>Grief</strong>
-        <time data-position="17"></time>
-        <a href="?page=1#post-25000" title="Ссылка на комментарий">#17</a>
+        <a class="post-date" href="?page=1#post-25000" title="Ссылка на сообщение"><time data-position="17"></time></a>
       </div>
       <div class="post-body">с 12 неделю свободна.</div>
       <button class="respond">Ответить</button>
@@ -263,8 +248,7 @@
           <img loading="lazy" src="/static/demo/avatars/3.jpg" alt="">
         </span>
         <strong>Авантюрист</strong>
-        <time data-position="18"></time>
-        <a href="?page=1#post-25021" title="Ссылка на комментарий">#18</a>
+        <a class="post-date" href="?page=1#post-25021" title="Ссылка на сообщение"><time data-position="18"></time></a>
       </div>
       <div class="post-body">13 числа приглашаем всех на Приключенческую велогонку VeloUfaAdventure.Light 2009, кстати <img src="/static/demo/smilies/smile.gif" alt=":)"></div>
       <button class="respond">Ответить</button>
@@ -275,8 +259,7 @@
           <img loading="lazy" src="/static/demo/avatars/11.jpg" alt="">
         </span>
         <strong>Юрий Б.</strong>
-        <time data-position="19"></time>
-        <a href="?page=1#post-25028" title="Ссылка на комментарий">#19</a>
+        <a class="post-date" href="?page=1#post-25028" title="Ссылка на сообщение"><time data-position="19"></time></a>
       </div>
       <div class="post-body">хочу, хочу<br />эх клещей там прорва  <img src="/static/demo/smilies/wink.gif" alt=":wink:"></div>
       <button class="respond">Ответить</button>
@@ -287,8 +270,7 @@
           <img loading="lazy" src="/static/demo/avatars/61.jpg" alt="">
         </span>
         <strong>walek</strong>
-        <time data-position="20"></time>
-        <a href="?page=1#post-25035" title="Ссылка на комментарий">#20</a>
+        <a class="post-date" href="?page=1#post-25035" title="Ссылка на сообщение"><time data-position="20"></time></a>
       </div>
       <div class="post-body">Тоже хочу.</div>
       <button class="respond">Ответить</button>
@@ -404,7 +386,7 @@
 </dialog>
 <template id="sign-in">
   <div class="identity"><span class="avatar">АК</span><strong>Алексей Климов</strong></div>
-  <p class="note">Это демопрофиль. Пароль не нужен, изменения сбросятся при обновлении страницы.</p>
+  <p class="note">Это демопрофиль. Пароль не нужен. Вход сохранится, пока открыта вкладка.</p>
   <button class="primary" id="enter">Войти в демопрофиль</button>
 </template>
 <template id="settings">
@@ -414,7 +396,7 @@
     <label for="about">О себе</label>
     <textarea id="about" name="about" maxlength="240" placeholder="Любимые маршруты и интересы"></textarea>
     <label><input type="checkbox" name="notifications">Уведомлять об ответах на мои темы</label>
-    <p class="note">Деморежим. Изменения видны до обновления страницы. Уведомления не отправляются.</p>
+    <p class="note">Деморежим. Изменения сохранятся, пока открыта вкладка. Уведомления не отправляются.</p>
     <div class="row">
       <button class="primary">Сохранить</button>
       <button type="button" id="exit">Выйти</button>

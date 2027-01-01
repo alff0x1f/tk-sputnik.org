@@ -9,8 +9,11 @@
   <link rel="icon" href="/static/demo/favicon.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/static/demo/favicon.png">
   <link rel="stylesheet" href="/static/demo/home.css">
-  <script defer src="/static/demo/topic.js"></script><link rel="stylesheet" href="/static/demo/topic.css">
+  <link rel="stylesheet" href="/static/demo/topic.css">
+  <link rel="stylesheet" href="/static/demo/comments.css">
+  <script defer src="/static/demo/compose.js"></script>
   <script defer src="/static/demo/home.js"></script>
+  <script defer src="/static/demo/comments.js"></script>
 </head>
 <body data-topic-url="/demo/forum/t/1294/">
 <div class="layout">
@@ -39,11 +42,10 @@
           <img src="/static/demo/avatars/4.jpg" alt="">
         </span>
         <strong>Uralla</strong>
-        <time data-position="0"></time>
+        <a class="post-date" href="?page=1#post-23798" title="Ссылка на сообщение"><time data-position="0"></time></a>
       </div>
     <h1>12 июня. Нугуш, Куперля, Пятилистник. Вокруг вдхр.</h1>
     <div class="post-body">Хочется проехать вокруг Нугушского вдхр. с заездом, зафотом и заныром в Куперле и Пятилистнике. <img src="/static/demo/smilies/smile.gif" alt=":)"></div>
-    <button class="primary" id="compose"><i data-icon="chat"></i>Комментировать</button>
   </article>
   <div class="comments-head">
     <h2 id="message-count">101 комментарий</h2>
@@ -62,8 +64,7 @@
         <span class="avatar">A
         </span>
         <strong>Azazello</strong>
-        <time data-position="41"></time>
-        <a href="?page=3#post-25475" title="Ссылка на комментарий">#41</a>
+        <a class="post-date" href="?page=3#post-25475" title="Ссылка на сообщение"><time data-position="41"></time></a>
       </div>
       <div class="post-body"><blockquote>Можно перед аграрным инстом. Там лавочки есть. В 8 вечера.</blockquote>1. чет далеко от зиленки эт раз <img src="/static/demo/smilies/smile.gif" alt=":)"> предлагаю что бы все были с велами и к примеру собратся под ВДНХ на уфимке, что бы потом для притирки проехаться вдоль реки до санатория зеленая роща к примеру. <br /><br />2. Давай маршрут, километраж. Исходя из этого нужно решать насчет новичков, чет я на Пятилистнике дорог нифига не увидел <img src="/static/demo/smilies/biggrin.gif" alt=":D"> и если еще километраж приличный то брать людей без опыта не стоит, они будут тормозит группу и может получится ни себе ни людям - и они затрахаются пока мы их гнать будем и мы затрахаемся их гнать и маршрут не пройдем. <br /><br />3. Я за машины объясню почему <br />а)дешевле <br />б) удобнее, можно выехать в четверг проехать пару часов до темна и встать лагерем, дорога делится на два перегона что не так напряжно <br />в)в автобусе всегда бухалово, если ехать в пятницу с утра то с утра бухать не прикольно, и потом как приедем сразу пидалить нада, если ехать в четверг в ночь то приедем за полночь, пока место найдем, пока лагерем встанем в итоге толком не поспим.</div>
       <button class="respond">Ответить</button>
@@ -74,8 +75,7 @@
           <img loading="lazy" src="/static/demo/avatars/5.jpg" alt="">
         </span>
         <strong>vixenka</strong>
-        <time data-position="42"></time>
-        <a href="?page=3#post-25476" title="Ссылка на комментарий">#42</a>
+        <a class="post-date" href="?page=3#post-25476" title="Ссылка на сообщение"><time data-position="42"></time></a>
       </div>
       <div class="post-body">Anver видимо с веткой новичковой попутал. Новичковый поход уже был, но еще и будет, следите за форумом<br /><br />Ничего плохого не хочу сказать, но в 3-4 дневный поход опять хотите людей без опыта набрать, будет как в тот раз <img src="/static/demo/smilies/smile.gif" alt=":)"><br />Новички не подумайте что вас брать никто не хочет, но сами реально оцените свои силы и возможности.</div>
       <button class="respond">Ответить</button>
@@ -86,8 +86,7 @@
           <img loading="lazy" src="/static/demo/avatars/441.jpg" alt="">
         </span>
         <strong>Fess</strong>
-        <time data-position="43"></time>
-        <a href="?page=3#post-25482" title="Ссылка на комментарий">#43</a>
+        <a class="post-date" href="?page=3#post-25482" title="Ссылка на сообщение"><time data-position="43"></time></a>
       </div>
       <div class="post-body"><blockquote><blockquote>1. чет далеко от зиленки эт раз <img src="/static/demo/smilies/smile.gif" alt=":)"> предлагаю что бы все были с велами и к примеру собратся под ВДНХ на уфимке, что бы потом для притирки проехаться вдоль реки до санатория зеленая роща к примеру.</blockquote></blockquote><br />Проехаться для притирки  можно и на выходных, а то мне например от санатория еще назад тогда до дока придеться добираться.</div>
       <button class="respond">Ответить</button>
@@ -98,8 +97,7 @@
           <img loading="lazy" src="/static/demo/avatars/4.jpg" alt="">
         </span>
         <strong>Uralla</strong>
-        <time data-position="44"></time>
-        <a href="?page=3#post-25483" title="Ссылка на комментарий">#44</a>
+        <a class="post-date" href="?page=3#post-25483" title="Ссылка на сообщение"><time data-position="44"></time></a>
       </div>
       <div class="post-body">Давай тогда у ТРК Иремель встретимся. Проехацца скорее всего не смогу, так что главное - все обсудить и пропланировать.</div>
       <button class="respond">Ответить</button>
@@ -110,8 +108,7 @@
           <img loading="lazy" src="/static/demo/avatars/441.jpg" alt="">
         </span>
         <strong>Fess</strong>
-        <time data-position="45"></time>
-        <a href="?page=3#post-25484" title="Ссылка на комментарий">#45</a>
+        <a class="post-date" href="?page=3#post-25484" title="Ссылка на сообщение"><time data-position="45"></time></a>
       </div>
       <div class="post-body"><blockquote>Давай тогда у ТРК Иремель встретимся. Проехацца скорее всего не смогу, так что главное - все обсудить и пропланировать.</blockquote><br />Без велосипедов?</div>
       <button class="respond">Ответить</button>
@@ -122,8 +119,7 @@
           <img loading="lazy" src="/static/demo/avatars/5.jpg" alt="">
         </span>
         <strong>vixenka</strong>
-        <time data-position="46"></time>
-        <a href="?page=3#post-25497" title="Ссылка на комментарий">#46</a>
+        <a class="post-date" href="?page=3#post-25497" title="Ссылка на сообщение"><time data-position="46"></time></a>
       </div>
       <div class="post-body"><blockquote><blockquote>Давай тогда у ТРК Иремель встретимся. Проехацца скорее всего не смогу, так что главное - все обсудить и пропланировать.</blockquote><br />Без велосипедов?</blockquote><br />с велосипедом!</div>
       <button class="respond">Ответить</button>
@@ -134,8 +130,7 @@
           <img loading="lazy" src="/static/demo/avatars/25.jpg" alt="">
         </span>
         <strong>Shoma_TM</strong>
-        <time data-position="47"></time>
-        <a href="?page=3#post-25511" title="Ссылка на комментарий">#47</a>
+        <a class="post-date" href="?page=3#post-25511" title="Ссылка на сообщение"><time data-position="47"></time></a>
       </div>
       <div class="post-body">+1 к Азазелло по поводу машин.</div>
       <button class="respond">Ответить</button>
@@ -146,8 +141,7 @@
           <img loading="lazy" src="/static/demo/avatars/4.jpg" alt="">
         </span>
         <strong>Uralla</strong>
-        <time data-position="48"></time>
-        <a href="?page=3#post-25512" title="Ссылка на комментарий">#48</a>
+        <a class="post-date" href="?page=3#post-25512" title="Ссылка на сообщение"><time data-position="48"></time></a>
       </div>
       <div class="post-body">А ты как в форуме днем умудрился появиться? <img src="/static/demo/smilies/smile.gif" alt=":)"><br /><br />По поводу машин тут итак все понятно, без плюсодинов. Надо только придумать где встать на ночевку по пути на Нугуш.</div>
       <button class="respond">Ответить</button>
@@ -157,8 +151,7 @@
         <span class="avatar">A
         </span>
         <strong>Azazello</strong>
-        <time data-position="49"></time>
-        <a href="?page=3#post-25520" title="Ссылка на комментарий">#49</a>
+        <a class="post-date" href="?page=3#post-25520" title="Ссылка на сообщение"><time data-position="49"></time></a>
       </div>
       <div class="post-body"><blockquote>Надо только придумать где встать на ночевку по пути на Нугуш.</blockquote>тыкнув пальцем в глобус башкортостана я попал палцем между деревень Кармаскалы и Буриказганово, там есть река Асава. это уже почти в Стерлитамаке. <br />может кто бывал в тех краях и подскажет?? нам бы где нить на подъездах к Стерлитамаку встать. <br />получится посути съехал с трассы, заехал за деревьню и встали.</div>
       <button class="respond">Ответить</button>
@@ -169,8 +162,7 @@
           <img loading="lazy" src="/static/demo/avatars/22.jpg" alt="">
         </span>
         <strong>Oposum</strong>
-        <time data-position="50"></time>
-        <a href="?page=3#post-25525" title="Ссылка на комментарий">#50</a>
+        <a class="post-date" href="?page=3#post-25525" title="Ссылка на сообщение"><time data-position="50"></time></a>
       </div>
       <div class="post-body"><blockquote>13 числа приглашаем всех на Приключенческую велогонку VeloUfaAdventure.Light 2009, кстати <img src="/static/demo/smilies/smile.gif" alt=":)"></blockquote><br />ИМЕННО  <img src="/static/demo/smilies/wacko.gif" alt="%)"></div>
       <button class="respond">Ответить</button>
@@ -181,8 +173,7 @@
           <img loading="lazy" src="/static/demo/avatars/234.jpg" alt="">
         </span>
         <strong>Timka</strong>
-        <time data-position="51"></time>
-        <a href="?page=3#post-25544" title="Ссылка на комментарий">#51</a>
+        <a class="post-date" href="?page=3#post-25544" title="Ссылка на сообщение"><time data-position="51"></time></a>
       </div>
       <div class="post-body"><img src="/static/demo/smilies/smile.gif" alt=":)"> Я предложу место стоянки вот тут<br /><br />N53°33.202&#39;<br />E56°02.980&#39;<br /><br /> От моего дома в Стерлитамаке это место находится в 17 км. Чтоб туда попасть нужно выйти на прямую трассу Стерлитамак-Салават. По Навителю не составит труда быстро проехать сквозь весь город. <br />Итак, преимущества этого места-<br />1) до него идет асфальт<br />2) на берегу реки Белой<br />3) гора видна<br />4) есть пионерлагеря - в случае чего на питьевую воду можно надеятся<br />5) это в лесу<br />6) съезд с основной трассы маршрута не большой для автомобилей-около 4-5 км.<br /><br />Вообщем едете от Стерлитамака в сторону Салавата-проезжаете мосты через Ольховку, Ашкадар, потом доезжаете до поворота в поселок-Заливное и едете по этой асфальтовой дороге в лес. На развилке едете прямо-к лагерю &quot;Чайка&quot;По пути множество кафешек со множеством увесилительных услуг, но нам дальше в тишину и вглубь.. Домик слева-лесник, проезжаете его, проезжаете дамбу и едете до того пока не кончится асфальтовая дорога около лагеря &quot;Чайка&quot; там по наезженой гравийной дорожке спускаетесь ближе к реке.<br />Не советую:<br />1) гнать по трассе Стерлитамак-Салават-кругом менты и всех штрафуют! Злобные они там.<br />2) спускаться на машине очень близко к реке, если у вас не мощный джип-забуритесь! застрянете!</div>
       <button class="respond">Ответить</button>
@@ -193,8 +184,7 @@
           <img loading="lazy" src="/static/demo/avatars/234.jpg" alt="">
         </span>
         <strong>Timka</strong>
-        <time data-position="52"></time>
-        <a href="?page=3#post-25546" title="Ссылка на комментарий">#52</a>
+        <a class="post-date" href="?page=3#post-25546" title="Ссылка на сообщение"><time data-position="52"></time></a>
       </div>
       <div class="post-body">по трассе Стерлитамак - Салават есть справой стороны березовая роща, я часто там в машине раньше приезжал <img src="/static/demo/smilies/wink.gif" alt=";)"> девушкам нравилось <img src="/static/demo/smilies/biggrin.gif" alt=":-D"></div>
       <button class="respond">Ответить</button>
@@ -204,8 +194,7 @@
         <span class="avatar">A
         </span>
         <strong>Azazello</strong>
-        <time data-position="53"></time>
-        <a href="?page=3#post-25571" title="Ссылка на комментарий">#53</a>
+        <a class="post-date" href="?page=3#post-25571" title="Ссылка на сообщение"><time data-position="53"></time></a>
       </div>
       <div class="post-body">спасибо, место подходящие тока чет не было у меня желания в стерлик заежать,  думал объехать его и салават по трассе. от уфы по Р314 ехать и ехать не заезжая в города до самого  мелеуза.</div>
       <button class="respond">Ответить</button>
@@ -216,8 +205,7 @@
           <img loading="lazy" src="/static/demo/avatars/158.png" alt="">
         </span>
         <strong>Gizmobars</strong>
-        <time data-position="54"></time>
-        <a href="?page=3#post-25605" title="Ссылка на комментарий">#54</a>
+        <a class="post-date" href="?page=3#post-25605" title="Ссылка на сообщение"><time data-position="54"></time></a>
       </div>
       <div class="post-body">Тоже есть желание поехать с вами, возьмете? <img src="/static/demo/smilies/blush.gif" alt=":oops:">  <img src="/static/demo/smilies/smile.gif" alt=":)"></div>
       <button class="respond">Ответить</button>
@@ -227,8 +215,7 @@
         <span class="avatar">T
         </span>
         <strong>TRANSFORMER</strong>
-        <time data-position="55"></time>
-        <a href="?page=3#post-25712" title="Ссылка на комментарий">#55</a>
+        <a class="post-date" href="?page=3#post-25712" title="Ссылка на сообщение"><time data-position="55"></time></a>
       </div>
       <div class="post-body">на НУГУШ  сам тоже хочу. цвидел фото и аааааааааааааааааааааах ах ах . скажу вам . хочется )))</div>
       <button class="respond">Ответить</button>
@@ -239,8 +226,7 @@
           <img loading="lazy" src="/static/demo/avatars/4.jpg" alt="">
         </span>
         <strong>Uralla</strong>
-        <time data-position="56"></time>
-        <a href="?page=3#post-25768" title="Ссылка на комментарий">#56</a>
+        <a class="post-date" href="?page=3#post-25768" title="Ссылка на сообщение"><time data-position="56"></time></a>
       </div>
       <div class="post-body">Сбор всех желающих поехать в 8 часов <strong>ПОНЕДЕЛЬНИК</strong> около ТРК Иремель, на углу, ближнему с перекрестком Бакалинской.</div>
       <button class="respond">Ответить</button>
@@ -250,8 +236,7 @@
         <span class="avatar">D
         </span>
         <strong>die_Katze</strong>
-        <time data-position="57"></time>
-        <a href="?page=3#post-25772" title="Ссылка на комментарий">#57</a>
+        <a class="post-date" href="?page=3#post-25772" title="Ссылка на сообщение"><time data-position="57"></time></a>
       </div>
       <div class="post-body">в пятницу не смогла. <br />Что решили?</div>
       <button class="respond">Ответить</button>
@@ -262,8 +247,7 @@
           <img loading="lazy" src="/static/demo/avatars/61.jpg" alt="">
         </span>
         <strong>walek</strong>
-        <time data-position="58"></time>
-        <a href="?page=3#post-25886" title="Ссылка на комментарий">#58</a>
+        <a class="post-date" href="?page=3#post-25886" title="Ссылка на сообщение"><time data-position="58"></time></a>
       </div>
       <div class="post-body">Поехать не смогу, к сожалению.</div>
       <button class="respond">Ответить</button>
@@ -273,8 +257,7 @@
         <span class="avatar">A
         </span>
         <strong>Azazello</strong>
-        <time data-position="59"></time>
-        <a href="?page=3#post-25891" title="Ссылка на комментарий">#59</a>
+        <a class="post-date" href="?page=3#post-25891" title="Ссылка на сообщение"><time data-position="59"></time></a>
       </div>
       <div class="post-body">Вчера состоялась встреча. Расклад такой <br /><br /><strong>ТРАНСПОРТ<br />1 машина: </strong><br />Шома_ТМ <br />Дима(Vipchik)<br />+ велы до 6 штук.<br />Машина укомплектована.<br /><br /><strong>2 машина </strong><br />Оксана<br />Гуля <br />Азат (Azazello)<br />Ренат(Гизмо)<br />+ 3 вела на крыше<br />Машина укомплектована.<br /><br /><strong>3 машина </strong><br />Алексей (buking)<br />Алексей (Uralla)<br />+ 2 вела на крыше<br /><span class="post-red"><strong>Есть еще два места, желающие кто приходил на встречу договаривайтесь сами!</strong></span><br /><br /><strong>ПАЛАТКИ<br />1 палатка: </strong><br />Азат(Azazello)<br />Гуля<br />Палатка укомплектована.<br /><br /><strong>2 палатка: </strong><br />Шома_ТМ<br />Ренат(Gizmo)<br />Оксанка<br />Палатка укомплектована.<br /><br /><strong>3 палатка: </strong><br />Алексей (buking)<br />Алексей (Uralla)<br />свободно 1 место<br /><br /><strong>4 палатка: </strong><br />Дима(Vipchik)<br />свободно 2 места <br /><br /><strong>КОТЛЫ</strong><br />Дима(Vipchik) - 6л <br />Азат(Azazello) - 4л <br />Алексей(Uralla)- 3л<br /><br />У кого есть топор, пила?<br /><br />Всем желающим определится со своими местами в машине сегодня! <br />Если вопрос не решится сегодня до вечера, то поедим текущим составом. <br />Раскладка будет как только будет точный состав. <br />Ориентировочно завтра упаковка велов к Шоме, время и место еще будет уточнено.</div>
       <button class="respond">Ответить</button>
@@ -285,8 +268,7 @@
           <img loading="lazy" src="/static/demo/avatars/441.jpg" alt="">
         </span>
         <strong>Fess</strong>
-        <time data-position="60"></time>
-        <a href="?page=3#post-25893" title="Ссылка на комментарий">#60</a>
+        <a class="post-date" href="?page=3#post-25893" title="Ссылка на сообщение"><time data-position="60"></time></a>
       </div>
       <div class="post-body">Запишите меня в 3 машину, могу взять цепную пилу, если надо могу взять горелку.</div>
       <button class="respond">Ответить</button>
@@ -403,7 +385,7 @@
 </dialog>
 <template id="sign-in">
   <div class="identity"><span class="avatar">АК</span><strong>Алексей Климов</strong></div>
-  <p class="note">Это демопрофиль. Пароль не нужен, изменения сбросятся при обновлении страницы.</p>
+  <p class="note">Это демопрофиль. Пароль не нужен. Вход сохранится, пока открыта вкладка.</p>
   <button class="primary" id="enter">Войти в демопрофиль</button>
 </template>
 <template id="settings">
@@ -413,7 +395,7 @@
     <label for="about">О себе</label>
     <textarea id="about" name="about" maxlength="240" placeholder="Любимые маршруты и интересы"></textarea>
     <label><input type="checkbox" name="notifications">Уведомлять об ответах на мои темы</label>
-    <p class="note">Деморежим. Изменения видны до обновления страницы. Уведомления не отправляются.</p>
+    <p class="note">Деморежим. Изменения сохранятся, пока открыта вкладка. Уведомления не отправляются.</p>
     <div class="row">
       <button class="primary">Сохранить</button>
       <button type="button" id="exit">Выйти</button>

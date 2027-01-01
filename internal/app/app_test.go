@@ -33,6 +33,8 @@ func TestRoutes(t *testing.T) {
 		{"events without database", "/events/", errors.New("down"), http.StatusInternalServerError, ""},
 		{"demo", "/demo/", nil, http.StatusOK, `data-topic-url="/demo/forum/t/1294/"`},
 		{"demo script", "/static/demo/home.js", nil, http.StatusOK, "demoTopic"},
+		{"demo comments script", "/static/demo/comments.js", nil, http.StatusOK, "createField"},
+		{"demo shared script", "/static/demo/compose.js", nil, http.StatusOK, "shrinkPhoto"},
 		{"demo articles", "/demo/articles/", nil, http.StatusOK, `class="cards"`},
 		{"demo topic", "/demo/forum/t/1294/", nil, http.StatusOK, `data-page="1"`},
 		{"demo last page", "/demo/forum/t/1294/?page=6", nil, http.StatusOK, `data-page="6"`},

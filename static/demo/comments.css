@@ -1,0 +1,68 @@
+main:has(>.comment-bar) {display:flex;flex-direction:column;min-height:100dvh;padding-bottom:0}
+html:has(.comment-bar) {scroll-padding-bottom:80px}
+.comment-bar {position:sticky;bottom:0;z-index:1;margin-top:auto;padding:10px 0 14px;background:white}
+.comment-bar .comment-field {border:1px solid #cdd3dc;border-radius:14px;box-shadow:0 2px 12px #101a2b14}
+.comment-field:focus-within {border-color:var(--blue)}
+
+.field-line {display:flex;width:100%;padding:8px 12px;text-align:left;border-radius:inherit;color:var(--muted)}
+.field-line:hover {background:#f6f7fa;color:var(--muted)}
+.field-line .avatar {width:30px;height:30px;flex:none;font-size:12px}
+.field-line .avatar svg {width:18px;height:18px}
+.field-hint {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.field-hint b {margin-right:6px;font-size:13px;font-weight:600;color:#b3261e}
+.comment-field form {padding:10px 12px}
+.comment-field textarea {display:block;field-sizing:content;min-height:52px;max-height:40vh;margin:0;padding:2px;border:0;
+  resize:none;outline:none;overflow:auto;line-height:1.5}
+.comment-field .field-error {margin:8px 2px 0;color:#b3261e;font-size:14px}
+.comment-field .field-error:empty {display:none}
+.field-to {display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:13px;color:var(--muted)}
+.field-to b {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--ink)}
+.comment-field .field-to button {margin:0;padding:6px;border-radius:50%}
+.field-to button:hover {background:var(--tint)}
+.field-to svg {width:12px;height:12px}
+.field-tools {display:flex;align-items:center;gap:4px;margin-top:8px}
+.field-tools button {margin:0}
+.field-tools .primary {margin-left:auto;padding:8px 14px}
+.field-tools .primary:disabled {opacity:.4;cursor:default}
+
+.field-tools [data-tool] {padding:8px;border-radius:9px;color:#465363}
+.field-tools [data-tool]:hover {background:#f6f7fa}
+.field-tools [aria-expanded=true] {background:var(--tint);color:var(--blue)}
+.field-photos {display:flex;gap:8px;margin:8px 0 0;padding:4px 0;list-style:none;overflow-x:auto}
+.field-photos li {position:relative;flex:none}
+.field-photos img {display:block;width:72px;height:72px;border-radius:9px;object-fit:cover}
+.comment-field .field-photos button {position:absolute;top:4px;right:4px;margin:0;padding:6px;border-radius:50%;background:white;box-shadow:0 1px 5px #101a2b50}
+.field-photos svg {width:12px;height:12px}
+.field-smilies {display:flex;flex-wrap:wrap;gap:2px;max-height:min(176px,26vh);margin-top:8px;overflow:auto;overscroll-behavior:contain}
+.comment-field .field-smilies button {justify-content:center;width:40px;height:40px;margin:0;border-radius:9px;font-size:22px}
+.field-smilies button:hover {background:var(--tint)}
+
+.thread article:has(+.replies) {border-bottom:0}
+.replies {margin:0 0 0 46px;padding:0 0 16px 16px;border-bottom:1px solid var(--line);position:relative}
+.replies::before {content:'';position:absolute;inset:0 auto 16px 0;width:2px;border-radius:1px;background:var(--line)}
+/* The space keeps the end of the answered comment in view. */
+.thread .replies article {scroll-margin-top:200px;padding:10px 0;border:0}
+.replies .avatar {width:28px;height:28px;font-size:11px}
+.replies .post-body,.replies .respond {margin-left:38px}
+.replies .comment-field {margin-top:8px;border:1px solid #cdd3dc;border-radius:14px;scroll-margin:80px 0 16px}
+.replies article.new {background:#edf3ff;box-shadow:-8px 0 0 #edf3ff,8px 0 0 #edf3ff;border-radius:2px}
+/* The highlight of a linked comment must not look like the mark of a new one. */
+.replies article.fresh:not(.new):target {background:none}
+.new-dot {flex:none;width:8px;height:8px;border-radius:50%;background:var(--blue)}
+.new-replies {display:flex;justify-content:flex-end;margin-bottom:8px}
+.new-replies button {gap:4px;padding:6px 10px 6px 14px;border-radius:16px;background:var(--blue);color:white;font-size:14px;font-weight:600}
+.new-replies button:hover {background:#1743a1;color:white}
+.new-replies svg {width:16px;height:16px}
+.comment-text {white-space:pre-wrap}
+.comment-photos {display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;margin-top:8px}
+.comment-text:empty+.comment-photos {margin-top:0}
+.comment-photos .zoom {background:var(--tint);border-radius:6px}
+.comment-photos img {display:block;width:100%;height:100%}
+
+@media(max-width:760px) {
+  .comment-bar {padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  /* iOS zooms the page for a field with smaller text. */
+  .comment-field textarea {font-size:16px}
+  .replies {margin-left:4px;padding-left:12px}
+  .replies .post-body,.replies .respond {margin-left:0}
+}

@@ -9,8 +9,11 @@
   <link rel="icon" href="/static/demo/favicon.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/static/demo/favicon.png">
   <link rel="stylesheet" href="/static/demo/home.css">
-  <script defer src="/static/demo/topic.js"></script><link rel="stylesheet" href="/static/demo/topic.css">
+  <link rel="stylesheet" href="/static/demo/topic.css">
+  <link rel="stylesheet" href="/static/demo/comments.css">
+  <script defer src="/static/demo/compose.js"></script>
   <script defer src="/static/demo/home.js"></script>
+  <script defer src="/static/demo/comments.js"></script>
 </head>
 <body data-topic-url="/demo/forum/t/1294/">
 <div class="layout">
@@ -39,11 +42,10 @@
           <img src="/static/demo/avatars/4.jpg" alt="">
         </span>
         <strong>Uralla</strong>
-        <time data-position="0"></time>
+        <a class="post-date" href="?page=1#post-23798" title="Ссылка на сообщение"><time data-position="0"></time></a>
       </div>
     <h1>12 июня. Нугуш, Куперля, Пятилистник. Вокруг вдхр.</h1>
     <div class="post-body">Хочется проехать вокруг Нугушского вдхр. с заездом, зафотом и заныром в Куперле и Пятилистнике. <img src="/static/demo/smilies/smile.gif" alt=":)"></div>
-    <button class="primary" id="compose"><i data-icon="chat"></i>Комментировать</button>
   </article>
   <div class="comments-head">
     <h2 id="message-count">101 комментарий</h2>
@@ -63,8 +65,7 @@
           <img loading="lazy" src="/static/demo/avatars/4.jpg" alt="">
         </span>
         <strong>Uralla</strong>
-        <time data-position="21"></time>
-        <a href="?page=2#post-25038" title="Ссылка на комментарий">#21</a>
+        <a class="post-date" href="?page=2#post-25038" title="Ссылка на сообщение"><time data-position="21"></time></a>
       </div>
       <div class="post-body">Пипец информативно ответили&#8230;</div>
       <button class="respond">Ответить</button>
@@ -75,8 +76,7 @@
           <img loading="lazy" src="/static/demo/avatars/5.jpg" alt="">
         </span>
         <strong>vixenka</strong>
-        <time data-position="22"></time>
-        <a href="?page=2#post-25041" title="Ссылка на комментарий">#22</a>
+        <a class="post-date" href="?page=2#post-25041" title="Ссылка на сообщение"><time data-position="22"></time></a>
       </div>
       <div class="post-body">хочу но не могу  <img src="/static/demo/smilies/biggrin.gif" alt=":D"></div>
       <button class="respond">Ответить</button>
@@ -86,8 +86,7 @@
         <span class="avatar">A
         </span>
         <strong>Azazello</strong>
-        <time data-position="23"></time>
-        <a href="?page=2#post-25046" title="Ссылка на комментарий">#23</a>
+        <a class="post-date" href="?page=2#post-25046" title="Ссылка на сообщение"><time data-position="23"></time></a>
       </div>
       <div class="post-body">ээ чего бы сказать то&#8230;<br />ну +1 ко всем араторам <img src="/static/demo/smilies/biggrin.gif" alt=":D"></div>
       <button class="respond">Ответить</button>
@@ -98,8 +97,7 @@
           <img loading="lazy" src="/static/demo/avatars/9.jpg" alt="">
         </span>
         <strong>Timmy</strong>
-        <time data-position="24"></time>
-        <a href="?page=2#post-25091" title="Ссылка на комментарий">#24</a>
+        <a class="post-date" href="?page=2#post-25091" title="Ссылка на сообщение"><time data-position="24"></time></a>
       </div>
       <div class="post-body">кстати может тоже поеду. если все получится</div>
       <button class="respond">Ответить</button>
@@ -110,8 +108,7 @@
           <img loading="lazy" src="/static/demo/avatars/190.jpg" alt="">
         </span>
         <strong>ARM</strong>
-        <time data-position="25"></time>
-        <a href="?page=2#post-25093" title="Ссылка на комментарий">#25</a>
+        <a class="post-date" href="?page=2#post-25093" title="Ссылка на сообщение"><time data-position="25"></time></a>
       </div>
       <div class="post-body">Могу, хочу, незнаю, куда-нибудь поеду точно, пока не определился&#8230; <img src="/static/demo/smilies/biggrin.gif" alt=":D">   <img src="/static/demo/smilies/lol.gif" alt=":lol:"></div>
       <button class="respond">Ответить</button>
@@ -122,8 +119,7 @@
           <img loading="lazy" src="/static/demo/avatars/25.jpg" alt="">
         </span>
         <strong>Shoma_TM</strong>
-        <time data-position="26"></time>
-        <a href="?page=2#post-25117" title="Ссылка на комментарий">#26</a>
+        <a class="post-date" href="?page=2#post-25117" title="Ссылка на сообщение"><time data-position="26"></time></a>
       </div>
       <div class="post-body">Еду. Но желательно на три дня, или выезд вечером. Предлагаю ехать на авто.</div>
       <button class="respond">Ответить</button>
@@ -134,8 +130,7 @@
           <img loading="lazy" src="/static/demo/avatars/4.jpg" alt="">
         </span>
         <strong>Uralla</strong>
-        <time data-position="27"></time>
-        <a href="?page=2#post-25118" title="Ссылка на комментарий">#27</a>
+        <a class="post-date" href="?page=2#post-25118" title="Ссылка на сообщение"><time data-position="27"></time></a>
       </div>
       <div class="post-body">Ага, копаем вариант авто.<br /><br />Сейчас из тех кто реально что-то сказал, получается выезд на три дня (тогда все-таки вечером надо ехать), по машинам пока получается Шома, Азат, возможно Юра Б.<br /><br />По поводу тех кто хочет, но с машиной не получается. Предлагаю выяснить, что по поводу билетов до Мелеуза. Вполне реально оттуда проехать 40 км до водохранилища и еще 15 до точки встречи с основной группой. Главное все заранее согласовать.</div>
       <button class="respond">Ответить</button>
@@ -146,8 +141,7 @@
           <img loading="lazy" src="/static/demo/avatars/36.jpg" alt="">
         </span>
         <strong>Grief</strong>
-        <time data-position="28"></time>
-        <a href="?page=2#post-25151" title="Ссылка на комментарий">#28</a>
+        <a class="post-date" href="?page=2#post-25151" title="Ссылка на сообщение"><time data-position="28"></time></a>
       </div>
       <div class="post-body">Мне нравится вариант ТУДА на поезде: <br />№677Й, Уфа - Оренбург, в июне ходит каждый день.<br />Отправление 00:20 - прибытие 06:13 (время местное)<br />Стоимость плацкарт 338р.<br /><br />то есть 11го ночью выезжаем, спим в поезде, 12го в 6 утра уже в Мелеузе.<br /><br />Обратно если тем ж макаром, то прибытие в Уфу будет в 6:45 утра 15 числа (в понедельник!).</div>
       <button class="respond">Ответить</button>
@@ -158,8 +152,7 @@
           <img loading="lazy" src="/static/demo/avatars/61.jpg" alt="">
         </span>
         <strong>walek</strong>
-        <time data-position="29"></time>
-        <a href="?page=2#post-25310" title="Ссылка на комментарий">#29</a>
+        <a class="post-date" href="?page=2#post-25310" title="Ссылка на сообщение"><time data-position="29"></time></a>
       </div>
       <div class="post-body">Ретранслирую.<br /><br />Букс вроде тоже хочет поехать, на правах руководителя группы.  <img src="/static/demo/smilies/smile.gif" alt=":)"></div>
       <button class="respond">Ответить</button>
@@ -170,8 +163,7 @@
           <img loading="lazy" src="/static/demo/avatars/4.jpg" alt="">
         </span>
         <strong>Uralla</strong>
-        <time data-position="30"></time>
-        <a href="?page=2#post-25311" title="Ссылка на комментарий">#30</a>
+        <a class="post-date" href="?page=2#post-25311" title="Ссылка на сообщение"><time data-position="30"></time></a>
       </div>
       <div class="post-body">Ты у него в качестве секретаря?</div>
       <button class="respond">Ответить</button>
@@ -182,8 +174,7 @@
           <img loading="lazy" src="/static/demo/avatars/5.jpg" alt="">
         </span>
         <strong>vixenka</strong>
-        <time data-position="31"></time>
-        <a href="?page=2#post-25335" title="Ссылка на комментарий">#31</a>
+        <a class="post-date" href="?page=2#post-25335" title="Ссылка на сообщение"><time data-position="31"></time></a>
       </div>
       <div class="post-body"><blockquote>Букс вроде тоже хочет поехать, на правах руководителя группы.  <img src="/static/demo/smilies/smile.gif" alt=":)"></blockquote>хочет, пусть набирает руппу и едет</div>
       <button class="respond">Ответить</button>
@@ -194,8 +185,7 @@
           <img loading="lazy" src="/static/demo/avatars/82.jpg" alt="">
         </span>
         <strong>MavericK</strong>
-        <time data-position="32"></time>
-        <a href="?page=2#post-25398" title="Ссылка на комментарий">#32</a>
+        <a class="post-date" href="?page=2#post-25398" title="Ссылка на сообщение"><time data-position="32"></time></a>
       </div>
       <div class="post-body"><blockquote>хочет, пусть набирает руппу и едет</blockquote>Зачем так сразу категорично, может он осознал многое за время бана, может запил даже&#8230; С руководительством-то тут все понятно, но гнать-то так сразу, ХЗ&#8230;<br /><br /><span class="post-tiny">Не воспламеняйтесь от малейшей искорки, Друзья</span></div>
       <button class="respond">Ответить</button>
@@ -206,8 +196,7 @@
           <img loading="lazy" src="/static/demo/avatars/5.jpg" alt="">
         </span>
         <strong>vixenka</strong>
-        <time data-position="33"></time>
-        <a href="?page=2#post-25399" title="Ссылка на комментарий">#33</a>
+        <a class="post-date" href="?page=2#post-25399" title="Ссылка на сообщение"><time data-position="33"></time></a>
       </div>
       <div class="post-body"><blockquote>Зачем так сразу категорично, может он осознал многое за время бана, может запил даже&#8230; С руководительством-то тут все понятно, но гнать-то так сразу, ХЗ&#8230;</blockquote>а че я не так сказала то, кто ему ехать то запрещает<br /><br /><span class="post-small">пс пусть хоть травку закурит, чего изменится то</span></div>
       <button class="respond">Ответить</button>
@@ -217,8 +206,7 @@
         <span class="avatar">A
         </span>
         <strong>Azazello</strong>
-        <time data-position="34"></time>
-        <a href="?page=2#post-25405" title="Ссылка на комментарий">#34</a>
+        <a class="post-date" href="?page=2#post-25405" title="Ссылка на сообщение"><time data-position="34"></time></a>
       </div>
       <div class="post-body">Я против! Пусть вначале в новичковый сходит,  а там посмотрим <img src="/static/demo/smilies/lol.gif" alt=":lol:"><br /><br /><span class="post-small"><br />ps он и до бана пил, и пиво в том числе <br />pps я и не знал что он в бане, тота гляжу на недома срать начал, и у нас не срет  </span></div>
       <button class="respond">Ответить</button>
@@ -229,8 +217,7 @@
           <img loading="lazy" src="/static/demo/avatars/41.jpg" alt="">
         </span>
         <strong>buking</strong>
-        <time data-position="35"></time>
-        <a href="?page=2#post-25423" title="Ссылка на комментарий">#35</a>
+        <a class="post-date" href="?page=2#post-25423" title="Ссылка на сообщение"><time data-position="35"></time></a>
       </div>
       <div class="post-body">По поводу участия у меня должно все определится до пятницы 5 июня может и раньше. Если все ок. Мое мнение лучше ехать на Газели. (Машины не гробить, &quot;Силы&quot; на дорогу не тратить, лучше отдать деньги в складчину) Если нет то я поеду на своей машине вел на крыше, то смогу взять +двоих людей и +один велосипед.</div>
       <button class="respond">Ответить</button>
@@ -240,8 +227,7 @@
         <span class="avatar">A
         </span>
         <strong>Anver</strong>
-        <time data-position="36"></time>
-        <a href="?page=2#post-25430" title="Ссылка на комментарий">#36</a>
+        <a class="post-date" href="?page=2#post-25430" title="Ссылка на сообщение"><time data-position="36"></time></a>
       </div>
       <div class="post-body">Товарищи, если Вы новых берете то ставьте контактный телефон, если нет то дальше хвастовство. <img src="/static/demo/smilies/drinks.gif" alt=":beer:"></div>
       <button class="respond">Ответить</button>
@@ -252,8 +238,7 @@
           <img loading="lazy" src="/static/demo/avatars/4.jpg" alt="">
         </span>
         <strong>Uralla</strong>
-        <time data-position="37"></time>
-        <a href="?page=2#post-25434" title="Ссылка на комментарий">#37</a>
+        <a class="post-date" href="?page=2#post-25434" title="Ссылка на сообщение"><time data-position="37"></time></a>
       </div>
       <div class="post-body">В понедельник часов в восемь предлагаю встретиться и все обсудить. Маршрут, трансфер, снарягу.</div>
       <button class="respond">Ответить</button>
@@ -264,8 +249,7 @@
           <img loading="lazy" src="/static/demo/avatars/25.jpg" alt="">
         </span>
         <strong>Shoma_TM</strong>
-        <time data-position="38"></time>
-        <a href="?page=2#post-25468" title="Ссылка на комментарий">#38</a>
+        <a class="post-date" href="?page=2#post-25468" title="Ссылка на сообщение"><time data-position="38"></time></a>
       </div>
       <div class="post-body">Назначай место и время</div>
       <button class="respond">Ответить</button>
@@ -276,8 +260,7 @@
           <img loading="lazy" src="/static/demo/avatars/4.jpg" alt="">
         </span>
         <strong>Uralla</strong>
-        <time data-position="39"></time>
-        <a href="?page=2#post-25470" title="Ссылка на комментарий">#39</a>
+        <a class="post-date" href="?page=2#post-25470" title="Ссылка на сообщение"><time data-position="39"></time></a>
       </div>
       <div class="post-body">Можно перед аграрным инстом. Там лавочки есть. В 8 вечера.</div>
       <button class="respond">Ответить</button>
@@ -288,8 +271,7 @@
           <img loading="lazy" src="/static/demo/avatars/441.jpg" alt="">
         </span>
         <strong>Fess</strong>
-        <time data-position="40"></time>
-        <a href="?page=2#post-25472" title="Ссылка на комментарий">#40</a>
+        <a class="post-date" href="?page=2#post-25472" title="Ссылка на сообщение"><time data-position="40"></time></a>
       </div>
       <div class="post-body">А ТЦ Башкирия для встречи не подходит?</div>
       <button class="respond">Ответить</button>
@@ -406,7 +388,7 @@
 </dialog>
 <template id="sign-in">
   <div class="identity"><span class="avatar">АК</span><strong>Алексей Климов</strong></div>
-  <p class="note">Это демопрофиль. Пароль не нужен, изменения сбросятся при обновлении страницы.</p>
+  <p class="note">Это демопрофиль. Пароль не нужен. Вход сохранится, пока открыта вкладка.</p>
   <button class="primary" id="enter">Войти в демопрофиль</button>
 </template>
 <template id="settings">
@@ -416,7 +398,7 @@
     <label for="about">О себе</label>
     <textarea id="about" name="about" maxlength="240" placeholder="Любимые маршруты и интересы"></textarea>
     <label><input type="checkbox" name="notifications">Уведомлять об ответах на мои темы</label>
-    <p class="note">Деморежим. Изменения видны до обновления страницы. Уведомления не отправляются.</p>
+    <p class="note">Деморежим. Изменения сохранятся, пока открыта вкладка. Уведомления не отправляются.</p>
     <div class="row">
       <button class="primary">Сохранить</button>
       <button type="button" id="exit">Выйти</button>
