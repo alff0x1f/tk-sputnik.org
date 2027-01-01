@@ -82,7 +82,11 @@ func createTopic(ctx context.Context, db DB, photosDir string, channelID int64, 
 			return fmt.Errorf("insert topic: %w", err)
 		}
 		p.topicID = id
-		if _, err := insertPost(ctx, tx, p); err != nil {
+		postID, err := insertPost(ctx, tx, p)
+		if err != nil {
+			return err
+		}
+		if err := startVisit(ctx, tx, p.authorID, id, postID); err != nil {
 			return err
 		}
 		return savePhotos(photosDir, p.photos)

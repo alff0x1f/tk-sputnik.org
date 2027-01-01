@@ -138,9 +138,9 @@ The page `/topics/new` makes topics with Markdown as the source. Photos come in 
 
 This task also updates `AGENTS.md` and `README.md` with the facts that the code does not show.
 
-- [ ] the first visit to an old topic shows no marks, and later comments and replies of others are new
-- [ ] the button goes through the new messages on all pages and disappears after the last one
-- [ ] a message that was on the screen for 2 seconds is not new on another device, and a message below the screen is still new
+- [x] the first visit to an old topic shows no marks, and later comments and replies of others are new
+- [x] the button goes through the new messages on all pages and disappears after the last one
+- [x] a message that was on the screen for 2 seconds is not new on another device, and a message below the screen is still new
 
 ## Post-Completion
 

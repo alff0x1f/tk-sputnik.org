@@ -137,7 +137,11 @@ templ topicPage(v topicView) {
 					}
 				</div>
 				if !v.Closed {
-					@commentBar(v.ID, v.user)
+					@commentBar(v)
+				} else if v.user.ID != 0 {
+					<div class="comment-bar">
+						@newMessages(v)
+					</div>
 				}
 			</main>
 		</div>
@@ -147,6 +151,9 @@ templ topicPage(v topicView) {
 templ author(p post) {
 	@avatars.Avatar(p.Author, p.Avatar)
 	<strong>{ p.Author }</strong>
+	if p.IsNew {
+		<span class="new-dot" role="img" aria-label="Новый"></span>
+	}
 	<a class="post-date" href={ templ.URL(postURL(p.ID)) } title="Ссылка на сообщение">
 		@moment(p.CreatedAt, clubtime.FormatMoment(p.CreatedAt))
 	</a>

@@ -1,7 +1,6 @@
 package channels
 
 import (
-	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
 	"github.com/alff0x1f/tk-sputnik.org/internal/avatars"
 	"github.com/alff0x1f/tk-sputnik.org/internal/smilies"
 	"strconv"
@@ -51,7 +50,7 @@ func (p post) afterName() string {
 
 // comment has the button for replies only in an open topic.
 templ comment(p post, open bool) {
-	<article id={ postAnchor(p.ID) }>
+	<article id={ postAnchor(p.ID) } class={ templ.KV("is-new", p.IsNew) }>
 		<div class="post-head">
 			@author(p)
 		</div>
@@ -68,24 +67,28 @@ templ comment(p post, open bool) {
 }
 
 // commentBar stays at the bottom of the window. The script puts a copy of the field there and into the groups of replies.
-templ commentBar(topicID int64, user auth.User) {
+templ commentBar(v topicView) {
 	<div
 		class="comment-bar"
-		data-address={ topicURL(topicID) + "comments" }
-		data-topic={ strconv.FormatInt(topicID, 10) }
-		data-user={ strconv.FormatInt(user.ID, 10) }
+		data-address={ topicURL(v.ID) + "comments" }
+		data-topic={ strconv.FormatInt(v.ID, 10) }
+		data-user={ strconv.FormatInt(v.user.ID, 10) }
 		data-text-limit={ strconv.Itoa(commentLimit) }
 		data-photo-limit={ strconv.Itoa(commentPhotosLimit) }
-	></div>
+	>
+		if v.user.ID != 0 {
+			@newMessages(v)
+		}
+	</div>
 	<template id="comment-field">
 		<div class="comment-field">
 			<button type="button" class="field-line">
-				if user.ID == 0 {
+				if v.user.ID == 0 {
 					<span class="avatar">
 						@icon(iconMember)
 					</span>
 				} else {
-					@avatars.Avatar(user.Username, user.Avatar)
+					@avatars.Avatar(v.user.Username, v.user.Avatar)
 				}
 				<span class="field-hint"></span>
 			</button>
@@ -125,6 +128,23 @@ templ commentBar(topicID int64, user auth.User) {
 		</div>
 	</template>
 	<script type="module" src="/static/js/comments.js"></script>
+}
+
+// newMessages is the button that goes through the new messages. The script also marks the messages that the member sees.
+templ newMessages(v topicView) {
+	<div
+		class="new-messages"
+		data-address={ topicURL(v.ID) + "seen" }
+		data-user={ strconv.FormatInt(v.user.ID, 10) }
+		data-messages={ newMessageList(v.unseen) }
+		hidden?={ len(v.unseen) == 0 }
+	>
+		<button type="button" class="button button-primary">
+			<span>{ strconv.Itoa(len(v.unseen)) } { plural(len(v.unseen), "новый", "новых", "новых") }</span>
+			@icon(iconDown)
+		</button>
+	</div>
+	<script type="module" src="/static/js/new-messages.js"></script>
 }
 
 // photoInput is hidden, and a button of the script opens it.

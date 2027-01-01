@@ -41,6 +41,8 @@ type topicView struct {
 	pages  pages
 	// connected are the articles of a forum topic, or the forum topics of an article.
 	connected []connectedTopic
+	// unseen are the new messages on all pages. A guest has none.
+	unseen []newMessage
 }
 
 // group is a first-level comment with its replies.
@@ -173,6 +175,19 @@ func (h handler) showTopic(w http.ResponseWriter, r *http.Request) {
 	if view.connected, err = listConnected(r.Context(), h.db, user.ID, id); err != nil {
 		h.fail(w, r, err)
 		return
+	}
+	if user.ID != 0 {
+		if err := startVisit(r.Context(), h.db, user.ID, id, t.LastPostID); err != nil {
+			h.fail(w, r, err)
+			return
+		}
+		if view.unseen, err = listNew(r.Context(), h.db, user.ID, id); err != nil {
+			h.fail(w, r, err)
+			return
+		}
+		for i := range posts {
+			posts[i].IsNew = slices.ContainsFunc(view.unseen, func(m newMessage) bool { return m.ID == posts[i].ID })
+		}
 	}
 	view.leader, view.groups = posts[0], groupPosts(posts[1:])
 	templ.Handler(topicPage(view)).ServeHTTP(w, r)

@@ -40,6 +40,7 @@ type topic struct {
 	ChannelName string
 	// LastGroupID is the last first-level comment, or the leader of a topic without comments.
 	LastGroupID int64
+	LastPostID  int64
 	// Comments includes the replies. Groups are only the first-level comments.
 	Comments, Groups int
 }
@@ -60,6 +61,8 @@ type post struct {
 	// ReplyToID is 0 if the reply answers the first-level comment.
 	ReplyToID     int64
 	ReplyToAuthor string
+	// IsNew is not from the query.
+	IsNew bool `db:"-"`
 }
 
 // postAuthor is the name of the author of the post p. The user u can be missing.
@@ -140,10 +143,10 @@ func listVisibleTopics(ctx context.Context, db DB, userID int64, onlyUnanswered 
 
 // findTopic returns pgx.ErrNoRows if the person cannot see the topic.
 func findTopic(ctx context.Context, db DB, userID, id int64) (topic, error) {
-	rows, err := db.Query(ctx, `SELECT t.id, t.title, t.closed, c.id, c.name, p.last_group, p.comments, p.groups
+	rows, err := db.Query(ctx, `SELECT t.id, t.title, t.closed, c.id, c.name, p.last_group, p.last_post, p.comments, p.groups
 		FROM topics t JOIN channels c ON c.id = t.channel_id
 		JOIN LATERAL (
-			SELECT max(id) FILTER (WHERE parent_id IS NULL) AS last_group, count(*) - 1 AS comments,
+			SELECT max(id) FILTER (WHERE parent_id IS NULL) AS last_group, max(id) AS last_post, count(*) - 1 AS comments,
 				count(*) FILTER (WHERE parent_id IS NULL) - 1 AS groups
 			FROM posts WHERE topic_id = t.id HAVING count(*) > 0
 		) p ON true

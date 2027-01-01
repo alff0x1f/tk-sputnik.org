@@ -2280,8 +2280,50 @@ dialog h2 {
   background: var(--background);
 }
 
-.comment-bar:empty {
+.comment-bar:not(:has(> :not([hidden], script))) {
   display: none;
+}
+
+.new-messages {
+  display: flex;
+  justify-content: end;
+  margin-bottom: var(--space-2);
+}
+
+.new-messages:last-of-type {
+  margin-bottom: 0;
+}
+
+.new-messages .button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-block: 0.375rem;
+  border-radius: var(--radius-large);
+}
+
+.new-messages svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.new-dot {
+  flex: none;
+  align-self: center;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.thread article.is-new {
+  background: var(--accent-tint);
+  box-shadow: calc(-1 * var(--space-2)) 0 var(--accent-tint), var(--space-2) 0 var(--accent-tint);
+}
+
+/* The mark of a linked message looks the same as the mark of a new one. */
+.thread article.was-new:target {
+  background: none;
 }
 
 .content:has(> .comment-bar) {
