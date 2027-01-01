@@ -59,8 +59,8 @@ document.addEventListener('DOMContentLoaded', () => {
     article.innerHTML = `
       <div class="meta">
         <span class="avatar">${escapeText(initials(author))}</span>
-        <strong>${escapeText(author)}</strong><time>${stamp(sent)}</time>
-        <a href="?page=${last}#reply-${index}" title="Ссылка на комментарий">#${total + index}</a>
+        <strong>${escapeText(author)}</strong>
+        <a class="post-date" href="?page=${last}#reply-${index}" title="Ссылка на сообщение"><time>${stamp(sent)}</time></a>
       </div>
       <div class="post-body"><p>${escapeText(text)}</p></div>
       <button class="respond">Ответить</button>`;
