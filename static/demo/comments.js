@@ -1,4 +1,7 @@
 const commentLimit = 5000;
+const day = 24 * 60 * 60000;
+const emoji = ['😀','😄','😂','🤣','😊','😉','😍','😎','🤔','😅','😢','😭','😡','😱','🤯','🥳','🤗','🙄','😴','👍','👎','👏','🙏','💪',
+  '👌','🤝','👋','❤️','🔥','🎉','⭐','✅','⛺','🏔️','🚴','🥾','🛶','⛷️','🧗','☀️','🌧️'];
 
 // Only the punctuation that can end a sentence is cut off, so an address with brackets stays whole.
 function trimAddress(address) {
@@ -7,6 +10,20 @@ function trimAddress(address) {
     if (!unpaired && !/[.,;:!?'…]$/.test(address)) return address;
     address = address.slice(0, -1);
   }
+}
+
+function appendSmilies(node, text) {
+  // The split puts the names of the smileys at the odd places.
+  text.split(smileyPattern).forEach((part, i) => {
+    if (i % 2 === 0) {
+      node.append(part);
+      return;
+    }
+    const img = document.createElement('img');
+    img.src = smiliesPath + part + '.gif';
+    img.alt = smilies[part];
+    node.append(img);
+  });
 }
 
 function appendCommentText(node, text) {
@@ -18,10 +35,46 @@ function appendCommentText(node, text) {
     link.href = link.textContent = address;
     link.target = '_blank';
     link.rel = 'noopener nofollow';
-    node.append(text.slice(end, match.index), link);
+    appendSmilies(node, text.slice(end, match.index));
+    node.append(link);
     end = match.index + address.length;
   }
-  node.append(text.slice(end));
+  appendSmilies(node, text.slice(end));
+}
+
+const photoKey = id => 'photo:' + id;
+const readPhoto = id => draftStore('readonly', store => store.get(photoKey(id)));
+
+function savePhotos(photos) {
+  return draftStore('readwrite', store =>
+    photos.map(({id, blob}) => store.put({id, blob, saved:Date.now()}, photoKey(id))).at(-1));
+}
+
+function commentPhotos(photos) {
+  const box = document.createElement('div');
+  box.className = 'comment-photos';
+  const tallest = photos.length > 1 ? 160 : 400;
+  photos.forEach(async ({id, width, height}, i) => {
+    const img = document.createElement('img');
+    img.alt = 'Фото ' + (i + 1);
+    const zoom = button('', () => show('Фото', img.outerHTML));
+    zoom.className = 'zoom';
+    zoom.setAttribute('aria-label', 'Увеличить фото ' + (i + 1));
+    // The place for the photo is ready before the photo, so the page does not jump.
+    zoom.style.width = Math.min(width, tallest * width / height) + 'px';
+    zoom.style.aspectRatio = width / height;
+    box.append(zoom);
+    const photo = await readPhoto(id).catch(() => null);
+    if (photo) {
+      img.src = URL.createObjectURL(photo.blob);
+      zoom.append(img);
+    } else {
+      const lost = document.createElement('small');
+      lost.textContent = 'Фото не сохранилось';
+      zoom.replaceWith(lost);
+    }
+  });
+  return box;
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -73,6 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
       body.append(link, text ? ', ' : '');
     }
     appendCommentText(body, text);
+    if (comment.photos?.length) body.after(commentPhotos(comment.photos));
     return article;
   }
 
@@ -153,21 +207,40 @@ document.addEventListener('DOMContentLoaded', () => {
       <form hidden>
         <div class="field-to" hidden>Ответ для <b></b><button type="button" aria-label="Убрать имя" title="Убрать имя">${icon('close')}</button></div>
         <textarea rows="2" maxlength="${commentLimit}" aria-label="${label}" placeholder="${hint}"></textarea>
+        <ul class="field-photos" hidden></ul>
         <p class="field-error" role="alert"></p>
-        <div class="field-tools"><button class="primary" title="${modifier}Enter">Отправить</button></div>
+        <div class="field-smilies" role="group" aria-label="Смайлики" hidden>
+          ${emoji.map(character => `<button type="button" data-insert="${character}">${character}</button>`).join('')}
+          ${Object.entries(smilies).map(([name, code]) => `<button type="button" data-insert=":${name}:" title="${code}"><img src="${smiliesPath}${name}.gif" alt="${code}"></button>`).join('')}
+        </div>
+        <div class="field-tools">
+          <button type="button" data-tool="photo" aria-label="Фото" title="Фото">${icon('photo')}</button>
+          <button type="button" data-tool="smiley" aria-label="Смайлики" title="Смайлики" aria-expanded="false">${icon('smiley')}</button>
+          <button class="primary" title="${modifier}Enter">Отправить</button>
+        </div>
+        <input type="file" accept="${photoTypes.join()}" multiple hidden>
       </form>`;
     const line = root.querySelector('.field-line');
     const form = root.querySelector('form');
     const text = form.querySelector('textarea');
     const addressee = form.querySelector('.field-to');
     const submit = form.querySelector('.primary');
+    const photoList = form.querySelector('.field-photos');
+    const smileyPanel = form.querySelector('.field-smilies');
+    const smileyTool = form.querySelector('[data-tool=smiley]');
+    const files = form.querySelector('input[type=file]');
     const key = draftPrefix + parent;
+    // Each photo is {id, width, height, blob, url}.
+    let photos = [];
+    let adding = Promise.resolve();
+    let addingCount = 0;
     let to = null;
     let dirty = false;
     let sending = false;
     let saving = null;
 
-    const isEmpty = () => !text.value.trim();
+    const isEmpty = () => !text.value.trim() && !photos.length;
+    const photoSizes = () => photos.map(({id, width, height}) => ({id, width, height}));
 
     function setError(message) {
       form.querySelector('.field-error').textContent = message;
@@ -189,12 +262,13 @@ document.addEventListener('DOMContentLoaded', () => {
       } else {
         const mark = document.createElement('b');
         mark.textContent = 'Черновик';
-        preview.replaceChildren(mark, text.value.trim().slice(0, 200));
+        preview.replaceChildren(mark, smileyCodes(text.value.trim()).slice(0, 200) || 'Фото');
       }
       const target = to && document.getElementById(to);
       addressee.hidden = !target;
       if (target) addressee.querySelector('b').textContent = nameOf(target);
-      submit.disabled = sending || isEmpty();
+      submit.disabled = sending || addingCount > 0 || isEmpty();
+      text.readOnly = sending;
       fitText();
     }
 
@@ -216,7 +290,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function writeDraft() {
       while (dirty) {
         dirty = false;
-        const draft = isEmpty() ? null : {key, text:text.value, to, saved:Date.now()};
+        const draft = isEmpty() ? null : {key, text:text.value, to, photos:photoSizes(), saved:Date.now()};
         try {
           await draftStore('readwrite', store => draft ? store.put(draft, key) : store.delete(key));
         } catch {
@@ -232,8 +306,92 @@ document.addEventListener('DOMContentLoaded', () => {
       refresh();
     }
 
-    function restore(draft) {
-      if (saving || sending || !isEmpty()) return;
+    function showPhotos() {
+      photoList.hidden = !photos.length;
+      photoList.replaceChildren(...photos.map((photo, i) => {
+        const item = document.createElement('li');
+        const img = document.createElement('img');
+        img.src = photo.url;
+        img.alt = 'Фото ' + (i + 1);
+        const remove = button(icon('close'), () => {
+          if (sending) return;
+          photos = photos.filter(other => other !== photo);
+          URL.revokeObjectURL(photo.url);
+          setError('');
+          showPhotos();
+          changed();
+          text.focus();
+        });
+        remove.type = 'button';
+        remove.title = 'Удалить фото';
+        remove.setAttribute('aria-label', 'Удалить фото ' + (i + 1));
+        item.append(img, remove);
+        return item;
+      }));
+    }
+
+    async function addPhotos(selected) {
+      const wrong = [];
+      const extra = [];
+      const unsaved = [];
+      setError('');
+      for (const file of selected) {
+        if (!photoTypes.includes(file.type)) {
+          wrong.push(file.name);
+          continue;
+        }
+        if (photos.length >= photoLimit) {
+          extra.push(file.name);
+          continue;
+        }
+        let photo;
+        try {
+          photo = {id:newId(), ...await shrinkPhoto(file)};
+        } catch {
+          wrong.push(file.name);
+          continue;
+        }
+        try {
+          await savePhotos([photo]);
+        } catch {
+          unsaved.push(file.name);
+          continue;
+        }
+        photos.push({...photo, url:URL.createObjectURL(photo.blob)});
+        showPhotos();
+        changed();
+      }
+      setError([
+        wrong.length ? `Не удалось добавить: ${wrong.join(', ')}. Нужны фото JPEG, PNG или WebP.` : '',
+        extra.length ? `В комментарии может быть до ${photoLimit} фото. Не добавлены: ${extra.join(', ')}.` : '',
+        unsaved.length ? `Не хватает места в браузере. Не добавлены: ${unsaved.join(', ')}.` : ''
+      ].filter(Boolean).join(' '));
+    }
+
+    function toggleSmilies(open) {
+      smileyPanel.hidden = !open;
+      smileyTool.setAttribute('aria-expanded', open);
+    }
+
+    function insertText(value) {
+      text.focus();
+      if (text.value.length - (text.selectionEnd - text.selectionStart) + value.length > commentLimit) {
+        setError(`В комментарии может быть до ${commentLimit} знаков.`);
+        return;
+      }
+      // The command is old, but only it lets the person undo the change.
+      if (document.execCommand('insertText', false, value)) return;
+      text.setRangeText(value, text.selectionStart, text.selectionEnd, 'end');
+      changed();
+    }
+
+    async function restore(draft) {
+      const saved = await Promise.all((draft.photos || []).map(async photo =>
+        ({...photo, blob:(await readPhoto(photo.id).catch(() => null))?.blob})));
+      if (saving || sending || addingCount || !isEmpty()) return;
+      photos = saved.filter(photo => photo.blob).map(photo => ({...photo, url:URL.createObjectURL(photo.blob)}));
+      if (photos.length < saved.length) setError('Часть фото из черновика не сохранилась. Добавьте их снова.');
+      showPhotos();
       text.value = draft.text;
       to ??= document.getElementById(draft.to) ? draft.to : null;
       place();
@@ -264,6 +422,7 @@ document.addEventListener('DOMContentLoaded', () => {
       activeField = null;
       bar.hidden = false;
       form.hidden = true;
+      toggleSmilies(false);
       line.hidden = false;
       place();
       refresh();
@@ -271,13 +430,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function send() {
-      if (sending || isEmpty()) return;
+      if (sending || addingCount || isEmpty()) return;
       setError('');
-      const comment = {id:'comment-' + newId(), mine:true, text:text.value.trim(), sent:Date.now(),
+      const comment = {id:'comment-' + newId(), mine:true, text:text.value.trim(), photos:photoSizes(), sent:Date.now(),
         page:parent ? Number(page) : Number(last), ...(parent && {parent}), ...(to && {to})};
       sending = true;
       refresh();
       try {
+        // Another tab with the same draft can have deleted the photos.
+        if (photos.length) await savePhotos(photos);
         sessionStorage.setItem(commentsKey, JSON.stringify([...comments, comment]));
       } catch {
         sending = false;
@@ -286,7 +447,11 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
       comments.push(comment);
+      holdComment(comment);
       text.value = '';
+      for (const {url} of photos) URL.revokeObjectURL(url);
+      photos = [];
+      showPhotos();
       to = null;
       changed();
       // The draft must not come back on the page that opens next.
@@ -322,16 +487,37 @@ document.addEventListener('DOMContentLoaded', () => {
       if (event.isComposing) return;
       if (event.key === 'Escape') {
         event.preventDefault();
-        close(true);
+        if (smileyPanel.hidden) {
+          close(true);
+          return;
+        }
+        toggleSmilies(false);
+        text.focus();
       } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
         send();
       }
     });
     // A press on the tools must not take the cursor from the text.
-    form.querySelector('.field-tools').addEventListener('mousedown', event => {
+    form.addEventListener('mousedown', event => {
       if (event.target.closest('button')) event.preventDefault();
     });
+    form.querySelector('[data-tool=photo]').onclick = () => files.click();
+    smileyTool.onclick = () => toggleSmilies(smileyPanel.hidden);
+    smileyPanel.onclick = event => {
+      const value = event.target.closest('[data-insert]')?.dataset.insert;
+      if (value) insertText(value);
+    };
+    files.onchange = () => {
+      const selected = [...files.files];
+      files.value = '';
+      addingCount++;
+      refresh();
+      adding = adding.then(() => addPhotos(selected)).finally(() => {
+        addingCount--;
+        refresh();
+      });
+    };
 
     const field = {root, refresh, restore, expand, setAddressee, close};
     refresh();
@@ -398,6 +584,46 @@ document.addEventListener('DOMContentLoaded', () => {
     visualViewport.addEventListener('scroll', lift);
   }
 
+  // The time of a photo in use must stay fresh, because the locks are free while the next page loads.
+  function keepPhotos() {
+    for (const {id} of comments.flatMap(comment => comment.photos)) {
+      draftStore('readwrite', store => {
+        const request = store.get(photoKey(id));
+        request.onsuccess = () => {
+          const photo = request.result;
+          if (photo && Date.now() - photo.saved > day / 24) store.put({...photo, saved:Date.now()}, photoKey(id));
+        };
+        return request;
+      }).catch(() => {});
+    }
+  }
+
+  // The comments of a closed tab are lost, so their photos and the drafts of their groups have no owner.
+  async function findUnused() {
+    const {held, pending} = await navigator.locks.query();
+    const locks = new Set([...held, ...pending].map(lock => lock.name));
+    const isOld = ({saved}) => Date.now() - saved > day;
+    const drafts = await draftStore('readonly', store => store.getAll(draftRange));
+    const lost = drafts.filter(draft => {
+      const parent = draft.key.slice(draftPrefix.length);
+      return parent.startsWith('comment-') && isOld(draft) && !locks.has(lockName(parent));
+    });
+    const used = new Set(drafts.filter(draft => !lost.includes(draft)).flatMap(draft => draft.photos || []).map(photo => photo.id));
+    const photos = await draftStore('readonly', store => store.getAll(IDBKeyRange.bound(photoKey(''), photoKey('\uffff'))));
+    return [...lost.map(draft => draft.key),
+      ...photos.filter(photo => isOld(photo) && !used.has(photo.id) && !locks.has(lockName(photo.id))).map(photo => photoKey(photo.id))];
+  }
+
+  async function deleteUnused() {
+    if (!navigator.locks) return;
+    const first = await findUnused();
+    if (!first.length) return;
+    // A tab that opens its next page has no locks for a moment, so only the second look decides.
+    await new Promise(resolve => { setTimeout(resolve, 10000); });
+    const second = await findUnused();
+    for (const key of first.filter(item => second.includes(item))) await draftStore('readwrite', store => store.delete(key));
+  }
+
   for (const reply of sampleReplies) addComment({...reply, sent:lastTime - reply.minutes * 60000});
   comments.forEach(addComment);
   fieldOf('');
@@ -411,4 +637,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!parent || document.getElementById(parent)) fieldOf(parent).restore(draft);
     }
   }).catch(() => {});
+  keepPhotos();
+  deleteUnused().catch(() => {});
 });

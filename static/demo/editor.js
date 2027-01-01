@@ -1,10 +1,4 @@
 const titleLimit = 120;
-const photoLimit = 10;
-const photoSide = 1600;
-const photoTypes = ['image/jpeg', 'image/png', 'image/webp'];
-const smiliesPath = '/static/demo/smilies/';
-const smilies = {smile:':)', biggrin:':D', wink:';)', tease:':P', blush:':oops:', dirol:'8)',
-  lol:':lol:', rofl:':ROFL:', pardon:':pardon:', wacko:'%)', drinks:':beer:'};
 
 let topicEditor = null;
 let newTopicCount = 0;
@@ -155,20 +149,7 @@ function normalizeLink(value) {
   return '';
 }
 
-async function shrinkPhoto(file) {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, photoSide / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const blob = await new Promise(resolve => canvas.toBlob(resolve, file.type, .85));
-  if (!blob) throw new Error('Cannot encode the photo');
-  return blob;
-}
-
-function addPhoto(blob, id = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2)) {
+function addPhoto(blob, id = newId()) {
   photos.set(id, {id, blob, url:URL.createObjectURL(blob)});
   return id;
 }
@@ -607,7 +588,7 @@ async function openTopicEditor(from) {
       }
       let blob;
       try {
-        blob = await shrinkPhoto(file);
+        ({blob} = await shrinkPhoto(file));
       } catch {
         wrong.push(file.name);
         continue;

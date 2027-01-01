@@ -120,7 +120,7 @@ const sampleReplies = [
 const commentsKey = 'club:1294:comments';
 function readComments() {
   const saved = readSession(commentsKey);
-  return Array.isArray(saved) ? saved : [];
+  return Array.isArray(saved) ? saved.filter(comment => typeof comment?.text === 'string' && Array.isArray(comment.photos)) : [];
 }
 
 const demoTopic = {
@@ -135,10 +135,26 @@ function fillDemoTopic() {
   const comments = readComments();
   demoTopic.activity = comments.length ? 'сейчас' : '5 мин';
   demoTopic.replies = [...sampleReplies, {author:'Emileous', text:'Трек, остался у кого-нибудь? Приложите, плиз.'},
-    ...comments.map(({text}) => ({mine:true, text}))];
+    ...comments.map(({text}) => ({mine:true, text:smileyCodes(text) || 'Фото'}))];
   demoTopic.replyCount = 101 + sampleReplies.length + comments.length;
 }
-fillDemoTopic();
+
+// The locks tell the other tabs which comments and photos are still in use.
+const lockName = id => 'club-demo:' + id;
+let commentsLeft;
+let leaveComments;
+function holdComment({id, photos}) {
+  for (const name of [id, ...photos.map(photo => photo.id)]) {
+    navigator.locks?.request(lockName(name), {mode:'shared'}, () => commentsLeft);
+  }
+}
+function holdComments() {
+  commentsLeft = new Promise(resolve => { leaveComments = resolve; });
+  readComments().forEach(holdComment);
+}
+holdComments();
+// A page with a lock cannot stay in memory for the Back button.
+addEventListener('pagehide', () => leaveComments());
 posts.splice(4, 0, demoTopic);
 const newTopicFromKey = key => posts.find(post => post.key && post.key === key);
 function toggleSaved(post) {
@@ -235,14 +251,16 @@ for (const account of accounts) account.onclick = () => openAccount();
 // The Back button can show an old copy of this page, without the changes from the next pages.
 addEventListener('pageshow', event => {
   if (!event.persisted) return;
+  holdComments();
   profile = readProfile();
-  fillDemoTopic();
+  if (feed) fillDemoTopic();
   updateAccount();
 });
 
 let filter = 'home';
 let tab = 'Свежее';
 const feed = $('#feed');
+if (feed) fillDemoTopic();
 const query = $('#query');
 function authorName(message) {
   return message.mine ? profile?.displayName || 'Вы' : message.author;

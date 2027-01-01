@@ -108,10 +108,10 @@ A person logs in once, writes comments in the bottom field and replies inside th
 
 The two editors share the code for photos, drafts and old smileys.
 
-- [ ] a comment with text, photos, modern emoji and old smileys looks correct after a page load
-- [ ] a wrong file, an 11th photo and a full storage each give a message, and the text stays
-- [ ] photos in drafts come back after a page load, and only old photos without an owner are deleted
-- [ ] the topic editor on `/demo/` publishes a topic with a photo and a smiley, and its draft comes back
+- [x] a comment with text, photos, modern emoji and old smileys looks correct after a page load
+- [x] a wrong file, an 11th photo and a full storage each give a message, and the text stays
+- [x] photos in drafts come back after a page load, and only old photos without an owner are deleted
+- [x] the topic editor on `/demo/` publishes a topic with a photo and a smiley, and its draft comes back
 
 ### Task 3: New replies have marks and a button
 

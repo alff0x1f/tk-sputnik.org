@@ -42,6 +42,23 @@ func TestPageAssets(t *testing.T) {
 	}
 }
 
+// Both editors make the address of an old smiley from its name.
+func TestSmilies(t *testing.T) {
+	list := regexp.MustCompile(`(?s)const smilies = \{(.*?)\};`).FindStringSubmatch(read(t, static.Files, "demo/compose.js"))
+	if list == nil {
+		t.Fatal("compose.js has no list of smileys")
+	}
+	names := regexp.MustCompile(`(\w+):'[^']+'`).FindAllStringSubmatch(list[1], -1)
+	if len(names) != 11 {
+		t.Errorf("found %d smileys, want 11", len(names))
+	}
+	for _, match := range names {
+		if _, err := fs.Stat(static.Files, "demo/smilies/"+match[1]+".gif"); err != nil {
+			t.Error(err)
+		}
+	}
+}
+
 // The demo must never give an invented text to a real author of the old forum.
 func TestSampleReplies(t *testing.T) {
 	home := read(t, static.Files, "demo/home.js")
