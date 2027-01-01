@@ -3,6 +3,7 @@ package demo
 import (
 	"io/fs"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -63,18 +64,25 @@ func TestSmilies(t *testing.T) {
 func TestSampleReplies(t *testing.T) {
 	home := read(t, static.Files, "demo/home.js")
 	members := read(t, static.Files, "demo/members.js")
-	sample := regexp.MustCompile(`\{id:'sample-\d+', parent:'(post-\d+)',(?: to:'sample-\d+',)? page:(\d), author:'([^']+)'`)
+	sample := regexp.MustCompile(`\{id:'sample-\d+', parent:'(post-\d+)',(?: to:'sample-\d+',)? page:(\d), author:'([^']+)', minutes:\d+(, fresh:true)?`)
 	samples := sample.FindAllStringSubmatch(home, -1)
 	if len(samples) != 7 {
 		t.Fatalf("found %d sample replies, want 7", len(samples))
 	}
+	var fresh []string
 	for _, match := range samples {
 		parent, page, author := match[1], match[2], match[3]
+		if match[4] != "" {
+			fresh = append(fresh, page)
+		}
 		if !strings.Contains(read(t, pages, "topic-"+page+".html"), `<article id="`+parent+`">`) {
 			t.Errorf("page %s has no comment %s", page, parent)
 		}
 		if !strings.Contains(members, "['"+author+"',") {
 			t.Errorf("%s is not an invented member", author)
 		}
+	}
+	if want := []string{"1", "3", "5"}; !slices.Equal(fresh, want) {
+		t.Errorf("new replies are on pages %v, want %v", fresh, want)
 	}
 }

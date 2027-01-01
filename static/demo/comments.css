@@ -40,10 +40,19 @@ html:has(.comment-bar) {scroll-padding-bottom:80px}
 .thread article:has(+.replies) {border-bottom:0}
 .replies {margin:0 0 0 46px;padding:0 0 16px 16px;border-bottom:1px solid var(--line);position:relative}
 .replies::before {content:'';position:absolute;inset:0 auto 16px 0;width:2px;border-radius:1px;background:var(--line)}
-.thread .replies article {padding:10px 0;border:0}
+/* The space keeps the end of the answered comment in view. */
+.thread .replies article {scroll-margin-top:200px;padding:10px 0;border:0}
 .replies .avatar {width:28px;height:28px;font-size:11px}
 .replies .post-body,.replies .respond {margin-left:38px}
 .replies .comment-field {margin-top:8px;border:1px solid #cdd3dc;border-radius:14px;scroll-margin:80px 0 16px}
+.replies article.new {background:#edf3ff;box-shadow:-8px 0 0 #edf3ff,8px 0 0 #edf3ff;border-radius:2px}
+/* The highlight of a linked comment must not look like the mark of a new one. */
+.replies article.fresh:not(.new):target {background:none}
+.new-dot {flex:none;width:8px;height:8px;border-radius:50%;background:var(--blue)}
+.new-replies {display:flex;justify-content:flex-end;margin-bottom:8px}
+.new-replies button {gap:4px;padding:6px 10px 6px 14px;border-radius:16px;background:var(--blue);color:white;font-size:14px;font-weight:600}
+.new-replies button:hover {background:#1743a1;color:white}
+.new-replies svg {width:16px;height:16px}
 .comment-text {white-space:pre-wrap}
 .comment-photos {display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;margin-top:8px}
 .comment-text:empty+.comment-photos {margin-top:0}

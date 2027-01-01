@@ -115,9 +115,9 @@ The two editors share the code for photos, drafts and old smileys.
 
 ### Task 3: New replies have marks and a button
 
-- [ ] the button goes through the 3 new replies on pages 1, 3 and 5, and then disappears
-- [ ] a reply that was on the screen for 2 seconds is not new after a page load, and a reply below the screen is still new
-- [ ] the button and the field do not cover each other or the text at 390 px width
+- [x] the button goes through the 3 new replies on pages 1, 3 and 5, and then disappears
+- [x] a reply that was on the screen for 2 seconds is not new after a page load, and a reply below the screen is still new
+- [x] the button and the field do not cover each other or the text at 390 px width
 
 ## Post-Completion
 

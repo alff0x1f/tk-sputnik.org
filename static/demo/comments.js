@@ -100,6 +100,10 @@ document.addEventListener('DOMContentLoaded', () => {
     time.textContent = stamp(lastTime - minutes * 60000);
   });
 
+  const readKey = 'club:1294:read';
+  const readIds = new Set(readSession(readKey) || []);
+  const unreadReplies = () => sampleReplies.filter(reply => reply.fresh && !readIds.has(reply.id));
+
   const nameOf = article => article.querySelector('.meta strong').textContent;
 
   function createArticle(comment) {
@@ -108,10 +112,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const article = document.createElement('article');
     article.id = id;
     article.toggleAttribute('data-mine', !!comment.mine);
+    article.classList.toggle('fresh', !!comment.fresh);
+    article.classList.toggle('new', unreadReplies().some(reply => reply.id === id));
     article.innerHTML = `
       <div class="meta">
         <span class="avatar">${escapeText(initials(author))}</span>
         <strong>${escapeText(author)}</strong>
+        ${article.matches('.new') ? '<span class="new-dot" role="img" aria-label="Новый"></span>' : ''}
         <a class="post-date" href="?page=${comment.page}#${id}" title="Ссылка на сообщение"><time>${stamp(sent)}</time></a>
       </div>
       <div class="post-body"><div class="comment-text"></div></div>
@@ -196,6 +203,66 @@ document.addEventListener('DOMContentLoaded', () => {
   const bar = document.createElement('div');
   bar.className = 'comment-bar';
   thread.append(bar);
+  const newRow = document.createElement('div');
+  newRow.className = 'new-replies';
+  const newButton = button('', openNextNew);
+  newRow.append(newButton);
+  bar.append(newRow);
+
+  function showNewCount() {
+    const n = unreadReplies().length;
+    const focused = document.activeElement === newButton;
+    newRow.hidden = !n;
+    newButton.innerHTML = `${n} ${new Intl.PluralRules('ru').select(n) === 'one' ? 'новый' : 'новых'}${icon('down')}`;
+    if (!n && focused) bar.querySelector('.field-line').focus({preventScroll:true});
+  }
+
+  // The reply that the button opened last. On another page it comes from the address.
+  let openedNew = sampleReplies.findIndex(reply => '#' + reply.id === location.hash);
+
+  function openNextNew() {
+    const isNext = (reply, i) => openedNew < 0 ? reply.page >= Number(page) : i > openedNew;
+    const left = unreadReplies();
+    const next = left.find(reply => isNext(reply, sampleReplies.indexOf(reply))) || left[0];
+    openedNew = sampleReplies.indexOf(next);
+    if (next.page !== Number(page)) {
+      location.assign('?page=' + next.page + '#' + next.id);
+      return;
+    }
+    location.hash = next.id;
+    document.getElementById(next.id).scrollIntoView();
+  }
+
+  function markRead(article) {
+    readIds.add(article.id);
+    sessionStorage.setItem(readKey, JSON.stringify([...readIds]));
+    article.classList.remove('new');
+    article.querySelector('.new-dot').remove();
+    showNewCount();
+  }
+
+  // The page head and the bottom field cover a part of the window, and their height changes.
+  function isOnScreen(article) {
+    const top = Math.max(0, $('.comments-head').getBoundingClientRect().bottom);
+    const bottom = bar.hidden ? innerHeight : Math.min(innerHeight, bar.getBoundingClientRect().top);
+    const box = article.getBoundingClientRect();
+    const seen = Math.min(box.bottom, bottom) - Math.max(box.top, top);
+    return !document.hidden && !dialog.open && seen >= Math.min(box.height, bottom - top) / 2;
+  }
+
+  function watchNew() {
+    const seenSince = new Map();
+    const timer = setInterval(() => {
+      const left = thread.querySelectorAll('article.new');
+      if (!left.length) clearInterval(timer);
+      for (const article of left) {
+        if (!isOnScreen(article)) seenSince.delete(article);
+        else if (!seenSince.has(article)) seenSince.set(article, performance.now());
+        else if (performance.now() - seenSince.get(article) >= 2000) markRead(article);
+      }
+    }, 200);
+    document.addEventListener('visibilitychange', () => seenSince.clear());
+  }
 
   function createField(parent) {
     const label = parent ? 'Ваш ответ' : 'Комментарий';
@@ -627,6 +694,8 @@ document.addEventListener('DOMContentLoaded', () => {
   for (const reply of sampleReplies) addComment({...reply, sent:lastTime - reply.minutes * 60000});
   comments.forEach(addComment);
   fieldOf('');
+  showNewCount();
+  watchNew();
   updateSummary();
   // The comments above the target of the address were not there when the browser scrolled to it.
   if (location.hash && performance.getEntriesByType('navigation')[0]?.type === 'navigate') location.replace(location.href);
