@@ -25,6 +25,9 @@ type channel struct {
 	// Audience is empty for a channel that all people see.
 	Audience string
 	InMenu   bool
+	// AudienceKind is the value from the database, and GroupID is 0 if the audience is not a group.
+	AudienceKind string
+	GroupID      int64
 }
 
 const (
@@ -48,7 +51,7 @@ const (
 	inMenu = "coalesce((SELECT m.in_menu FROM channel_menu_choices m WHERE m.channel_id = c.id AND m.user_id = $1), c.in_menu)"
 
 	selectChannels = `SELECT c.id, c.name, c.description,
-			CASE c.audience WHEN 'all' THEN '' WHEN 'members' THEN 'Только участники' ELSE g.name END, ` + inMenu + `
+			CASE c.audience WHEN 'all' THEN '' WHEN 'members' THEN 'Только участники' ELSE g.name END, ` + inMenu + `, c.audience, coalesce(c.group_id, 0)
 		FROM channels c LEFT JOIN groups g ON g.id = c.group_id
 		WHERE ` + visible
 

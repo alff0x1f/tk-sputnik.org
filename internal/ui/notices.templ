@@ -1,0 +1,14 @@
+package ui
+
+import (
+	"github.com/alff0x1f/tk-sputnik.org/internal/auth"
+	"strconv"
+)
+
+// TopicNotices is the place for the results of topic actions. A page with buttons for these actions must have it once.
+// A button has the action in data-action, and it or an element around it has the IDs of the topics in data-topics.
+templ TopicNotices() {
+	{{ user, _ := auth.CurrentUser(ctx) }}
+	<div class="notices" role="status" data-address={ TopicActionsPath } data-user={ strconv.FormatInt(user.ID, 10) }></div>
+	<script type="module" src="/static/js/topic-actions.js"></script>
+}

@@ -82,11 +82,7 @@ templ channelPage(v channelView) {
 							}
 							<p class="channel-audience">
 								Кто видит:
-								if v.Audience == "" {
-									Все
-								} else {
-									{ v.Audience }
-								}
+								{ v.audienceName() }
 							</p>
 						</div>
 						if v.member {

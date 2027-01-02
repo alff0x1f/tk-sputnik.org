@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -93,6 +94,57 @@ func TestActions(t *testing.T) {
 	owner.expect("late undo", `{"topics":[3]}`, "move-back", "2 3 5", "channel", "1", "old_channels", "2 3 2")
 	expect(t, "channels after the late undo", value(t, pool, "SELECT string_agg(channel_id::text, ' ' ORDER BY id) FROM topics WHERE id IN (2, 3, 5)"), "3 3 1")
 	owner.expect("no topics", `{"topics":[]}`, "archive", "")
+}
+
+var (
+	menuActions = regexp.MustCompile(`(?s)<button type="button" data-(?:action|dialog)="([^"]*)"`)
+	moveTargets = regexp.MustCompile(`(?s)value="(\d+)" data-name="([^"]*)" data-warning="([^"]*)"( disabled)?>.*?<small>([^<]*?)\s*</small>`)
+)
+
+func TestTopicMenu(t *testing.T) {
+	t.Parallel()
+	pool, _, p := start(t)
+	addTopic(t, pool, 1, 1, "Тема", 1)
+	for _, tt := range []struct{ name, set, actions string }{
+		{"usual", "closed = false", "pin, close, move-dialog, archive, delete-dialog"},
+		{"pinned and closed", "pinned = true, closed = true", "unpin, open, move-dialog, archive, delete-dialog"},
+		{"archived", "archived_at = now()", "unarchive, move-dialog, delete-dialog"},
+		{"deleted", "deleted_at = now(), deleted_by = 1", "restore"},
+	} {
+		exec(t, pool, "UPDATE topics SET "+tt.set)
+		_, body := p.admin.Get("/topics/1/")
+		expect(t, tt.name, texts(menuActions, body), tt.actions)
+		if strings.Contains(body, "<dialog") != (tt.name != "deleted") || !strings.Contains(body, `data-address="/topics/actions" data-user="1"`) {
+			t.Errorf("%s: wrong windows or notices", tt.name)
+		}
+		for name, b := range map[string]apptest.Browser{"guest": p.guest, "member": p.member} {
+			if _, body := b.Get("/topics/1/"); strings.Contains(body, "topic-actions") || strings.Contains(body, "move-dialog") {
+				t.Errorf("%s: a %s has the menu", tt.name, name)
+			}
+		}
+	}
+
+	exec(t, pool, "UPDATE topics SET deleted_at = NULL, deleted_by = NULL")
+	exec(t, pool, "INSERT INTO groups (name) VALUES ('Совет')")
+	exec(t, pool, "INSERT INTO channels (name, description, position, audience, group_id) VALUES ('Совет', '', 5, 'group', 2), ('Ещё склад', '', 6, 'members', NULL)")
+	const (
+		all         = "Тему увидят все, включая гостей."
+		members     = "Тему увидят все участники."
+		instructors = "Тему увидят только участники группы «Инструкторы» и администраторы."
+		council     = "Тему увидят только участники группы «Совет» и администраторы."
+	)
+	for channel, want := range map[int][]string{
+		1: {"3 Тайна " + instructors + "  Инструкторы", "2 Склад " + members + "  Только участники", "1 Походы   disabled Все · тема уже здесь",
+			"5 Совет " + council + "  Совет", "6 Ещё склад " + members + "  Только участники"},
+		2: {"3 Тайна " + instructors + "  Инструкторы", "2 Склад   disabled Только участники · тема уже здесь", "1 Походы " + all + "  Все",
+			"5 Совет " + council + "  Совет", "6 Ещё склад   Только участники"},
+		3: {"3 Тайна   disabled Инструкторы · тема уже здесь", "2 Склад " + members + "  Только участники", "1 Походы " + all + "  Все",
+			"5 Совет " + council + "  Совет", "6 Ещё склад " + members + "  Только участники"},
+	} {
+		exec(t, pool, "UPDATE topics SET channel_id = $1", channel)
+		_, body := p.admin.Get("/topics/1/")
+		expect(t, "targets from the channel "+strconv.Itoa(channel), texts(moveTargets, body), strings.Join(want, ", "))
+	}
 }
 
 func TestActionRejections(t *testing.T) {

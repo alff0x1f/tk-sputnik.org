@@ -28,6 +28,9 @@ Website of the «Спутник» tourism club. Go, PostgreSQL, server-rendered 
 - `internal/wordpress`: raw copy and import of the articles from the old club site, with the commands `cmd/wordpress-copy`
   and `cmd/wordpress-import`. A person decides about the channel and the kind of each post in `articles.tsv`.
 - `internal/channels`: channels, topics, comments and the marks of new messages. Comments have exactly two levels.
+  A query on topics must use `inLists` or `inArchive` for a list, and `visibleTopic` for one topic. Without them, archived
+  or deleted topics come back. «Статьи» and the links between topics show archived topics, but not deleted ones.
+  A new action on topics needs its opposite in `topicActions` and in `static/js/topic-actions.js`, because the undo uses it.
 - `internal/markdown`: changes the texts of members into safe HTML. `posts.source` keeps the text, and the HTML is made only
   once, when the post is saved. `static/js/to-markdown.js` does the opposite change for the topic editor. Change both
   together, and check in a browser that a text stays the same after the change to Markdown and back.

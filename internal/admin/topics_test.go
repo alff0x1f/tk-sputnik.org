@@ -32,7 +32,8 @@ func TestDeletedTopics(t *testing.T) {
 	if rows := deletedRow.FindAllStringSubmatch(body, -1); len(rows) != 25 || rows[0][1] != "26" || rows[24][1] != "2" {
 		t.Errorf("wrong first page: %v", rows)
 	}
-	expectText(t, "first page", body, "Тема &lt;26&gt;", "Походы · Удалено 2 янв 2027, 01:56 · помощник", "1 из 2")
+	expectText(t, "first page", body, "Тема &lt;26&gt;", "Походы · Удалено 2 янв 2027, 01:56 · помощник", "1 из 2",
+		`<li data-topics="26">`, `data-action="restore" aria-label="Восстановить: Тема &lt;26&gt;"`, `data-address="/topics/actions" data-user="1"`)
 	expectNoText(t, "first page", body, "Скрытая", "Живая")
 	_, body = owner.Get("/admin/topics/?page=2")
 	if rows := deletedRow.FindAllStringSubmatch(body, -1); len(rows) != 1 || rows[0][1] != "1" {

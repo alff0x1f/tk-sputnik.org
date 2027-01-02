@@ -153,11 +153,11 @@ The request `POST /topics/actions` with all actions, their opposites and the err
 
 The menu «⋯», the windows for deletion and move, «Восстановить» and the notice with «Отменить».
 
-- [ ] An admin can do and undo each action from the topic page, and restore a topic from «Удалённые темы»
-- [ ] The window for the move shows who sees each channel and warns about a different audience
-- [ ] «Отменить» disappears after 10 seconds, also if the page was loaded again
-- [ ] The menu, the windows and the notice work in a browser at 1280 px and 390 px, and with the keyboard
-- [ ] `AGENTS.md` has the traps that the code does not show, if there are any
+- [x] An admin can do and undo each action from the topic page, and restore a topic from «Удалённые темы»
+- [x] The window for the move shows who sees each channel and warns about a different audience
+- [x] «Отменить» disappears after 10 seconds, also if the page was loaded again
+- [x] The menu, the windows and the notice work in a browser at 1280 px and 390 px, and with the keyboard
+- [x] `AGENTS.md` has the traps that the code does not show, if there are any
 
 ## Post-Completion
 

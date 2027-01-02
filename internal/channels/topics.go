@@ -43,6 +43,8 @@ type topicView struct {
 	connected []connectedTopic
 	// unseen are the new messages on all pages. A guest has none.
 	unseen []newMessage
+	// targets are the channels for a move. Only admins have them, and only for a topic that can move.
+	targets []moveTarget
 }
 
 // group is a first-level comment with its replies.
@@ -191,6 +193,14 @@ func (h handler) showTopic(w http.ResponseWriter, r *http.Request) {
 		for i := range posts {
 			posts[i].IsNew = slices.ContainsFunc(view.unseen, func(m newMessage) bool { return m.ID == posts[i].ID })
 		}
+	}
+	if user.IsAdmin() && !t.Deleted {
+		channels, err := listChannels(r.Context(), h.db, user.ID, "")
+		if err != nil {
+			h.fail(w, r, err)
+			return
+		}
+		view.targets = moveTargets(channels, t.ChannelID)
 	}
 	view.leader, view.groups = posts[0], groupPosts(posts[1:])
 	templ.Handler(topicPage(view)).ServeHTTP(w, r)

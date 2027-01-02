@@ -113,6 +113,9 @@ templ topicPage(v topicView) {
 					<article class="leader" id={ postAnchor(v.leader.ID) }>
 						<div class="post-head">
 							@author(v.leader)
+							if v.user.IsAdmin() {
+								@topicActionMenu(v)
+							}
 						</div>
 						<h1>{ v.Title }</h1>
 						<div class={ "post-body", templ.KV("rich", !v.leader.IsImported) }>

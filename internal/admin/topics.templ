@@ -12,17 +12,19 @@ templ deletedTopicsPage(list deletedList) {
 			<h1>Удалённые темы</h1>
 		}
 		<div class="narrow">
+			@ui.TopicNotices()
 			if len(list.topics) == 0 {
 				<p>Удалённых тем нет.</p>
 			} else {
 				<p>Эти темы видят только администраторы.</p>
 				<ul class="rows">
 					for _, t := range list.topics {
-						<li>
+						<li data-topics={ formatID(t.ID) }>
 							<div class="row-name">
 								<a href={ templ.URL(topicURL(t.ID)) }>{ t.Title }</a>
 								<div class="row-note">{ t.Channel } · Удалено { clubtime.FormatMoment(t.DeletedAt) } · { t.DeletedBy }</div>
 							</div>
+							<button type="button" class="button" data-action="restore" aria-label={ "Восстановить: " + t.Title }>Восстановить</button>
 						</li>
 					}
 				</ul>
