@@ -94,8 +94,8 @@ const videos = [
 const videoFromKey = key => videos.find(item => item.key === key);
 
 function videoAvatar(name) {
-  const people = [...new Set(videos.map(item => item.author).filter(Boolean))];
-  return `<span class="avatar tone${Math.max(0, people.indexOf(name)) % 4}" aria-hidden="true">${escapeText(initials(name))}</span>`;
+  const authors = [...new Set(videos.filter(item => !item.mine).map(authorName))];
+  return avatarHtml(name, 'tone' + Math.max(0, authors.indexOf(name)) % 4, 'aria-hidden="true"');
 }
 
 function videoPicture(item) {

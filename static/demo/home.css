@@ -61,6 +61,8 @@ article {padding:23px 0 18px;border-bottom:1px solid var(--line);overflow-wrap:a
 article h2 {font-size:20px;margin:14px 0 5px}
 p {line-height:1.5;white-space:pre-line}
 .avatar {display:grid;place-items:center;width:40px;height:40px;border-radius:25%;background:#dce9ff;color:#315899;font-size:14px;font-weight:600}
+.avatar {position:relative}
+.avatar img {position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;object-fit:cover}
 .tone1 {background:#ffeadc;color:#994d2b}
 .tone2 {background:#d7eee8;color:#256c60}
 .tone3 {background:#ede4fb;color:#64419a}
@@ -154,9 +156,10 @@ header .account,header .account-name {display:none}
   .layout>:is(#rail,.thread-details) {margin-top:68px;padding-top:0}
 }
 .identity {display:flex;align-items:center;gap:12px}
-#profile label {margin:8px 0}
-#profile .row {justify-content:space-between}
-#exit {color:#b03434;padding:10px}
+.account-menu {position:fixed;margin:0;min-width:190px;padding:6px;border:1px solid var(--line);border-radius:12px;background:white;color:inherit;box-shadow:0 8px 24px #101a2b24}
+.account-menu>* {display:flex;width:100%;gap:10px;padding:9px 10px;border-radius:8px}
+.account-menu>:hover {background:#f6f7fa}
+.account-menu [aria-current] {background:var(--tint);color:var(--blue)}
 @media(max-width:520px) {
   header {gap:5px}
   header h1 {font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

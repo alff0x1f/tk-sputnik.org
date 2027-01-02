@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Профиль · Спутник</title>
+  <link rel="icon" href="/static/demo/favicon.ico" sizes="16x16 32x32 48x48 64x64">
+  <link rel="icon" href="/static/demo/favicon.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/static/demo/favicon.png">
+  <link rel="stylesheet" href="/static/demo/home.css">
+  <link rel="stylesheet" href="/static/demo/profile.css">
+  <script defer src="/static/demo/people.js"></script>
+  <script defer src="/static/demo/archive.js"></script>
+  <script defer src="/static/demo/home.js"></script>
+  <script defer src="/static/demo/crop.js"></script>
+  <script defer src="/static/demo/profile.js"></script>
+</head>
+<body data-topic-url="/demo/forum/t/1294/">
+<div class="layout media">
+  <aside id="side">
+    <a class="brand" href="/demo/">
+      <img src="/static/demo/sputnik.png" width="158" height="79" alt="Спутник — клуб туристов">
+    </a>
+    <nav aria-label="Разделы клуба" id="sections"></nav>
+    <h2>Каналы</h2>
+    <nav aria-label="Каналы" id="channels"></nav>
+    <button id="saved"><i data-icon="bookmark"></i>Сохранённое</button>
+    <div class="side-foot"><button class="account" aria-haspopup="dialog">Войти</button></div>
+  </aside>
+  <main class="settings-page">
+    <header>
+      <button id="menu" aria-label="Меню" aria-expanded="false"><i data-icon="menu"></i></button>
+      <h1>Профиль</h1>
+      <button class="account" aria-haspopup="dialog">Войти</button>
+    </header>
+    <div id="guest" hidden>
+      <p>Войдите, чтобы открыть профиль.</p>
+      <button class="primary" id="guest-enter">Войти</button>
+    </div>
+    <div id="settings" hidden>
+      <form id="about-form" class="settings-block" novalidate>
+        <div class="row"><h2>О вас</h2><a id="public-link">Посмотреть, как видят другие</a></div>
+        <div class="avatar-field">
+          <span id="avatar-preview"></span>
+          <div>
+            <strong id="nickname"></strong>
+            <small id="registered"></small>
+            <div class="avatar-buttons">
+              <button type="button" id="choose-avatar">Загрузить фото</button>
+              <button type="button" id="remove-avatar">Удалить</button>
+            </div>
+          </div>
+          <input type="file" id="avatar-file" accept="image/jpeg,image/png,image/webp" aria-label="Фото профиля" hidden>
+        </div>
+        <p class="field-error" data-for="avatar" role="alert"></p>
+        <label for="name">Имя</label>
+        <input id="name" name="name" maxlength="48" autocomplete="name" aria-describedby="name-hint">
+        <p class="note" id="name-hint">Видят только участники клуба. Рядом с вашими сообщениями стоит никнейм.</p>
+        <label for="city">Город</label>
+        <input id="city" name="city" maxlength="60" autocomplete="address-level2">
+        <fieldset aria-describedby="birthday-hint birthday-error">
+          <legend>День рождения</legend>
+          <div class="birthday">
+            <input name="day" inputmode="numeric" maxlength="2" placeholder="День" aria-label="День" autocomplete="bday-day">
+            <select name="month" aria-label="Месяц" autocomplete="bday-month">
+              <option value="">Месяц</option>
+              <option value="1">Январь</option>
+              <option value="2">Февраль</option>
+              <option value="3">Март</option>
+              <option value="4">Апрель</option>
+              <option value="5">Май</option>
+              <option value="6">Июнь</option>
+              <option value="7">Июль</option>
+              <option value="8">Август</option>
+              <option value="9">Сентябрь</option>
+              <option value="10">Октябрь</option>
+              <option value="11">Ноябрь</option>
+              <option value="12">Декабрь</option>
+            </select>
+            <input name="year" inputmode="numeric" maxlength="4" placeholder="Год" aria-label="Год, можно не указывать" autocomplete="bday-year">
+          </div>
+        </fieldset>
+        <p class="field-error" id="birthday-error" data-for="day month year" role="alert"></p>
+        <p class="note" id="birthday-hint">Другие увидят только день и месяц. Год можно не указывать.</p>
+        <label for="about">О себе</label>
+        <textarea id="about" name="about" maxlength="240" placeholder="Любимые маршруты и интересы"></textarea>
+        <div class="save-row"><button class="primary">Сохранить</button><span class="saved" role="status"></span></div>
+      </form>
+      <form id="mail-form" class="settings-block" novalidate>
+        <h2>Почта и уведомления</h2>
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" maxlength="254" autocomplete="email" aria-describedby="email-hint email-error">
+        <p class="field-error" id="email-error" data-for="email" role="alert"></p>
+        <p class="note" id="email-hint">Нужна, чтобы восстановить пароль. Другие её не видят.</p>
+        <label class="check"><input type="checkbox" name="notifications">Уведомлять об ответах на мои темы</label>
+        <div class="save-row"><button class="primary">Сохранить</button><span class="saved" role="status"></span></div>
+      </form>
+      <form id="password-form" class="settings-block" novalidate>
+        <h2>Пароль</h2>
+        <p class="note">Это демо: подойдёт любой текущий пароль. Не вводите настоящий. Пароли здесь не сохраняются.</p>
+        <input type="text" name="username" autocomplete="username" hidden>
+        <label for="current-password">Текущий пароль</label>
+        <div class="password"><input id="current-password" name="current" type="password" autocomplete="current-password" aria-describedby="current-error"><button type="button">Показать</button></div>
+        <p class="field-error" id="current-error" data-for="current" role="alert"></p>
+        <label for="new-password">Новый пароль</label>
+        <div class="password"><input id="new-password" name="next" type="password" autocomplete="new-password" aria-describedby="next-hint next-error"><button type="button">Показать</button></div>
+        <p class="field-error" id="next-error" data-for="next" role="alert"></p>
+        <p class="note" id="next-hint">Не меньше 8 символов</p>
+        <div class="save-row"><button class="primary">Изменить пароль</button><span class="saved" role="status"></span></div>
+      </form>
+      <p class="note">Изменения сохранятся, пока открыта вкладка. Письма и уведомления не отправляются.</p>
+    </div>
+  </main>
+  <aside id="rail" hidden>
+    <section id="calendar">
+      <div class="row"><h2 id="month"></h2>
+        <button id="prev" aria-label="Предыдущий месяц"><i data-icon="left"></i></button>
+        <button id="next" aria-label="Следующий месяц"><i data-icon="right"></i></button>
+      </div>
+      <div id="days"></div>
+      <h2>Ближайшие события</h2>
+      <div id="events"></div>
+    </section>
+    <section id="tasks">
+      <h2>Задачи клуба <small id="count"></small></h2>
+      <div id="checks"></div>
+    </section>
+  </aside>
+</div>
+<dialog aria-labelledby="heading">
+  <div class="row"><h2 id="heading"></h2><button id="close" aria-label="Закрыть"><i data-icon="close"></i></button></div>
+  <div id="content"></div>
+</dialog>
+<template id="sign-in">
+  <div class="identity"><span class="avatar">K</span><strong>klimov</strong></div>
+  <p class="note">Это демопрофиль администратора. Пароль не нужен. Вход сохранится, пока открыта вкладка.</p>
+  <button class="primary" id="enter">Войти в демопрофиль</button>
+</template>
+<noscript>Для просмотра демо включите JavaScript.</noscript>
+</body>
+</html>

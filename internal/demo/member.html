@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Профиль участника · Спутник</title>
+  <link rel="icon" href="/static/demo/favicon.ico" sizes="16x16 32x32 48x48 64x64">
+  <link rel="icon" href="/static/demo/favicon.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/static/demo/favicon.png">
+  <link rel="stylesheet" href="/static/demo/home.css">
+  <link rel="stylesheet" href="/static/demo/profile.css">
+  <script defer src="/static/demo/people.js"></script>
+  <script defer src="/static/demo/archive.js"></script>
+  <script defer src="/static/demo/home.js"></script>
+  <script defer src="/static/demo/member.js"></script>
+</head>
+<body data-topic-url="/demo/forum/t/1294/">
+<div class="layout media">
+  <aside id="side">
+    <a class="brand" href="/demo/">
+      <img src="/static/demo/sputnik.png" width="158" height="79" alt="Спутник — клуб туристов">
+    </a>
+    <nav aria-label="Разделы клуба" id="sections"></nav>
+    <h2>Каналы</h2>
+    <nav aria-label="Каналы" id="channels"></nav>
+    <button id="saved"><i data-icon="bookmark"></i>Сохранённое</button>
+    <div class="side-foot"><button class="account" aria-haspopup="dialog">Войти</button></div>
+  </aside>
+  <main class="member-page">
+    <header>
+      <button id="menu" aria-label="Меню" aria-expanded="false"><i data-icon="menu"></i></button>
+      <h1>Профиль участника</h1>
+      <button class="account" aria-haspopup="dialog">Войти</button>
+    </header>
+    <div id="member"></div>
+  </main>
+  <aside id="rail" hidden>
+    <section id="calendar">
+      <div class="row"><h2 id="month"></h2>
+        <button id="prev" aria-label="Предыдущий месяц"><i data-icon="left"></i></button>
+        <button id="next" aria-label="Следующий месяц"><i data-icon="right"></i></button>
+      </div>
+      <div id="days"></div>
+      <h2>Ближайшие события</h2>
+      <div id="events"></div>
+    </section>
+    <section id="tasks">
+      <h2>Задачи клуба <small id="count"></small></h2>
+      <div id="checks"></div>
+    </section>
+  </aside>
+</div>
+<dialog aria-labelledby="heading">
+  <div class="row"><h2 id="heading"></h2><button id="close" aria-label="Закрыть"><i data-icon="close"></i></button></div>
+  <div id="content"></div>
+</dialog>
+<template id="sign-in">
+  <div class="identity"><span class="avatar">K</span><strong>klimov</strong></div>
+  <p class="note">Это демопрофиль администратора. Пароль не нужен. Вход сохранится, пока открыта вкладка.</p>
+  <button class="primary" id="enter">Войти в демопрофиль</button>
+</template>
+<noscript>Для просмотра демо включите JavaScript.</noscript>
+</body>
+</html>

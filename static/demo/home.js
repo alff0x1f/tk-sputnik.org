@@ -31,6 +31,7 @@ const paths = {
   link:'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',
   smiley:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 14q4 5 8 0M9 9h.01M15 9h.01',
   reply:'M5 4v7q0 4 4 4h10M15 11l4 4-4 4',
+  exit:'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
   undo:'M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10H9',
   redo:'M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h5',
   archive:'M3 4h18v5H3zM5 9v11h14V9M10 13h4',
@@ -194,29 +195,96 @@ const accounts = document.querySelectorAll('.account');
 const profileKey = 'club:profile';
 function readProfile() {
   const saved = readSession(profileKey);
-  return saved?.displayName ? saved : null;
+  return saved?.nickname ? saved : null;
 }
 let profile = readProfile();
+
+// The browser can refuse to save a large photo, and then the old profile stays.
+function storeProfile(next) {
+  try {
+    if (next) sessionStorage.setItem(profileKey, JSON.stringify(next));
+    else sessionStorage.removeItem(profileKey);
+  } catch {
+    return false;
+  }
+  profile = next;
+  return true;
+}
 
 function initials(name) {
   return name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase();
 }
 
+// The security policy of the site allows blob: images, but not data: images.
+const avatarUrls = new Map();
+function avatarUrl(data) {
+  if (!avatarUrls.has(data)) {
+    const bytes = Uint8Array.from(atob(data.split(',')[1]), char => char.charCodeAt(0));
+    avatarUrls.set(data, URL.createObjectURL(new Blob([bytes], {type:'image/jpeg'})));
+  }
+  return avatarUrls.get(data);
+}
+
+const photoHtml = data => data ? `<img src="${avatarUrl(data)}" alt="">` : '';
+function avatarContent(name) {
+  return escapeText(initials(name)) + photoHtml(profile?.nickname === name && profile.avatar);
+}
+function avatarHtml(name, tone = '', attributes = '') {
+  return `<span class="avatar ${tone}" ${attributes}>${avatarContent(name)}</span>`;
+}
+
+function findPerson(nickname) {
+  const person = people.find(person => person.nickname === nickname);
+  return person && profile?.nickname === nickname ? {...person, ...profile} : person;
+}
+const memberUrl = nickname => `${$('.brand').getAttribute('href')}members/${nickname}/`;
+function memberLink(name, html = escapeText(name), attributes = '') {
+  return findPerson(name) ? `<a href="${memberUrl(name)}" ${attributes}>${html}</a>` : html;
+}
+// The name next to the avatar has the same link, so the keyboard and screen readers skip this one.
+const avatarLink = (name, tone) => memberLink(name, avatarHtml(name, tone), 'tabindex="-1" aria-hidden="true"');
+
+const accountMenu = document.createElement('div');
+accountMenu.className = 'account-menu';
+accountMenu.popover = 'auto';
+accountMenu.innerHTML = `<a href="${$('.brand').getAttribute('href')}profile/">${icon('members')}Профиль</a>
+  <button>${icon('exit')}Выйти</button>`;
+document.body.append(accountMenu);
+if ($('.settings-page')) accountMenu.querySelector('a').setAttribute('aria-current', 'page');
+accountMenu.querySelector('button').onclick = () => {
+  accountMenu.hidePopover();
+  storeProfile(null);
+  updateAccount();
+};
+accountMenu.addEventListener('beforetoggle', event => {
+  if (event.newState !== 'open') return;
+  const visible = [...accounts].find(account => account.getClientRects().length);
+  const box = visible.getBoundingClientRect();
+  const {clientWidth, clientHeight} = document.documentElement;
+  const below = box.top < clientHeight / 2;
+  Object.assign(accountMenu.style, below
+    ? {top:box.bottom + 8 + 'px', right:clientWidth - box.right + 'px', bottom:'auto', left:'auto'}
+    : {bottom:clientHeight - box.top + 8 + 'px', left:box.left + 'px', top:'auto', right:'auto'});
+});
+addEventListener('scroll', () => accountMenu.hidePopover(), {passive:true});
+addEventListener('resize', () => accountMenu.hidePopover());
+
 function showAccount() {
   for (const account of accounts) {
     account.innerHTML = profile
-      ? `<span class="avatar">${escapeText(initials(profile.displayName))}</span><span class="account-name">${escapeText(profile.displayName)}</span>`
+      ? `${avatarHtml(profile.nickname)}<span class="account-name">${escapeText(profile.nickname)}</span>`
       : 'Войти';
     account.classList.toggle('member', !!profile);
-    account.title = profile ? 'Настройки аккаунта · ' + profile.displayName : 'Войти';
+    account.title = profile ? 'Аккаунт · ' + profile.nickname : 'Войти';
     account.setAttribute('aria-label', account.title);
+    account.popoverTargetElement = profile ? accountMenu : null;
+    if (profile) account.removeAttribute('aria-haspopup');
+    else account.setAttribute('aria-haspopup', 'dialog');
   }
 }
 if (profile) showAccount();
 
 function updateAccount() {
-  if (profile) sessionStorage.setItem(profileKey, JSON.stringify(profile));
-  else sessionStorage.removeItem(profileKey);
   showAccount();
   dialog.close();
   document.dispatchEvent(new Event('profile-change'));
@@ -227,34 +295,19 @@ function updateAccount() {
 }
 
 function openAccount(after) {
-  if (!profile) {
-    show('Вход в клуб', $('#sign-in').innerHTML);
-    $('#enter').onclick = () => {
-      profile = {displayName: $('#content strong').textContent, about: '', notifications: true};
-      updateAccount();
-      after?.();
-    };
-    return;
-  }
-  show('Настройки аккаунта', $('#settings').innerHTML);
-  const form = $('#profile');
-  const {displayName, about, notifications} = form.elements;
-  displayName.value = profile.displayName;
-  about.value = profile.about;
-  notifications.checked = profile.notifications;
-  form.onsubmit = event => {
-    event.preventDefault();
-    profile.displayName = displayName.value.trim();
-    profile.about = about.value.trim();
-    profile.notifications = notifications.checked;
+  show('Вход в клуб', $('#sign-in').innerHTML);
+  $('#enter').onclick = () => {
+    const {nickname, name, city, birthday, birthYear, about} = findPerson($('#content strong').textContent);
+    storeProfile({nickname, name, city, birthday, birthYear, about, avatar:'', email:'klimov@example.org', notifications:true});
     updateAccount();
-  };
-  $('#exit').onclick = () => {
-    profile = null;
-    updateAccount();
+    after?.();
   };
 }
-for (const account of accounts) account.onclick = () => openAccount();
+for (const account of accounts) {
+  account.onclick = () => {
+    if (!profile) openAccount();
+  };
+}
 
 // The Back button can show an old copy of this page, without the changes from the next pages.
 addEventListener('pageshow', event => {
@@ -272,7 +325,7 @@ const feed = $('#feed');
 if (feed) fillDemoTopic();
 const query = $('#query');
 function authorName(message) {
-  return message.mine ? profile?.displayName || 'Вы' : message.author;
+  return message.mine ? profile?.nickname || 'Вы' : nicknames.get(message.author) || message.author;
 }
 
 function matchesSearch(post) {
@@ -340,7 +393,7 @@ function renderChannels() {
 }
 
 function authorAvatar(name) {
-  return `<span class="avatar tone${posts.findIndex(post => authorName(post) === name)%5}" title="${escapeText(name).replaceAll('"', '&quot;')}">${escapeText(initials(name))}</span>`;
+  return avatarHtml(name, 'tone' + posts.findIndex(post => authorName(post) === name) % 5, `title="${escapeText(name).replaceAll('"', '&quot;')}"`);
 }
 
 function newReplies(count) {
@@ -449,9 +502,9 @@ function render() {
   const directory = filter === 'members';
   $('.layout').classList.toggle('media', media || directory);
   $('.layout').classList.toggle('videos', filter === 'video' || !!video);
-  $('#school').hidden = !directory;
+  $('#school').hidden = !directory || !profile;
   if (directory) {
-    query.placeholder = query.ariaLabel = 'Поиск по имени, роли или школе';
+    query.placeholder = query.ariaLabel = profile ? 'Поиск по имени, роли или школе' : 'Поиск по никнейму';
     renderMembers();
     return;
   }
@@ -505,8 +558,8 @@ function render() {
     if (!matchesSearch(post)) continue;
     const article = document.createElement('article');
     article.innerHTML = `
-      <div class="meta"><span class="avatar tone${posts.indexOf(post)%5}">${escapeText(initials(author))}</span>
-        <div><strong>${escapeText(author)}</strong><time> · ${post.time}</time>
+      <div class="meta">${avatarLink(author, 'tone' + posts.indexOf(post) % 5)}
+        <div><strong>${memberLink(author)}</strong><time> · ${post.time}</time>
         <div class="sub"><button>${channelMark(post.channel)}${channels[post.channel]}</button>${post.source ? ' · Из чата ' + post.source : ''}</div></div>
       </div>
       <h2>${escapeText(post.title)}</h2><p>${escapeText(post.text)}</p>`;
@@ -563,9 +616,9 @@ function discussion(post) {
     post.unread = 0;
     render();
   }
-  show(post.title, `<small>${escapeText(authorName(post))} · ${channelMark(post.channel)}${channels[post.channel]}${post.source ? ' · ' + post.source : ''}</small>
+  show(post.title, `<small>${memberLink(authorName(post))} · ${channelMark(post.channel)}${channels[post.channel]}${post.source ? ' · ' + post.source : ''}</small>
     <p>${escapeText(post.text)}</p>
-    ${post.replies.map(r => '<p class="reply"><strong>'+escapeText(authorName(r))+'</strong><br>'+escapeText(r.text)+'</p>').join('')}
+    ${post.replies.map(r => '<p class="reply"><strong>'+memberLink(authorName(r))+'</strong><br>'+escapeText(r.text)+'</p>').join('')}
     ${canComment(post) ? `<form><textarea required placeholder="Ваш ответ" aria-label="Ваш ответ"></textarea>
     <button class="primary">Ответить</button></form>` : ''}`);
   if (!isLive(post)) $('#content').prepend(topicNote(post));
@@ -623,6 +676,7 @@ const upcomingEvents = () => events.filter(event => lastDay(event) >= offset(0))
 const eventWhere = event => [event.time, event.place].filter(Boolean).join(' · ');
 const format = (date, options) => date.toLocaleDateString('ru-RU', options);
 const dayMonth = date => format(date,{day:'numeric', month:'long'});
+const longDate = value => format(new Date(value + 'T00:00'), {day:'numeric', month:'long', year:'numeric'});
 const eventDates = event => dayMonth(event.date) + (event.end ? ' – ' + dayMonth(event.end) : '');
 function refreshEvents() {
   fillEvents();
@@ -635,12 +689,12 @@ function toggleGoing(event) {
 }
 function eventDetails(event) {
   const past = lastDay(event) < offset(0);
-  const going = [...(event.joined ? [profile?.displayName || 'Вы'] : []), ...event.going];
+  const going = [...(event.joined ? [authorName({mine:true})] : []), ...event.going];
   show(event.title, `${typeMark(event.type)}<br><strong>${eventDates(event)}</strong><br>${escapeText(eventWhere(event))}
     ${event.info ? `<p>${escapeText(event.info)}</p>` : ''}
-    <p class="note">Организатор: ${escapeText(authorName(event))}</p>
+    <p class="note">Организатор: ${escapeText(event.mine ? authorName(event) : event.author)}</p>
     <div class="going"><strong>${past ? 'Участвовали' : 'Идут'} · ${going.length}</strong>
-      ${going.map((name, i) => `<span class="identity"><span class="avatar tone${i % 4}">${escapeText(initials(name))}</span>${escapeText(name)}</span>`).join('')}
+      ${going.map((name, i) => `<span class="identity">${avatarHtml(name, 'tone' + i % 4)}${escapeText(name)}</span>`).join('')}
     </div>
     <div id="event-tasks"></div>
     ${past ? '' : `<div class="row">${event.joined ? '<strong>Вы идёте</strong><button id="going">Отменить</button>' : '<button class="primary" id="going">Пойду</button>'}</div>`}`);
@@ -788,6 +842,11 @@ if (feed) {
   initFeed();
   window.addEventListener('popstate', restoreSection);
   restoreSection();
+} else if ($('.settings-page')) {
+  updateChannelCounts();
+} else if ($('.member-page')) {
+  updateChannelCounts();
+  $('#sections [data-key="members"]').setAttribute('aria-current', 'true');
 } else if ($('.articles')) {
   updateChannelCounts();
   $('#sections [data-key="articles"]').setAttribute('aria-current', 'true');

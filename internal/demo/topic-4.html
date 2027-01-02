@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/static/demo/topic.css">
   <link rel="stylesheet" href="/static/demo/comments.css">
   <link rel="stylesheet" href="/static/demo/archive.css">
+  <script defer src="/static/demo/people.js"></script>
   <script defer src="/static/demo/compose.js"></script>
   <script defer src="/static/demo/archive.js"></script>
   <script defer src="/static/demo/home.js"></script>
@@ -385,23 +386,9 @@
   <div id="content"></div>
 </dialog>
 <template id="sign-in">
-  <div class="identity"><span class="avatar">АК</span><strong>Алексей Климов</strong></div>
+  <div class="identity"><span class="avatar">K</span><strong>klimov</strong></div>
   <p class="note">Это демопрофиль администратора. Пароль не нужен. Вход сохранится, пока открыта вкладка.</p>
   <button class="primary" id="enter">Войти в демопрофиль</button>
-</template>
-<template id="settings">
-  <form id="profile">
-    <label for="display-name">Имя в клубе</label>
-    <input id="display-name" name="displayName" required maxlength="48" pattern=".*\S.*" autocomplete="off">
-    <label for="about">О себе</label>
-    <textarea id="about" name="about" maxlength="240" placeholder="Любимые маршруты и интересы"></textarea>
-    <label><input type="checkbox" name="notifications">Уведомлять об ответах на мои темы</label>
-    <p class="note">Деморежим. Изменения сохранятся, пока открыта вкладка. Уведомления не отправляются.</p>
-    <div class="row">
-      <button class="primary">Сохранить</button>
-      <button type="button" id="exit">Выйти</button>
-    </div>
-  </form>
 </template>
 <noscript>Для просмотра демо включите JavaScript.</noscript>
 </body>
