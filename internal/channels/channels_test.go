@@ -205,7 +205,8 @@ func TestChangeMenu(t *testing.T) {
 	expect(t, "tabs", texts(tabCount, body), "Все 2, В меню 1")
 	expect(t, "switches", texts(menuSwitch, body), "true Склад remove, false Походы add")
 	_, body = p.member.Get("/channels/1/")
-	expect(t, "switch on the channel page", texts(menuSwitch, body), "false Походы add")
+	expect(t, "switch on the channel page", texts(menuSwitch, body), "")
+	expect(t, "menu of the channel page", listActions(body), "add Показывать в боковом меню")
 	_, body = p.insider.Get("/")
 	expect(t, "menu of another member", menu(body), "Тайна, Склад, Походы")
 

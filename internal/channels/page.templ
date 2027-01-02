@@ -73,6 +73,23 @@ templ channelPage(v channelView) {
 			<main class="content content-wide">
 				@ui.PageHeader(ui.ChannelURL(v.ID)) {
 					<h1>{ v.Name }</h1>
+					if v.member {
+						@actionMenu("Действия с каналом") {
+							<form method="post" action={ templ.URL(menuURL(v.ID)) }>
+								<button name="action" value={ ui.MenuAction(v.InMenu) }>
+									@icon(iconSide)
+									if v.InMenu {
+										Убрать из бокового меню
+									} else {
+										Показывать в боковом меню
+									}
+								</button>
+							</form>
+							if v.canSort {
+								@sortItem(topicFilter{channelID: v.ID})
+							}
+						}
+					}
 				}
 				<div class="channel">
 					<div class="channel-about">
@@ -85,9 +102,6 @@ templ channelPage(v channelView) {
 								{ v.audienceName() }
 							</p>
 						</div>
-						if v.member {
-							@ui.MenuSwitch(menuURL(v.ID), v.Name, v.InMenu)
-						}
 						@newTopicButton(v.ID)
 					</div>
 					if len(v.topics) == 0 {

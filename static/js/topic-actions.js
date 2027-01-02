@@ -1,6 +1,7 @@
 // The actions of admins on topics, and the notice with the undo. The page loads again after each action.
 // This import also loads the page again when it comes from the memory of the browser.
-import './compose.js';
+import {plural} from './compose.js';
+import './action-menu.js';
 
 const noticeTime = 10000;
 const answerTimeout = 30000;
@@ -19,16 +20,34 @@ const messages = {
   restore: () => 'Тема восстановлена',
   move: channel => `Тема перенесена в канал «${channel}»`
 };
+const manyMessages = {
+  close: () => 'Закрыты комментарии',
+  archive: () => 'Перенесено в архив',
+  unarchive: () => 'Возвращено из архива',
+  delete: () => 'Удалено',
+  move: channel => `Перенесено в канал «${channel}»`
+};
 
 const notices = document.querySelector('.notices');
 const {address, user} = notices.dataset;
-const menu = document.querySelector('.topic-menu');
+const menu = document.querySelector('.action-menu');
 const moveDialog = document.getElementById('move-dialog');
 let busy = false;
 let errorNotice;
+let showTarget;
+
+export const countTopics = n => `${n} ${plural(n, 'тема', 'темы', 'тем')}`;
+const message = (action, channel) => count =>
+  count === 1 ? messages[action](channel) : `${manyMessages[action](channel)}: ${countTopics(count)}`;
+
+// The mode «Выбрать темы» can have a scope in place of the IDs. It is the fields for all topics of a list.
+function topicsOf(element) {
+  const {topics, scope} = element.closest('[data-topics]').dataset;
+  return scope ? Object.fromEntries(new URLSearchParams(scope)) : {topics};
+}
 
 // A click from the keyboard has no count.
-const isKeyboard = event => event.detail === 0;
+export const isKeyboard = event => event.detail === 0;
 
 function showNotice(text, time, ...buttons) {
   const notice = document.createElement('p');
@@ -65,7 +84,7 @@ async function send(fields) {
 }
 
 // The result waits in the tab for the next load of the page. It replaces the result of the action before.
-async function run(fields, {message = '', canUndo = false, byKeyboard = false, button}) {
+async function run(fields, {message, canUndo = false, byKeyboard = false, button}) {
   if (busy) return;
   busy = true;
   button.disabled = true;
@@ -73,7 +92,7 @@ async function run(fields, {message = '', canUndo = false, byKeyboard = false, b
   errorNotice?.remove();
   try {
     const changed = await send(fields);
-    const result = {user, byKeyboard, text: changed.topics.length ? message : 'Ничего не изменилось.'};
+    const result = {user, byKeyboard, text: changed.topics.length ? message?.(changed.topics.length) : 'Ничего не изменилось.'};
     if (canUndo && changed.topics.length) {
       result.undo = {action: opposites[fields.action], topics: changed.topics.join(' ')};
       if (fields.action === 'move') Object.assign(result.undo, {channel: fields.channel, old_channels: changed.old_channels.join(' ')});
@@ -115,67 +134,68 @@ function showResult() {
   }
   if (result.text) showNotice(result.text, left, ...(undo ? [undo] : []));
   // The reload takes the focus away.
-  if (isFirst && result.byKeyboard) (undo || menu?.querySelector('summary'))?.focus({preventScroll: true});
+  if (isFirst && result.byKeyboard) (undo || menu?.querySelector('summary') || document.getElementById('pick-page'))?.focus({preventScroll: true});
+}
+
+export function openDialog(dialog, opener) {
+  // The dialog returns the focus to this place.
+  opener.focus();
+  dialog.querySelector('.form-error').textContent = '';
+  if (dialog === moveDialog) showTarget();
+  dialog.showModal();
+  // Chrome gives the focus to the list that scrolls, and the arrow keys would not select a channel.
+  (dialog.querySelector('input:checked') || dialog.querySelector('input:enabled'))?.focus();
+}
+
+export function act(action, button, byKeyboard) {
+  const {channel} = button.closest('[data-topics]').dataset;
+  run({action, ...topicsOf(button)}, {message: message(action, channel), canUndo: true, byKeyboard, button});
 }
 
 document.addEventListener('click', event => {
   const target = event.target;
-  if (menu && !menu.contains(target)) menu.open = false;
-
   const opener = target.closest('[data-dialog]');
   if (opener) {
-    const dialog = document.getElementById(opener.dataset.dialog);
-    menu.open = false;
-    // The dialog returns the focus to this place.
-    menu.querySelector('summary').focus();
-    dialog.querySelector('.form-error').textContent = '';
-    dialog.showModal();
-    // Chrome gives the focus to the list that scrolls, and the arrow keys would not select a channel.
-    (dialog.querySelector('input:checked') || dialog.querySelector('input:enabled'))?.focus();
+    if (menu) menu.open = false;
+    openDialog(document.getElementById(opener.dataset.dialog), menu?.querySelector('summary') || opener);
     return;
   }
   if (target.closest('[data-close]')) target.closest('dialog')?.close();
 
   const button = target.closest('[data-action]');
   if (!button) return;
-  const {topics, channel} = button.closest('[data-topics]').dataset;
-  const {action} = button.dataset;
   const byKeyboard = isKeyboard(event);
   if (menu?.contains(button)) {
     menu.open = false;
     if (byKeyboard) menu.querySelector('summary').focus();
   }
-  run({action, topics}, {message: messages[action](channel), canUndo: true, byKeyboard, button});
-});
-
-menu?.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || !menu.open) return;
-  menu.open = false;
-  menu.querySelector('summary').focus();
-});
-menu?.addEventListener('focusout', event => {
-  if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false;
+  act(button.dataset.action, button, byKeyboard);
 });
 
 if (moveDialog) {
   const form = moveDialog.querySelector('form');
   const submit = form.querySelector('.button-primary');
   const picked = () => form.querySelector('input:checked');
-  const showPicked = () => {
+  // In the mode «Выбрать темы», each channel has its warning, and the page knows the audiences of the selected topics.
+  const warning = ({warning: text, audience}) => {
+    const {audiences} = moveDialog.closest('[data-topics]').dataset;
+    return audiences === undefined || audiences.split(' ').some(other => other !== audience) ? text : '';
+  };
+  showTarget = () => {
     submit.disabled = busy || !picked();
-    form.querySelector('.move-warning').textContent = picked()?.dataset.warning || '';
+    form.querySelector('.move-warning').textContent = picked() ? warning(picked().dataset) : '';
     // The warning takes space from the list.
     picked()?.closest('label').scrollIntoView({block: 'nearest'});
   };
   let byKeyboard = false;
-  form.addEventListener('change', showPicked);
+  form.addEventListener('change', showTarget);
   // Enter in a field also sends a click to this button.
   submit.addEventListener('click', event => { byKeyboard = isKeyboard(event); });
   form.addEventListener('submit', event => {
     event.preventDefault();
     const {value, dataset} = picked();
-    run({action: 'move', topics: moveDialog.closest('[data-topics]').dataset.topics, channel: value},
-      {message: messages.move(dataset.name), canUndo: true, byKeyboard, button: submit});
+    run({action: 'move', ...topicsOf(moveDialog), channel: value},
+      {message: message('move', dataset.name), canUndo: true, byKeyboard, button: submit});
   });
 }
 

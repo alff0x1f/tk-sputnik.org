@@ -15,6 +15,7 @@ const filterUnanswered = "unanswered"
 // discussionsView has the topics of all channels, articles included.
 type discussionsView struct {
 	unanswered bool
+	canSort    bool
 	counts     topicCounts
 	topics     []topicRow
 	pages      pages
@@ -43,6 +44,10 @@ func discussionsName(unanswered bool) string {
 }
 
 func (h handler) listDiscussions(w http.ResponseWriter, r *http.Request) {
+	if isSorting(r) {
+		h.sortTopics(w, r, topicFilter{}, "Обсуждения")
+		return
+	}
 	// URL.Query drops a damaged parameter, so the page would show topics that the address does not ask for.
 	query, err := url.ParseQuery(r.URL.RawQuery)
 	filter := query.Get("filter")
@@ -67,9 +72,10 @@ func (h handler) listDiscussions(w http.ResponseWriter, r *http.Request) {
 		condition += " AND " + hasOnePost
 	}
 	// Pinned topics have no special place here.
-	if view.topics, err = selectTopics(r.Context(), h.db, condition, newestFirst, user.ID, page); err != nil {
+	if view.topics, err = selectTopics(r.Context(), h.db, condition, newestFirst, page, topicsOnPage, user.ID); err != nil {
 		h.fail(w, r, err)
 		return
 	}
+	view.canSort = user.IsAdmin() && len(view.topics) > 0
 	templ.Handler(discussionsPage(view)).ServeHTTP(w, r)
 }

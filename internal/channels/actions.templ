@@ -23,11 +23,25 @@ func moveTargets(channels []channel, currentID int64) []moveTarget {
 	targets := make([]moveTarget, len(channels))
 	for i, c := range channels {
 		targets[i] = moveTarget{channel: c, isCurrent: c.ID == currentID}
-		if c.AudienceKind != current.AudienceKind || c.GroupID != current.GroupID {
-			targets[i].warning = c.audienceWarning()
+		if c.audienceKey() != current.audienceKey() {
+			targets[i].warning = c.audienceWarning("Тему")
 		}
 	}
 	return targets
+}
+
+// sortTargets has all warnings. The script compares the audiences, because it knows the selected topics.
+func sortTargets(channels []channel, currentID int64) []moveTarget {
+	targets := make([]moveTarget, len(channels))
+	for i, c := range channels {
+		targets[i] = moveTarget{c, c.ID == currentID, c.audienceWarning("Темы")}
+	}
+	return targets
+}
+
+// audienceKey is the same for channels that the same people see.
+func (c channel) audienceKey() string {
+	return c.AudienceKind + "-" + strconv.FormatInt(c.GroupID, 10)
 }
 
 func (c channel) audienceName() string {
@@ -37,20 +51,20 @@ func (c channel) audienceName() string {
 	return c.Audience
 }
 
-func (c channel) audienceWarning() string {
+func (c channel) audienceWarning(topics string) string {
 	switch c.AudienceKind {
 	case "all":
-		return "Тему увидят все, включая гостей."
+		return topics + " увидят все, включая гостей."
 	case "members":
-		return "Тему увидят все участники."
+		return topics + " увидят все участники."
 	}
-	return "Тему увидят только участники группы «" + c.Audience + "» и администраторы."
+	return topics + " увидят только участники группы «" + c.Audience + "» и администраторы."
 }
 
 // topicActionMenu has the notices near the menu, so «Отменить» is the next button for the keyboard.
 templ topicActionMenu(v topicView) {
 	<div class="topic-actions" data-topics={ strconv.FormatInt(v.ID, 10) } data-channel={ v.ChannelName }>
-		<details class="topic-menu">
+		<details class="action-menu">
 			<summary aria-label="Действия с темой" title="Действия с темой">
 				@icon(iconDots)
 			</summary>
@@ -84,7 +98,7 @@ templ topicActionMenu(v topicView) {
 		@ui.TopicNotices()
 		if !v.Deleted {
 			@deleteDialog(v.Title)
-			@moveDialog(v.targets)
+			@moveDialog(v.targets, "тема уже здесь")
 		}
 	</div>
 }
@@ -116,7 +130,7 @@ templ deleteDialog(title string) {
 	</dialog>
 }
 
-templ moveDialog(targets []moveTarget) {
+templ moveDialog(targets []moveTarget, currentNote string) {
 	<dialog id="move-dialog" aria-labelledby="move-heading">
 		<h2 id="move-heading">Перенести в канал</h2>
 		<form autocomplete="off">
@@ -125,6 +139,7 @@ templ moveDialog(targets []moveTarget) {
 					<label>
 						<input
 							type="radio"
+							data-audience={ target.audienceKey() }
 							name="channel"
 							value={ strconv.FormatInt(target.ID, 10) }
 							data-name={ target.Name }
@@ -137,7 +152,7 @@ templ moveDialog(targets []moveTarget) {
 							<small>
 								{ target.audienceName() }
 								if target.isCurrent {
-									· тема уже здесь
+									· { currentNote }
 								}
 							</small>
 						</span>

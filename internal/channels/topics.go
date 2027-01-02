@@ -25,8 +25,8 @@ const (
 
 type channelView struct {
 	channel
-	member bool
-	topics []topicRow
+	member, canSort bool
+	topics          []topicRow
 	// counts are for all pages.
 	counts topicCounts
 	pages  pages
@@ -130,6 +130,10 @@ func (h handler) show(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if isSorting(r) {
+		h.sortTopics(w, r, topicFilter{channelID: c.ID}, c.Name)
+		return
+	}
 	page, ok := ui.ParsePage(r.URL.Query().Get("page"))
 	if !ok {
 		http.NotFound(w, r)
@@ -145,11 +149,12 @@ func (h handler) show(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if view.topics, err = selectTopics(r.Context(), h.db, inLists+" AND "+inChannel, "t.pinned DESC, "+newestFirst, c.ID, page); err != nil {
+	if view.topics, err = selectTopics(r.Context(), h.db, inLists+" AND "+inChannel, pinnedFirst, page, topicsOnPage, c.ID); err != nil {
 		h.fail(w, r, err)
 		return
 	}
-	_, view.member = auth.CurrentUser(r.Context())
+	user, member := auth.CurrentUser(r.Context())
+	view.member, view.canSort = member, user.IsAdmin() && len(view.topics) > 0
 	templ.Handler(channelPage(view)).ServeHTTP(w, r)
 }
 

@@ -3,6 +3,7 @@ package channels
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -24,6 +25,8 @@ type topicRow struct {
 	Comments       int
 	ChannelID      int64
 	ChannelName    string
+	// Audience is only in the mode «Выбрать темы». It is not from the query.
+	Audience string `db:"-"`
 }
 
 // topicCounts has the fields in the order of the columns in countTopics. Unanswered is a part of All.
@@ -76,6 +79,7 @@ const postAuthor = "coalesce(u.username, nullif(p.guest_name, ''), 'Гость')
 const inChannel = "t.channel_id = $1"
 
 const (
+	pinnedFirst = "t.pinned DESC, " + newestFirst
 	newestFirst = "t.last_post_at DESC, t.last_post_id DESC"
 	hasOnePost  = "NOT EXISTS (SELECT FROM posts WHERE topic_id = t.id AND id < t.last_post_id)"
 )
@@ -94,14 +98,14 @@ func countTopics(ctx context.Context, db DB, condition string, arg int64) (topic
 	return counts, nil
 }
 
-// selectTopics returns one page of topics. The argument of the condition is $1.
+// selectTopics returns one page of topics. The arguments are for the condition.
 // It reads the texts and the names only for the topics of the page. Without NOT MATERIALIZED, it reads all posts.
-func selectTopics(ctx context.Context, db DB, condition, order string, arg int64, page int) ([]topicRow, error) {
+func selectTopics(ctx context.Context, db DB, condition, order string, page, size int, args ...any) ([]topicRow, error) {
 	rows, err := db.Query(ctx, `WITH t AS (
 			SELECT t.id, t.title, t.kind, t.pinned AND t.archived_at IS NULL AS pinned, t.closed, t.last_post_id, t.last_post_at, c.id AS channel_id, c.name AS channel_name
 			FROM topics t JOIN channels c ON c.id = t.channel_id
 			WHERE `+condition+`
-			ORDER BY `+order+` LIMIT $2 OFFSET $3
+			ORDER BY `+order+` LIMIT `+strconv.Itoa(size)+` OFFSET `+strconv.Itoa((page-1)*size)+`
 		), names AS NOT MATERIALIZED (
 			SELECT p.id, p.created_at, p.excerpt, `+postAuthor+` AS author, coalesce(u.avatar, '') AS avatar FROM posts p LEFT JOIN users u ON u.id = p.author_id
 		)
@@ -110,7 +114,7 @@ func selectTopics(ctx context.Context, db DB, condition, order string, arg int64
 		FROM t
 		JOIN names leader ON leader.id = (SELECT min(id) FROM posts WHERE topic_id = t.id)
 		JOIN names last ON last.id = t.last_post_id
-		ORDER BY `+order, arg, topicsOnPage, (page-1)*topicsOnPage)
+		ORDER BY `+order, args...)
 	if err != nil {
 		return nil, fmt.Errorf("select topics: %w", err)
 	}

@@ -16,6 +16,7 @@ type archiveView struct {
 	listURL, listTitle string
 	topics             []topicRow
 	count              int
+	canSort            bool
 	pages              pages
 }
 
@@ -40,6 +41,10 @@ func (h handler) showChannelArchive(w http.ResponseWriter, r *http.Request) {
 
 // listArchive shows the archived topics that agree with the condition. The argument of the condition is $1.
 func (h handler) listArchive(w http.ResponseWriter, r *http.Request, view archiveView, condition string, arg int64) {
+	if isSorting(r) {
+		h.sortTopics(w, r, topicFilter{channelID: view.channelID, archive: true}, "Архив: "+view.listTitle)
+		return
+	}
 	page, ok := ui.ParsePage(r.URL.Query().Get("page"))
 	if !ok {
 		http.NotFound(w, r)
@@ -56,9 +61,11 @@ func (h handler) listArchive(w http.ResponseWriter, r *http.Request, view archiv
 		http.NotFound(w, r)
 		return
 	}
-	if view.topics, err = selectTopics(r.Context(), h.db, inArchive+" AND "+condition, newestFirst, arg, page); err != nil {
+	if view.topics, err = selectTopics(r.Context(), h.db, inArchive+" AND "+condition, newestFirst, page, topicsOnPage, arg); err != nil {
 		h.fail(w, r, err)
 		return
 	}
+	user, _ := auth.CurrentUser(r.Context())
+	view.canSort = user.IsAdmin() && len(view.topics) > 0
 	templ.Handler(archivePage(view)).ServeHTTP(w, r)
 }
