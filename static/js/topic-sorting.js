@@ -4,6 +4,8 @@ import {act, countTopics, isKeyboard, openDialog} from './topic-actions.js';
 
 const filters = document.querySelector('.sort-filters');
 const focusKey = 'sort-filter';
+const filterValues = () => new URLSearchParams(new FormData(filters)).toString();
+const shownFilters = filterValues();
 
 // A new filter loads the page again, and the keyboard must stay at the same filter.
 filters.addEventListener('change', event => {
@@ -12,6 +14,8 @@ filters.addEventListener('change', event => {
   } catch {
     // Without the memory of the tab, only the focus is lost.
   }
+  // If the new page does not load, the old list stays below the new filter.
+  clearSelection();
   filters.requestSubmit();
 });
 try {
@@ -59,7 +63,13 @@ function showSelection() {
   if (!pageBox) return;
   pageBox.checked = picked.length === boxes.length;
   pageBox.indeterminate = picked.length > 0 && !pageBox.checked;
-  if (allButton) allButton.hidden = isAll || !pageBox.checked;
+  if (allButton) allButton.hidden = isAll || !pageBox.checked || filterValues() !== shownFilters;
+}
+
+function clearSelection() {
+  boxes.forEach(box => { box.checked = false; });
+  isAll = false;
+  showSelection();
 }
 
 root.addEventListener('change', event => {
@@ -102,5 +112,4 @@ root.addEventListener('click', event => {
 });
 
 // The browser can keep the checkboxes after a reload.
-boxes.forEach(box => { box.checked = false; });
-showSelection();
+clearSelection();
