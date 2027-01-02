@@ -27,6 +27,12 @@ Website of the «Спутник» tourism club. Go, PostgreSQL, server-rendered 
   Posts in the database have ready HTML, which the pages do not escape.
 - `internal/wordpress`: raw copy and import of the articles from the old club site, with the commands `cmd/wordpress-copy`
   and `cmd/wordpress-import`. A person decides about the channel and the kind of each post in `articles.tsv`.
+- `internal/channels`: channels, topics, comments and the marks of new messages. Comments have exactly two levels.
+- `internal/markdown`: changes the texts of members into safe HTML. `posts.source` keeps the text, and the HTML is made only
+  once, when the post is saved. `static/js/to-markdown.js` does the opposite change for the topic editor. Change both
+  together, and check in a browser that a text stays the same after the change to Markdown and back.
+- `internal/media`: files under the hash of their content. Photos come in the same request as the text, with `?photos` in
+  the address. Only such a request can be large and slow.
 - `internal/ui`: layout and shared templ components.
 - `static`: assets, embedded into the binary.
 

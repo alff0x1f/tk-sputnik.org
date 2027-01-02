@@ -1,22 +1,15 @@
 package phpbb
 
 import (
-	"fmt"
 	"html"
-	"image/gif"
-	"io/fs"
 	"net/url"
-	"path"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 
-	"github.com/alff0x1f/tk-sputnik.org/static"
+	"github.com/alff0x1f/tk-sputnik.org/internal/smilies"
 )
-
-const smiliesPath = "img/smilies"
 
 // Text is the text of a post as phpBB keeps it.
 type Text struct {
@@ -322,32 +315,12 @@ func textHTML(text string) string {
 	return strings.ReplaceAll(html.EscapeString(text), "\n", "<br>")
 }
 
-var smileySizes = sync.OnceValue(func() map[string]string {
-	sizes := map[string]string{}
-	files, err := fs.ReadDir(static.Files, smiliesPath)
-	if err != nil {
-		panic(err)
-	}
-	for _, entry := range files {
-		file, err := static.Files.Open(path.Join(smiliesPath, entry.Name()))
-		if err != nil {
-			panic(err)
-		}
-		config, err := gif.DecodeConfig(file)
-		_ = file.Close()
-		if err != nil {
-			panic(fmt.Errorf("%s: %w", entry.Name(), err))
-		}
-		sizes[entry.Name()] = fmt.Sprintf(`width="%d" height="%d"`, config.Width, config.Height)
-	}
-	return sizes
-})
-
 // smiley shows the code of a smiley without a file.
 func smiley(file, code string) string {
-	size, ok := smileySizes()[file]
-	if !ok {
-		return textHTML(code)
+	if name, isGIF := strings.CutSuffix(file, ".gif"); isGIF {
+		if image, ok := smilies.Image(name, code); ok {
+			return image
+		}
 	}
-	return `<img src="` + path.Join("/static", smiliesPath, file) + `" alt="` + html.EscapeString(code) + `" ` + size + ">"
+	return textHTML(code)
 }
