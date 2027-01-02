@@ -38,9 +38,9 @@ const oldTopics = [
    text:'Сравнил вес, расход и удобство в мороз до минус 25.',
    replies:[['Илья Волков','Зимой только бензин.'],['Марина Белова','Газ с подогревом баллона тоже работает.'],['Андрей Соколов','Добавил таблицу расхода.']]},
   {author:'Павел Котов', channel:3, year:2008, time:'4 июня 2008', title:'ыфвафыва', deleted:true,
-   deletedBy:'Алексей Климов', deletedAt:'28 декабря', text:'тест', replies:[]},
+   deletedBy:'klimov', deletedAt:'28 декабря', text:'тест', replies:[]},
   {author:'Ирина Зорина', channel:3, year:2007, time:'19 мая 2007', title:'Тема создана дважды по ошибке', deleted:true,
-   deletedBy:'Алексей Климов', deletedAt:'28 декабря', text:'Смотрите соседнюю тему.', replies:[]}
+   deletedBy:'klimov', deletedAt:'28 декабря', text:'Смотрите соседнюю тему.', replies:[]}
 ].map(({year, text, replies, ...topic}, i) => ({...topic, text, type:'chat', likes:0, key:'topic-old-' + i, createdYear:year,
   html:`<p>${text}</p>`, replies:replies.map(([author, reply]) => ({author, text:reply, time:topic.time}))}));
 
@@ -108,7 +108,7 @@ function deleteTopics(list) {
     <div class="row"><button class="danger" id="delete-topics">Удалить</button><button id="keep-topics">Отмена</button></div>`);
   $('#keep-topics').onclick = () => dialog.close();
   $('#delete-topics').onclick = () => changeTopics(list,
-    {deleted:true, deletedBy:profile.displayName, deletedAt:'сегодня'}, list.length > 1 ? 'Удалено' : 'Тема удалена');
+    {deleted:true, deletedBy:profile.nickname, deletedAt:'сегодня'}, list.length > 1 ? 'Удалено' : 'Тема удалена');
 }
 
 function topicActions(topic) {

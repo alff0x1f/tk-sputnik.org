@@ -205,8 +205,8 @@ function editorHtml() {
 }
 
 function showEditorAuthor() {
-  const name = profile?.displayName || 'Вы';
-  $('.topic-editor .avatar').textContent = initials(name);
+  const name = authorName({mine:true});
+  $('.topic-editor .avatar').innerHTML = avatarContent(name);
   $('.topic-editor .meta strong').textContent = name;
 }
 
@@ -778,8 +778,8 @@ function renderNewTopic(topic) {
     <a href="#forum-${topic.channel}">${channelMark(topic.channel)}${channels[topic.channel]}</a>`;
   const meta = message => {
     const name = authorName(message);
-    return `<div class="meta"><span class="avatar">${escapeText(initials(name))}</span>
-      <strong>${escapeText(name)}</strong><time>${message.time}</time></div>`;
+    return `<div class="meta">${avatarLink(name)}
+      <strong>${memberLink(name)}</strong><time>${message.time}</time></div>`;
   };
   feed.innerHTML = `<article class="publication">${meta(topic)}
       <h1>${escapeText(topic.title)}</h1>

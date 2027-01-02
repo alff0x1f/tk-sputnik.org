@@ -68,7 +68,7 @@ const organizer = event => event.mine ? me : event.author;
 const isMyTask = task => !!profile && task.people.includes(me);
 const canManage = task => !!profile && (task.author === me || !!task.event && organizer(task.event) === me);
 const canFinish = task => isMyTask(task) || canManage(task);
-const personName = name => name === me && profile ? profile.displayName : name;
+const personName = name => name === me && profile ? profile.nickname : name;
 const taskFromKey = key => tasks[/^task-(\d+)$/.exec(key)?.[1]];
 const eventTasks = event => tasks.filter(task => task.event === event);
 const doneCount = list => list.filter(task => task.done).length;
@@ -79,7 +79,7 @@ function clubPeople() {
 }
 
 function personAvatar(name) {
-  return `<span class="avatar tone${clubPeople().indexOf(name) % 4}" title="${escapeText(personName(name))}">${escapeText(initials(personName(name)))}</span>`;
+  return avatarHtml(personName(name), 'tone' + clubPeople().indexOf(name) % 4, `title="${escapeText(personName(name))}"`);
 }
 
 function dueLabel(task) {

@@ -116,8 +116,8 @@ document.addEventListener('DOMContentLoaded', () => {
     article.classList.toggle('new', unreadReplies().some(reply => reply.id === id));
     article.innerHTML = `
       <div class="meta">
-        <span class="avatar">${escapeText(initials(author))}</span>
-        <strong>${escapeText(author)}</strong>
+        ${avatarLink(author)}
+        <strong>${memberLink(author)}</strong>
         ${article.matches('.new') ? '<span class="new-dot" role="img" aria-label="Новый"></span>' : ''}
         <a class="post-date" href="?page=${comment.page}#${id}" title="Ссылка на сообщение"><time>${stamp(sent)}</time></a>
       </div>
@@ -169,14 +169,14 @@ document.addEventListener('DOMContentLoaded', () => {
   function participantRow(author, messages, tone = '') {
     const row = document.createElement('div');
     row.dataset.local = '';
-    row.innerHTML = `<span class="avatar ${tone}">${escapeText(initials(author))}</span>
-      ${escapeText(author)} <small title="Сообщения">${messages}</small>`;
+    row.innerHTML = `${avatarLink(author, tone)}
+      ${memberLink(author)} <small title="Сообщения">${messages}</small>`;
     return row;
   }
 
   function updateParticipants() {
     details.querySelectorAll('[data-local]').forEach(row => row.remove());
-    const authors = Object.groupBy(sampleReplies, reply => reply.author);
+    const authors = Object.groupBy(sampleReplies, authorName);
     for (const [i, [author, {length}]] of Object.entries(authors).entries()) {
       const next = [...details.querySelectorAll('div')].find(row => Number(row.querySelector('small').textContent) < length);
       (next || $('#all-authors')).before(participantRow(author, length, 'tone' + i % 4));
@@ -324,7 +324,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function refresh() {
-      line.querySelector('.avatar').innerHTML = profile ? escapeText(initials(profile.displayName)) : icon('members');
+      line.querySelector('.avatar').innerHTML = profile ? avatarContent(profile.nickname) : icon('members');
       const preview = line.querySelector('.field-hint');
       if (isEmpty()) {
         preview.textContent = hint;
@@ -637,8 +637,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!profile) activeField?.close();
     const name = authorName({mine:true});
     thread.querySelectorAll('article[data-mine]').forEach(article => {
-      article.querySelector('.avatar').textContent = initials(name);
-      article.querySelector('.meta strong').textContent = name;
+      article.querySelector('.meta').firstElementChild.outerHTML = avatarLink(name);
+      article.querySelector('.meta strong').innerHTML = memberLink(name);
     });
     thread.querySelectorAll('.reply-to').forEach(link => {
       link.textContent = nameOf(document.getElementById(link.hash.slice(1)));

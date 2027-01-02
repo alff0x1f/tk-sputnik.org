@@ -63,7 +63,7 @@ func TestSmilies(t *testing.T) {
 // The demo must never give an invented text to a real author of the old forum.
 func TestSampleReplies(t *testing.T) {
 	home := read(t, static.Files, "demo/home.js")
-	members := read(t, static.Files, "demo/members.js")
+	people := read(t, static.Files, "demo/people.js")
 	sample := regexp.MustCompile(`\{id:'sample-\d+', parent:'(post-\d+)',(?: to:'sample-\d+',)? page:(\d), author:'([^']+)', minutes:\d+(, fresh:true)?`)
 	samples := sample.FindAllStringSubmatch(home, -1)
 	if len(samples) != 7 {
@@ -78,11 +78,19 @@ func TestSampleReplies(t *testing.T) {
 		if !strings.Contains(read(t, pages, "topic-"+page+".html"), `<article id="`+parent+`">`) {
 			t.Errorf("page %s has no comment %s", page, parent)
 		}
-		if !strings.Contains(members, "['"+author+"',") {
+		if !strings.Contains(people, " name:'"+author+"',") {
 			t.Errorf("%s is not an invented member", author)
 		}
 	}
 	if want := []string{"1", "3", "5"}; !slices.Equal(fresh, want) {
 		t.Errorf("new replies are on pages %v, want %v", fresh, want)
+	}
+}
+
+// A nickname that the server does not find has a link in the demo, but no page.
+func TestNicknames(t *testing.T) {
+	lines := strings.Count(read(t, static.Files, "demo/people.js"), "{nickname:")
+	if got := len(nicknames()); got == 0 || got != lines {
+		t.Errorf("found %d nicknames for %d people", got, lines)
 	}
 }
