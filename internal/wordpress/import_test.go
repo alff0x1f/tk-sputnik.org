@@ -238,14 +238,15 @@ func TestImport(t *testing.T) {
 	expect(t, "state after the second import", s.state(), state)
 	s.expectLastPosts("last posts after the second import")
 	expect(t, "files after the second import", strings.Join(s.files(), " "), strings.Join(files, " "))
-	s.exec("UPDATE topics SET channel_id = 19, kind = 'discussion', pinned = true, closed = true, title = 'x' WHERE wordpress_id = 5")
+	s.exec("UPDATE topics SET channel_id = 19, kind = 'discussion', pinned = true, closed = true, title = 'x', archived_at = '2027-01-01', deleted_at = '2027-01-02', deleted_by = (SELECT id FROM users WHERE username = 'Владелец') WHERE wordpress_id = 5")
 	s.exec("UPDATE posts SET html = 'x' WHERE wordpress_comment_id = 5")
 	s.options.Mapping.Posts[5] = wordpress.MappedPost{Forum: 11, Kind: "article", Topics: []int64{70}}
 	changed := s.run()
 	if !strings.Contains(changed, "Темы: новых 0, обновлено 1, без изменений 1") || !strings.Contains(changed, "Комментарии: новых 0, обновлено 1, без изменений 3") {
 		t.Errorf("third report:\n%s", changed)
 	}
-	s.expectQuery("changes of the admins", "SELECT concat_ws(' ', title, channel_id, kind, pinned, closed) FROM topics WHERE wordpress_id = 5", "Поход & река 19 discussion t t")
+	s.expectQuery("changes of the admins", `SELECT concat_ws(' ', title, channel_id, kind, pinned, closed, archived_at::date, deleted_at::date, username)
+		FROM topics t JOIN users u ON u.id = t.deleted_by WHERE t.wordpress_id = 5`, "Поход & река 19 discussion t t 2027-01-01 2027-01-02 Владелец")
 	s.expectLastPosts("last posts after a change")
 	s.expectQuery("updated comment", "SELECT html FROM posts WHERE wordpress_comment_id = 5", "<p>Второй</p>")
 	s.expectQuery("new connected topics", "SELECT string_agg(topic_id::text, ' ') FROM article_topics", "70")

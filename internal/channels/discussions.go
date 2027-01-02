@@ -53,7 +53,7 @@ func (h handler) listDiscussions(w http.ResponseWriter, r *http.Request) {
 	}
 	user, _ := auth.CurrentUser(r.Context())
 	view := discussionsView{unanswered: filter == filterUnanswered}
-	if view.counts, err = countVisibleTopics(r.Context(), h.db, user.ID); err != nil {
+	if view.counts, err = countTopics(r.Context(), h.db, visible, user.ID); err != nil {
 		h.fail(w, r, err)
 		return
 	}
@@ -62,7 +62,12 @@ func (h handler) listDiscussions(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if view.topics, err = listVisibleTopics(r.Context(), h.db, user.ID, view.unanswered, page); err != nil {
+	condition := inLists + " AND " + visible
+	if view.unanswered {
+		condition += " AND " + hasOnePost
+	}
+	// Pinned topics have no special place here.
+	if view.topics, err = selectTopics(r.Context(), h.db, condition, newestFirst, user.ID, page); err != nil {
 		h.fail(w, r, err)
 		return
 	}

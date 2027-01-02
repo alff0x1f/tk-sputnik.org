@@ -27,9 +27,9 @@ type channelView struct {
 	channel
 	member bool
 	topics []topicRow
-	// count is the number of topics on all pages.
-	count int
-	pages pages
+	// counts are for all pages.
+	counts topicCounts
+	pages  pages
 }
 
 type topicView struct {
@@ -50,6 +50,9 @@ type group struct {
 	comment post
 	replies []post
 }
+
+// canComment is false also for admins, who see a deleted topic.
+func (t topic) canComment() bool { return !t.Closed && !t.Archived && !t.Deleted }
 
 func groupPosts(posts []post) []group {
 	var groups []group
@@ -130,17 +133,17 @@ func (h handler) show(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	count, err := countTopics(r.Context(), h.db, c.ID)
+	counts, err := countTopics(r.Context(), h.db, inChannel, c.ID)
 	if err != nil {
 		h.fail(w, r, err)
 		return
 	}
-	view := channelView{channel: c, count: count, pages: newPages(ui.ChannelURL(c.ID), page, count, topicsOnPage)}
+	view := channelView{channel: c, counts: counts, pages: newPages(ui.ChannelURL(c.ID), page, counts.All, topicsOnPage)}
 	if page > view.pages.last {
 		http.NotFound(w, r)
 		return
 	}
-	if view.topics, err = listTopics(r.Context(), h.db, c.ID, page); err != nil {
+	if view.topics, err = selectTopics(r.Context(), h.db, inLists+" AND "+inChannel, "t.pinned DESC, "+newestFirst, c.ID, page); err != nil {
 		h.fail(w, r, err)
 		return
 	}

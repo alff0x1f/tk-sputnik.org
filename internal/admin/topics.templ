@@ -1,0 +1,43 @@
+package admin
+
+import (
+	"github.com/alff0x1f/tk-sputnik.org/internal/clubtime"
+	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
+	"strconv"
+)
+
+templ deletedTopicsPage(list deletedList) {
+	@section("Удалённые темы", topicsPath) {
+		@ui.PageHeader(topicsPath) {
+			<h1>Удалённые темы</h1>
+		}
+		<div class="narrow">
+			if len(list.topics) == 0 {
+				<p>Удалённых тем нет.</p>
+			} else {
+				<p>Эти темы видят только администраторы.</p>
+				<ul class="rows">
+					for _, t := range list.topics {
+						<li>
+							<div class="row-name">
+								<a href={ templ.URL(topicURL(t.ID)) }>{ t.Title }</a>
+								<div class="row-note">{ t.Channel } · Удалено { clubtime.FormatMoment(t.DeletedAt) } · { t.DeletedBy }</div>
+							</div>
+						</li>
+					}
+				</ul>
+			}
+			if list.pages > 1 {
+				<nav class="pages" aria-label="Страницы">
+					if list.page > 1 {
+						<a href={ templ.URL(deletedURL(list.page - 1)) } rel="prev">Назад</a>
+					}
+					<span>{ strconv.Itoa(list.page) } из { strconv.Itoa(list.pages) }</span>
+					if list.page < list.pages {
+						<a href={ templ.URL(deletedURL(list.page + 1)) } rel="next">Вперёд</a>
+					}
+				</nav>
+			}
+		</div>
+	}
+}

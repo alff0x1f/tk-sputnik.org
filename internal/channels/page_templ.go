@@ -553,10 +553,14 @@ func channelPage(v channelView) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = topicList(v.Name, v.ID, v.topics, v.count, v.pages).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = topicList(v.Name, v.ID, v.topics, v.counts.All, v.pages).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
+			}
+			templ_7745c5c3_Err = archiveLink(v.ID, v.counts.Archived).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
 			}
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 48, "</div></main></div>")
 			if templ_7745c5c3_Err != nil {

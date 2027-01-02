@@ -288,7 +288,7 @@ const (
 	fromArticles = ` FROM topics t JOIN channels c ON c.id = t.channel_id
 		JOIN posts p ON p.id = (SELECT min(id) FROM posts WHERE topic_id = t.id)
 		LEFT JOIN users u ON u.id = p.author_id
-		WHERE t.kind = 'article' AND ` + visible
+		WHERE t.kind = 'article' AND t.deleted_at IS NULL AND ` + visible
 	// The date of the leader is the date of publication.
 	articleOrder = " ORDER BY p.created_at DESC, p.id DESC"
 )
@@ -319,12 +319,13 @@ func listArticles(ctx context.Context, db DB, userID int64, ids []int64) ([]arti
 	return articles, nil
 }
 
-// listConnected returns only the topics that the person can see, so the others leave no sign.
+// listConnected returns only the topics that the person can see, so the others leave no sign. Deleted topics are not
+// there for admins too.
 func listConnected(ctx context.Context, db DB, userID, topicID int64) ([]connectedTopic, error) {
 	rows, err := db.Query(ctx, `SELECT t.id, t.title, t.kind, a.article_id = t.id FROM article_topics a
 		JOIN topics t ON t.id = a.topic_id AND a.article_id = $2 OR t.id = a.article_id AND a.topic_id = $2
 		JOIN channels c ON c.id = t.channel_id
-		WHERE $2 IN (a.article_id, a.topic_id) AND `+visible+" ORDER BY t.id", userID, topicID)
+		WHERE $2 IN (a.article_id, a.topic_id) AND t.deleted_at IS NULL AND `+visible+" ORDER BY t.id", userID, topicID)
 	if err != nil {
 		return nil, fmt.Errorf("select connected topics: %w", err)
 	}

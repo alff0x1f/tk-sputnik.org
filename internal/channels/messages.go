@@ -57,7 +57,7 @@ func (h handler) addComment(w http.ResponseWriter, r *http.Request) {
 		h.failMessage(w, r, err)
 		return
 	}
-	_, position, err := findPost(r.Context(), h.db, user.ID, id)
+	position, err := readPosition(r.Context(), h.db, id)
 	if err != nil {
 		h.failMessage(w, r, err)
 		return
@@ -177,6 +177,10 @@ func cleanMessage(text string) string {
 func (h handler) failMessage(w http.ResponseWriter, r *http.Request, err error) {
 	if errors.Is(err, errClosed) {
 		err = problem{http.StatusConflict, "Тема закрыта, новые комментарии в ней не принимаются."}
+	} else if errors.Is(err, errArchived) {
+		err = problem{http.StatusConflict, "Тема в архиве, новые комментарии в ней не принимаются."}
+	} else if errors.Is(err, errDeleted) {
+		err = problem{http.StatusConflict, "Тема удалена, новые комментарии в ней не принимаются."}
 	} else if errors.Is(err, errWrongParent) {
 		err = invalid("Комментарий, на который вы отвечаете, не найден. Обновите страницу.")
 	} else if errors.Is(err, errUsedKey) {

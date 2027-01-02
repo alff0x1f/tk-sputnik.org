@@ -134,11 +134,11 @@ Every task includes tests for its behaviour, and all these commands pass before 
 The migration, the table of visibility, the comments, the notes, the archive pages and the page «Удалённые темы». The
 button «Восстановить» can wait for task 3.
 
-- [ ] Each cell of the table of visibility has a test, with a guest, a member and an admin where the result is different
-- [ ] No comment can be added to a closed, archived or deleted topic
-- [ ] Both archives show only topics of channels that the person can see, and the links to them have the correct count
-- [ ] «Удалённые темы» opens only for admins and shows who deleted each topic and when
-- [ ] A repeated import from each old site keeps the channel, the archive and the deletion of a topic, and a test shows this
+- [x] Each cell of the table of visibility has a test, with a guest, a member and an admin where the result is different
+- [x] No comment can be added to a closed, archived or deleted topic
+- [x] Both archives show only topics of channels that the person can see, and the links to them have the correct count
+- [x] «Удалённые темы» opens only for admins and shows who deleted each topic and when
+- [x] A repeated import from each old site keeps the channel, the archive and the deletion of a topic, and a test shows this
 
 ### Task 2: The server does the actions
 

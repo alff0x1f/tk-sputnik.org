@@ -311,7 +311,7 @@ func TestImport(t *testing.T) {
 	s.expectQuery("new IDs", `SELECT concat_ws(' ', (SELECT max(id) > 92 FROM users), (SELECT max(id) FROM channels), (SELECT max(id) FROM topics), (SELECT max(id) FROM posts))`,
 		"t 22 18 108")
 
-	s.exec("UPDATE topics SET pinned = false, closed = false, channel_id = 21 WHERE id = 11")
+	s.exec("UPDATE topics SET pinned = false, closed = false, channel_id = 21, archived_at = '2027-01-01', deleted_at = '2027-01-02', deleted_by = 40 WHERE id = 11")
 	s.exec("UPDATE channels SET name = 'Вода', audience = 'members', position = 50, in_menu = true WHERE id = 2")
 	s.exec("UPDATE channels SET name = 'Борис' WHERE id = 7")
 	before = s.state()
@@ -344,7 +344,8 @@ func TestImport(t *testing.T) {
 	report = s.run(false)
 	expect(t, "report after a change", strings.Join(strings.Split(report, "\n")[3:5], "\n"),
 		"Темы: новых 0, обновлено 1, без изменений 2\nПосты: новых 0, обновлено 1, без изменений 5")
-	s.expectQuery("changed topic", "SELECT concat_ws(' ', title, pinned, closed, channel_id) FROM topics WHERE id = 11", "Новые правила f f 21")
+	s.expectQuery("changed topic", "SELECT concat_ws(' ', title, pinned, closed, channel_id, archived_at::date, deleted_at::date, deleted_by) FROM topics WHERE id = 11",
+		"Новые правила f f 21 2027-01-01 2027-01-02 40")
 	s.expectLastPosts("last posts after a change")
 	s.expectQuery("changed post", "SELECT concat_ws(' ', html, author_id, guest_name IS NULL, extract(epoch FROM created_at)::int) FROM posts WHERE id = 103", "Правка 2 t 1276284901")
 }

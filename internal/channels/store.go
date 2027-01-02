@@ -33,7 +33,16 @@ const (
 	visible = `c.hidden_at IS NULL AND (c.audience = 'all'
 		OR c.audience = 'members' AND $1::bigint <> 0
 		OR EXISTS (SELECT FROM group_members m WHERE m.group_id = c.group_id AND m.user_id = $1)
-		OR EXISTS (SELECT FROM users u WHERE u.id = $1 AND u.role IN ('owner', 'admin')))`
+		OR ` + isAdmin + `)`
+
+	isAdmin = "EXISTS (SELECT FROM users u WHERE u.id = $1 AND u.role IN ('owner', 'admin'))"
+
+	// visibleTopic selects the topics t that a person can open. A query on one topic must use it.
+	visibleTopic = visible + " AND (t.deleted_at IS NULL OR " + isAdmin + ")"
+
+	// A list of topics must use inLists or inArchive. They do not check the access to the channel.
+	inLists   = "t.last_post_id IS NOT NULL AND t.deleted_at IS NULL AND t.archived_at IS NULL"
+	inArchive = "t.last_post_id IS NOT NULL AND t.deleted_at IS NULL AND t.archived_at IS NOT NULL"
 
 	// inMenu uses the default of the admins if the person made no choice. A guest never has a choice.
 	inMenu = "coalesce((SELECT m.in_menu FROM channel_menu_choices m WHERE m.channel_id = c.id AND m.user_id = $1), c.in_menu)"
@@ -43,7 +52,7 @@ const (
 		FROM channels c LEFT JOIN groups g ON g.id = c.group_id
 		WHERE ` + visible
 
-	selectMenu = "SELECT c.id, c.name, (SELECT count(*) FROM topics t WHERE t.channel_id = c.id AND t.last_post_id IS NOT NULL) FROM channels c WHERE " + visible + " AND " + inMenu + " ORDER BY c.position"
+	selectMenu = "SELECT c.id, c.name, (SELECT count(*) FROM topics t WHERE t.channel_id = c.id AND " + inLists + ") FROM channels c WHERE " + visible + " AND " + inMenu + " ORDER BY c.position"
 )
 
 // listChannels returns all visible channels for an empty search. strpos has no special characters, unlike LIKE.
