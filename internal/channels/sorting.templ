@@ -20,8 +20,19 @@ templ sortPage(v sortView) {
 				@ui.PageHeader(v.filter.listURL()) {
 					<h1>{ v.title }</h1>
 				}
-				<div class="sorting">
+				<div class="sorting" data-topics="" data-all-channels?={ v.filter.channelID == 0 }>
 					<div class="sort-tools">
+						if len(v.topics) > 0 {
+							<label class="sort-page">
+								<input type="checkbox" id="pick-page" autocomplete="off"/>
+								Все на странице
+							</label>
+							if v.pages.last > 1 {
+								<button type="button" class="link-button" id="pick-all" data-count={ strconv.Itoa(v.count) } data-scope={ v.filter.scope(v.count) } hidden>
+									Выбрать все { strconv.Itoa(v.count) } { plural(v.count, "тему", "темы", "тем") }
+								</button>
+							}
+						}
 						@sortFilters(v)
 					</div>
 					if len(v.topics) == 0 {
@@ -41,13 +52,64 @@ templ sortPage(v sortView) {
 						@nextPage(v.pages)
 					}
 					<div class="sort-bar">
+						<span class="sort-picked" role="status">Выберите темы</span>
+						<div class="sort-actions">
+							if !v.filter.archive {
+								@barButton("close", iconLock, "Закрыть")
+							}
+							<button type="button" class="button" data-dialog="move-dialog" aria-haspopup="dialog" disabled>
+								@icon(iconMove)
+								Перенести
+							</button>
+							if v.filter.archive {
+								@barButton("unarchive", iconUndo, "Вернуть из архива")
+							} else {
+								@barButton("archive", iconArchive, "В архив")
+							}
+							@barButton("delete", iconTrash, "Удалить")
+						</div>
 						<a class="button" href={ templ.URL(v.filter.listURL()) }>Готово</a>
+					</div>
+					<div class="topic-actions">
+						@ui.TopicNotices()
+						@confirmDialog()
+						@moveDialog(v.targets, "темы уже здесь")
 					</div>
 				</div>
 			</main>
 		</div>
 		<script type="module" src="/static/js/topic-sorting.js"></script>
 	}
+}
+
+// barButton gets its action from topic-sorting.js, which can ask for a confirmation first.
+templ barButton(action, path, name string) {
+	<button
+		type="button"
+		class="button"
+		data-sort={ action }
+		if action == "close" {
+			title="Закрыть комментарии"
+		}
+		disabled
+	>
+		@icon(path)
+		{ name }
+	</button>
+}
+
+// confirmDialog gets its texts and its action from topic-sorting.js.
+templ confirmDialog() {
+	<dialog id="confirm-dialog" aria-labelledby="confirm-heading">
+		<h2 id="confirm-heading"></h2>
+		<p class="confirm-scope">Это все темы с выбранными условиями, на всех страницах списка.</p>
+		<p class="confirm-delete"></p>
+		<p class="form-error" role="alert"></p>
+		<div class="dialog-buttons">
+			<button type="button" class="button" data-close>Отмена</button>
+			<button type="button" class="button" data-action=""></button>
+		</div>
+	</dialog>
 }
 
 templ sortFilters(v sortView) {

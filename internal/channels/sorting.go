@@ -21,6 +21,8 @@ const (
 	modeParam    = "mode"
 	modeSort     = "sort"
 	topicsInSort = 100
+	// scopeList in an action means all topics of a list. See scope.
+	scopeList = "list"
 
 	anyReplies  = ""
 	noReplies   = "0"
@@ -51,6 +53,8 @@ type sortView struct {
 	count int
 	years []yearCount
 	pages pages
+	// targets are the channels for a move. In a list of all channels, each channel is possible.
+	targets []moveTarget
 }
 
 func isSorting(r *http.Request) bool { return r.URL.Query().Has(modeParam) }
@@ -94,6 +98,27 @@ func (f topicFilter) url() string {
 		address += "&replies=" + f.replies
 	}
 	return address
+}
+
+// scope has the fields of an action for all topics that agree with the filter. The count is the number on the page.
+func (f topicFilter) scope(count int) string {
+	values := url.Values{"scope": {scopeList}, "list_channel": {strconv.FormatInt(f.channelID, 10)}, "replies": {f.replies}, "count": {strconv.Itoa(count)}}
+	if f.archive {
+		values.Set("archive", "1")
+	}
+	if f.year != 0 {
+		values.Set("year", strconv.Itoa(f.year))
+	}
+	return values.Encode()
+}
+
+// readList reads the fields from scope.
+func readList(values url.Values) (wholeList, bool) {
+	channelID, channelErr := strconv.ParseInt(values.Get("list_channel"), 10, 64)
+	count, countErr := strconv.Atoi(values.Get("count"))
+	archive := values.Get("archive")
+	filter, ok := topicFilter{channelID: channelID, archive: archive == "1"}.read(values)
+	return wholeList{filter, count}, ok && channelErr == nil && countErr == nil && (archive == "" || archive == "1")
 }
 
 // list is the condition for all topics of the list. Its arguments and the arguments of matches are in args.
@@ -153,6 +178,19 @@ func (h handler) sortTopics(w http.ResponseWriter, r *http.Request, list topicFi
 	if view.topics, err = selectTopics(r.Context(), h.db, filter.list()+" AND "+filter.matches(), filter.order(), page, topicsInSort, filter.args(user.ID)...); err != nil {
 		h.fail(w, r, err)
 		return
+	}
+	channels, err := listChannels(r.Context(), h.db, user.ID, "")
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	view.targets = sortTargets(channels, filter.channelID)
+	for i, t := range view.topics {
+		for _, target := range view.targets {
+			if target.ID == t.ChannelID {
+				view.topics[i].Audience = target.audienceKey()
+			}
+		}
 	}
 	templ.Handler(sortPage(view)).ServeHTTP(w, r)
 }

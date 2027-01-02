@@ -23,7 +23,10 @@ const (
 	isArchived = "old.archived_at IS NOT NULL AND old.deleted_at IS NULL"
 )
 
-var errNoTarget = errors.New("the target channel is not visible")
+var (
+	errNoTarget    = errors.New("the target channel is not visible")
+	errListChanged = problem{http.StatusConflict, "Список изменился. Обновите страницу."}
+)
 
 // topicAction changes the topics for which the condition is true. In the condition, old is the topic before the change.
 type topicAction struct {
@@ -46,10 +49,18 @@ var topicActions = map[string]topicAction{
 type topicChange struct {
 	action string
 	topics []int64
+	// list replaces the topics if the action is for all topics of a list.
+	list *wholeList
 	// channelID is the target of a move. For the undo of a move, it is the channel that the topics must still be in.
 	channelID int64
 	// oldChannels has the targets for the undo of a move, in the order of the topics.
 	oldChannels []int64
+}
+
+// wholeList is all topics that agree with the filter. The count is the number that the admin saw.
+type wholeList struct {
+	filter topicFilter
+	count  int
 }
 
 // changedTopics is the answer to the browser. It has all data for the undo.
@@ -93,7 +104,13 @@ func readChange(w http.ResponseWriter, r *http.Request, user auth.User) (topicCh
 	}
 	change := topicChange{action: r.PostForm.Get("action")}
 	var err error
-	if change.topics, err = parseIDs(r.PostForm.Get("topics")); err != nil {
+	if r.PostForm.Get("scope") == scopeList {
+		list, ok := readList(r.PostForm)
+		if !ok || r.PostForm.Has("topics") || change.action == actionMoveBack {
+			return topicChange{}, wrong
+		}
+		change.list = &list
+	} else if change.topics, err = parseIDs(r.PostForm.Get("topics")); err != nil {
 		return topicChange{}, wrong
 	}
 	if _, ok := topicActions[change.action]; ok {
@@ -130,23 +147,29 @@ func parseIDs(value string) ([]int64, error) {
 // It returns errNoTarget if a target of a move is not visible.
 func changeTopics(ctx context.Context, db DB, userID int64, change topicChange) (changedTopics, error) {
 	action, from, targets := topicActions[change.action], "", []int64(nil)
-	args := []any{userID, change.topics}
+	var args []any
 	switch change.action {
 	case actionMove:
 		targets = []int64{change.channelID}
 		action = topicAction{"channel_id = $3", "old.deleted_at IS NULL AND old.channel_id <> $3"}
-		args = append(args, change.channelID)
+		args = []any{change.channelID}
 	case actionMoveBack:
 		targets = change.oldChannels
 		from = " JOIN unnest($2::bigint[], $4::bigint[]) AS back (id, channel_id) ON back.id = old.id"
 		action = topicAction{"channel_id = back.channel_id", "old.deleted_at IS NULL AND old.channel_id = $3 AND back.channel_id <> $3"}
-		args = append(args, change.channelID, change.oldChannels)
+		args = []any{change.channelID, change.oldChannels}
 	}
 	var changed changedTopics
 	err := pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
-		// The order is the same as in the trigger update_last_posts. The UPDATE is a separate statement, so it sees the
-		// changes from before the lock.
-		if _, err := tx.Exec(ctx, "SELECT FROM topics WHERE id = ANY($1) ORDER BY id FOR NO KEY UPDATE", change.topics); err != nil {
+		topics := change.topics
+		if change.list != nil {
+			var err error
+			if topics, err = lockList(ctx, tx, userID, *change.list); err != nil {
+				return err
+			}
+		} else if _, err := tx.Exec(ctx, "SELECT FROM topics WHERE id = ANY($1) ORDER BY id FOR NO KEY UPDATE", topics); err != nil {
+			// The order is the same as in the trigger update_last_posts. The UPDATE is a separate statement, so it sees the
+			// changes from before the lock.
 			return fmt.Errorf("lock topics: %w", err)
 		}
 		var ok bool
@@ -161,7 +184,7 @@ func changeTopics(ctx context.Context, db DB, userID int64, change topicChange) 
 				UPDATE topics t SET `+action.set+` FROM topics old JOIN channels c ON c.id = old.channel_id`+from+`
 				WHERE t.id = old.id AND old.id = ANY($2) AND `+action.condition+" AND "+visible+`
 				RETURNING t.id, old.channel_id
-			) SELECT coalesce(array_agg(id ORDER BY id), '{}') AS topics, coalesce(array_agg(channel_id ORDER BY id), '{}') AS old_channels FROM changed`, args...)
+			) SELECT coalesce(array_agg(id ORDER BY id), '{}') AS topics, coalesce(array_agg(channel_id ORDER BY id), '{}') AS old_channels FROM changed`, append([]any{userID, topics}, args...)...)
 		if err != nil {
 			return fmt.Errorf("change topics: %w", err)
 		}
@@ -174,4 +197,28 @@ func changeTopics(ctx context.Context, db DB, userID int64, change topicChange) 
 		changed.OldChannels = nil
 	}
 	return changed, err
+}
+
+// lockList locks the topics of the list and returns their IDs. It returns errListChanged if their number is different.
+func lockList(ctx context.Context, tx pgx.Tx, userID int64, list wholeList) ([]int64, error) {
+	read := func(end string, args ...any) ([]int64, error) {
+		rows, err := tx.Query(ctx, "SELECT t.id FROM topics t JOIN channels c ON c.id = t.channel_id WHERE "+list.filter.list()+" AND "+list.filter.matches()+end,
+			append(list.filter.args(userID), args...)...)
+		if err != nil {
+			return nil, err
+		}
+		return pgx.CollectRows(rows, pgx.RowTo[int64])
+	}
+	ids, err := read(" ORDER BY t.id FOR NO KEY UPDATE OF t")
+	if err != nil {
+		return nil, fmt.Errorf("lock the list: %w", err)
+	}
+	// This statement sees the changes from before the lock: a new comment can take a topic out of the filter.
+	if ids, err = read(" AND t.id = ANY($5)", ids); err != nil {
+		return nil, fmt.Errorf("read the locked list: %w", err)
+	}
+	if len(ids) != list.count {
+		return nil, errListChanged
+	}
+	return ids, nil
 }

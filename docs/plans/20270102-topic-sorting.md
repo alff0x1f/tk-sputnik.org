@@ -103,10 +103,10 @@ The button, the page of the mode for all four lists, the filters and the pages. 
 
 The selection, the bar, the confirmations and «Выбрать все» in the request.
 
-- [ ] An admin can do each action of the bar for selected topics and for «Выбрать все», and undo it
-- [ ] «Выбрать все» changes only the topics that agree with the filters, and changes nothing if the number is different
-- [ ] An archive of 2,000 topics and its undo work in one action each
-- [ ] The selection, the bar and the confirmations work in a browser at 1280 px and 390 px, and with the keyboard
+- [x] An admin can do each action of the bar for selected topics and for «Выбрать все», and undo it
+- [x] «Выбрать все» changes only the topics that agree with the filters, and changes nothing if the number is different
+- [x] An archive of 2,000 topics and its undo work in one action each
+- [x] The selection, the bar and the confirmations work in a browser at 1280 px and 390 px, and with the keyboard
 
 ## Post-Completion
 

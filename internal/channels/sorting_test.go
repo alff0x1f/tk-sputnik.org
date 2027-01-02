@@ -1,7 +1,9 @@
 package channels_test
 
 import (
+	"html"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -146,4 +148,184 @@ func TestSortingPages(t *testing.T) {
 	if !strings.Contains(body, noSuchTopics) {
 		t.Error("no message after all topics")
 	}
+}
+
+var (
+	sortScope    = regexp.MustCompile(`data-scope="([^"]*)"`)
+	sortButtons  = regexp.MustCompile(`data-(?:sort|dialog)="([^"]*)"`)
+	sortAudience = regexp.MustCompile(`value="(\d+)" data-audience="([^"]*)"`)
+)
+
+// scope has the fields of an action for a whole list, as pairs for admin.expect.
+func scope(t *testing.T, value string) []string {
+	t.Helper()
+	values, err := url.ParseQuery(html.UnescapeString(value))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fields []string
+	for name := range values {
+		fields = append(fields, name, values.Get(name))
+	}
+	return fields
+}
+
+func TestSortingPage(t *testing.T) {
+	t.Parallel()
+	pool, _, p := start(t)
+	for id := range int64(3) {
+		addTopic(t, pool, id+1, id+1, "Тема", 1)
+		addTopic(t, pool, id+11, id+1, "Архивная", 1)
+	}
+	archive(t, pool, "id > 10")
+	const usual, archived = "close, move-dialog, archive, delete", "move-dialog, unarchive, delete"
+	for address, want := range map[string]struct{ buttons, audiences string }{
+		"/channels/2/":         {usual, "2 members-0"},
+		"/topics/":             {usual, "3 group-1, 2 members-0, 1 all-0"},
+		"/channels/1/archive/": {archived, "11 all-0"},
+		"/topics/archive/":     {archived, "13 group-1, 12 members-0, 11 all-0"},
+	} {
+		_, body := p.admin.Get(address + "?mode=sort")
+		expect(t, address+" buttons", texts(sortButtons, body), want.buttons)
+		expect(t, address+" audiences", texts(sortAudience, body), want.audiences)
+		if strings.Contains(body, "data-all-channels") != strings.HasPrefix(address, "/topics/") || strings.Contains(body, "pick-all") {
+			t.Errorf("%s: wrong marks of the list", address)
+		}
+		if strings.Contains(body, "· темы уже здесь") != strings.HasPrefix(address, "/channels/") || !strings.Contains(body, "Темы увидят все, включая гостей.") {
+			t.Errorf("%s: wrong window for the move", address)
+		}
+	}
+}
+
+func TestWholeList(t *testing.T) {
+	t.Parallel()
+	pool, _, p := start(t)
+	// Topics 1 to 8 agree with the filters of the test. Each of the others has one difference.
+	for id := range int64(8) {
+		addTopic(t, pool, id+1, 1, "Старая", 2)
+	}
+	addTopic(t, pool, 11, 1, "Новая", 1)
+	exec(t, pool, "UPDATE posts SET created_at = '2016-01-01' WHERE topic_id = 11")
+	addTopic(t, pool, 12, 1, "Обсуждаемая", 3)
+	addTopic(t, pool, 13, 2, "Другой канал", 1)
+	addTopic(t, pool, 14, 1, "Архивная", 1)
+	addTopic(t, pool, 15, 1, "Удалённая", 1)
+	addTopic(t, pool, 16, 4, "Скрытая", 1)
+	archive(t, pool, "id = 14")
+	deleteTopics(t, pool, "id = 15")
+	exec(t, pool, "UPDATE topics SET pinned = id < 3, closed = id IN (3, 4)")
+	a := admin{t, p.admin, userID(t, pool, "owner")}
+	before := topicStates(t, pool)
+
+	list := func(channel, archive, year, replies, count string) []string {
+		return []string{"scope", "list", "list_channel", channel, "archive", archive, "year", year, "replies", replies, "count", count}
+	}
+	all := func(action, opposite, ids string, fields []string) {
+		t.Helper()
+		want := `{"topics":[` + ids + `]}`
+		status, body := a.list(action, fields)
+		expect(t, action, strconv.Itoa(status)+" "+body, "200 "+want)
+		if topicStates(t, pool) == before {
+			t.Errorf("%s: no change", action)
+		}
+		a.expect("undo of "+action, want, opposite, strings.ReplaceAll(ids, ",", " "))
+		expect(t, "state after the undo of "+action, topicStates(t, pool), before)
+	}
+	const old = "1,2,3,4,5,6,7,8"
+	all("archive", "unarchive", old, list("1", "", "2015", "1", "8"))
+	all("delete", "restore", old, list("1", "", "2015", "1", "8"))
+	all("close", "open", "1,2,5,6,7,8", list("1", "", "2015", "1", "8"))
+	all("archive", "unarchive", old+",13", list("0", "", "2015", "1", "9"))
+	all("archive", "unarchive", old+",11,12,13", list("0", "", "", "", "11"))
+	all("delete", "restore", "13", list("0", "", "2015", "0", "1"))
+	all("unarchive", "archive", "14", list("0", "1", "", "", "1"))
+	all("delete", "restore", "14", list("1", "1", "2010", "0", "1"))
+
+	status, body := a.list("move", append(list("0", "", "2015", "1", "9"), "channel", "2"))
+	expect(t, "move", strconv.Itoa(status)+" "+body, `200 {"topics":[1,2,3,4,5,6,7,8],"old_channels":[1,1,1,1,1,1,1,1]}`)
+	a.expect("undo of the move", `{"topics":[1,2,3,4,5,6,7,8]}`, "move-back", "1 2 3 4 5 6 7 8", "channel", "2", "old_channels", "1 1 1 1 1 1 1 1")
+	expect(t, "state after the undo of the move", topicStates(t, pool), before)
+
+	for _, tt := range []struct {
+		name, action string
+		fields       []string
+		status       int
+	}{
+		{"more topics", "archive", list("1", "", "2015", "1", "7"), 409},
+		{"fewer topics", "archive", list("1", "", "2015", "1", "9"), 409},
+		{"hidden channel", "archive", list("4", "", "", "", "1"), 409},
+		{"topics without an effect are in the number", "close", list("1", "", "2015", "1", "6"), 409},
+		{"hidden target", "move", append(list("1", "", "2015", "1", "8"), "channel", "4"), 422},
+		{"no number", "archive", list("1", "", "", "", ""), 400},
+		{"no channel", "archive", list("", "", "", "", "10"), 400},
+		{"wrong year", "archive", list("1", "", "x", "", "10"), 400},
+		{"wrong replies", "archive", list("1", "", "", "5", "10"), 400},
+		{"wrong part", "archive", list("1", "x", "", "", "10"), 400},
+		{"topics and a list", "archive", append(list("1", "", "2015", "1", "8"), "topics", "1"), 400},
+		{"undo of a move", "move-back", append(list("1", "", "2015", "1", "8"), "channel", "1", "old_channels", ""), 400},
+	} {
+		status, body := a.list(tt.action, tt.fields)
+		if status != tt.status || status == 409 && body != "Список изменился. Обновите страницу." {
+			t.Errorf("%s: %d %q", tt.name, status, body)
+		}
+	}
+	if status, _ := (admin{t, p.member, userID(t, pool, "member")}).list("archive", list("1", "", "2015", "1", "8")); status != http.StatusNotFound {
+		t.Errorf("member: status %d", status)
+	}
+	expect(t, "state after the rejections", topicStates(t, pool), before)
+}
+
+func TestManyTopicsOfList(t *testing.T) {
+	t.Parallel()
+	pool, _, p := start(t)
+	exec(t, pool, "INSERT INTO topics (id, channel_id, title) SELECT n, 1, 'Тема' FROM generate_series(1, 2100) n")
+	exec(t, pool, `INSERT INTO posts (topic_id, author_id, html, source, created_at)
+		SELECT id, 1, 'x', 'x', CASE WHEN id <= 2000 THEN '2015-06-12' ELSE '2020-06-12' END::timestamptz FROM topics`)
+	before := topicStates(t, pool)
+	_, body := p.admin.Get("/channels/1/?mode=sort&year=2015")
+	if !strings.Contains(body, "Выбрать все 2000 тем") {
+		t.Error("no button for all topics")
+	}
+	a := admin{t, p.admin, userID(t, pool, "owner")}
+	status, answer := a.list("archive", scope(t, sortScope.FindStringSubmatch(body)[1]))
+	expect(t, "archive", strconv.Itoa(status)+" "+value(t, pool, "SELECT count(*) || ' ' || max(id) FROM topics WHERE archived_at IS NOT NULL"), "200 2000 2000")
+	ids := strings.NewReplacer(`{"topics":[`, "", "]}", "", ",", " ").Replace(answer)
+	status, _ = a.do("unarchive", ids)
+	if status != http.StatusOK || topicStates(t, pool) != before {
+		t.Errorf("undo: status %d or a wrong state", status)
+	}
+}
+
+// A comment comes while the action waits for the lock, and takes the topic out of the filter.
+func TestListChangesDuringAction(t *testing.T) {
+	t.Parallel()
+	pool, _, p := start(t)
+	addTopic(t, pool, 1, 1, "Тема", 2)
+	addTopic(t, pool, 2, 1, "Другая", 2)
+	a := admin{t, p.admin, userID(t, pool, "owner")}
+	tx, err := pool.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(t.Context()) }()
+	if _, err := tx.Exec(t.Context(), "INSERT INTO posts (topic_id, author_id, html, source) VALUES (1, 1, 'x', 'x')"); err != nil {
+		t.Fatal(err)
+	}
+	status := make(chan int)
+	go func() {
+		got, _ := a.list("archive", []string{"scope", "list", "list_channel", "1", "replies", "1", "count", "2"})
+		status <- got
+	}()
+	for isWaiting := false; !isWaiting; {
+		if err := pool.QueryRow(t.Context(), "SELECT EXISTS (SELECT FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid)))", tx.Conn().PgConn().PID()).Scan(&isWaiting); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := tx.Commit(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if got := <-status; got != http.StatusConflict {
+		t.Errorf("status %d", got)
+	}
+	expect(t, "archived topics", value(t, pool, "SELECT count(*)::text FROM topics WHERE archived_at IS NOT NULL"), "0")
 }

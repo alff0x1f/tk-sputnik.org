@@ -2516,6 +2516,14 @@ dialog h2 {
   margin-left: auto;
 }
 
+.sort-page {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2.25rem;
+  cursor: pointer;
+}
+
 .sort-filters select {
   padding: var(--space-2);
   border: 1px solid var(--field-line);
@@ -2565,11 +2573,17 @@ dialog h2 {
   background: var(--accent-tint);
 }
 
+.sort-page input,
 .sorting .topic > input {
+  flex: none;
   width: 1.125rem;
   height: 1.125rem;
-  margin: 0.125rem 0 0;
+  margin: 0;
   accent-color: var(--accent);
+}
+
+.sorting .topic > input {
+  margin-top: 0.125rem;
 }
 
 /* The label covers the row, so a click on any place changes the checkbox. */
@@ -2604,8 +2618,34 @@ dialog h2 {
   background: var(--background);
 }
 
-.sort-bar > :last-child {
-  margin-left: auto;
+.sort-picked {
+  margin-right: auto;
+  font-weight: 600;
+}
+
+.sort-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.sort-actions .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.sort-actions svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+@media (scripting: none) {
+  .sort-page,
+  .sort-picked,
+  .sort-actions {
+    display: none;
+  }
 }
 
 html:has(.sort-bar) {
@@ -3659,8 +3699,32 @@ a.row-name:hover,
     min-width: 0;
   }
 
+  /* The number and «Готово» are in the first line, the actions are in the second. */
   .sort-bar {
+    flex-wrap: wrap;
     padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
+  }
+
+  .sort-actions {
+    order: 1;
+    flex: 1 1 100%;
+  }
+
+  .sort-actions .button {
+    flex: 1 1 auto;
+    padding-inline: var(--space-1);
+  }
+
+  .sort-actions svg {
+    display: none;
+  }
+
+  html:has(.sort-bar) {
+    scroll-padding-bottom: 8rem;
+  }
+
+  .sorting .notices {
+    bottom: calc(8rem + env(safe-area-inset-bottom));
   }
 
   .topic b {

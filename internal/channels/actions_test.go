@@ -26,7 +26,13 @@ type admin struct {
 // do returns the answer without the new line. The fields are pairs of a name and a value.
 func (a admin) do(action, topics string, fields ...string) (int, string) {
 	a.t.Helper()
-	form := url.Values{"user": {a.user}, "action": {action}, "topics": {topics}}
+	return a.list(action, append([]string{"topics", topics}, fields...))
+}
+
+// list sends an action without the IDs of topics.
+func (a admin) list(action string, fields []string) (int, string) {
+	a.t.Helper()
+	form := url.Values{"user": {a.user}, "action": {action}}
 	for field := range slices.Chunk(fields, 2) {
 		form.Set(field[0], field[1])
 	}
