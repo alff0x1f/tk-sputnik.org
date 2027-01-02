@@ -78,7 +78,12 @@ async function run(fields, {message = '', canUndo = false, byKeyboard = false, b
       result.undo = {action: opposites[fields.action], topics: changed.topics.join(' ')};
       if (fields.action === 'move') Object.assign(result.undo, {channel: fields.channel, old_channels: changed.old_channels.join(' ')});
     }
-    sessionStorage.setItem(resultKey, JSON.stringify(result));
+    try {
+      sessionStorage.removeItem(resultKey);
+      sessionStorage.setItem(resultKey, JSON.stringify(result));
+    } catch {
+      // The action is done, so the page must load again even when the browser does not keep the result.
+    }
     location.reload();
   } catch (error) {
     busy = false;

@@ -40,6 +40,9 @@ func createComment(ctx context.Context, db DB, photosDir string, p newPost) (id 
 		var topicID int64
 		id, topicID, err = findSent(ctx, tx, p)
 		if err == nil && topicID != p.topicID {
+			if deleted && !admin {
+				return pgx.ErrNoRows
+			}
 			return errUsedKey
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {

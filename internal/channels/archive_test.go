@@ -246,6 +246,21 @@ func TestCommentAfterAction(t *testing.T) {
 	expect(t, "comments", value(t, pool, "SELECT count(*)::text FROM posts"), "2")
 }
 
+func TestUsedKeyInDeletedTopic(t *testing.T) {
+	t.Parallel()
+	pool, _, p := start(t)
+	addTopic(t, pool, 1, 1, "Тема", 1)
+	addTopic(t, pool, 2, 1, "Другая тема", 1)
+	form := map[string]string{"user": userID(t, pool, "member"), "key": "key-00000000", "text": "Текст"}
+	resp, _ := p.member.Send("/topics/1/comments", form)
+	expectStatus(t, "first comment", resp, http.StatusCreated)
+	resp, _ = p.member.Send("/topics/2/comments", form)
+	expectStatus(t, "different topic", resp, http.StatusUnprocessableEntity)
+	deleteTopics(t, pool, "id = 2")
+	resp, _ = p.member.Send("/topics/2/comments", form)
+	expectStatus(t, "deleted topic", resp, http.StatusNotFound)
+}
+
 func TestCommentDuringAction(t *testing.T) {
 	t.Parallel()
 	pool, _, p := start(t)
