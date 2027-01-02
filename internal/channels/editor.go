@@ -65,6 +65,7 @@ func (h handler) showEditor(w http.ResponseWriter, r *http.Request) {
 
 func (h handler) addTopic(w http.ResponseWriter, r *http.Request) {
 	user, _ := auth.CurrentUser(r.Context())
+	defer removeTemporaryFiles(r)
 	if err := readMessage(w, r, user); err != nil {
 		h.failMessage(w, r, err)
 		return
@@ -124,6 +125,7 @@ func readTopic(r *http.Request, user auth.User) (channelID int64, title string, 
 
 // preview shows Markdown as HTML for the editor. The text can be over the limit, because a person must be able to shorten it.
 func (h handler) preview(w http.ResponseWriter, r *http.Request) {
+	defer removeTemporaryFiles(r)
 	if err := readForm(w, r); err != nil {
 		h.failMessage(w, r, err)
 		return

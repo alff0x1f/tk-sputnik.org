@@ -1,5 +1,5 @@
-import {addPhotos, countCharacters, deleteDraft, hasFiles, liftAboveKeyboard, newId, pastedPhotos, plural, readDrafts, readPhotos, requestLogin,
-  saveDraft, send} from './compose.js';
+import {addPhotos, countCharacters, deleteDraft, hasFiles, liftAboveKeyboard, newId, openPage, pastedPhotos, plural, readDrafts, readPhotos,
+  requestLogin, saveDraft, send, showOpened} from './compose.js';
 
 const bar = document.querySelector('.comment-bar');
 const thread = document.querySelector('.thread');
@@ -9,8 +9,6 @@ const isMember = user !== '0';
 const textLimit = Number(bar.dataset.textLimit);
 const photoLimit = Number(bar.dataset.photoLimit);
 const modifier = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
-
-const newCommentKey = 'new-comment';
 
 const articleOf = id => document.getElementById('post-' + id);
 const idOf = article => article.id.slice('post-'.length);
@@ -42,27 +40,6 @@ function countNewReply() {
   const heading = thread.querySelector('.list-head h2');
   const count = parseInt(heading.textContent, 10) + 1;
   heading.textContent = `${count} ${plural(count, 'комментарий', 'комментария', 'комментариев')}`;
-}
-
-// A new fragment does not load a page that is already open.
-function openPage(target) {
-  const next = new URL(target, location.href);
-  if (next.pathname + next.search !== location.pathname + location.search) {
-    location.assign(next);
-    return;
-  }
-  // After a reload, the browser goes to the old place and not to the fragment.
-  sessionStorage.setItem(newCommentKey, next.hash);
-  history.replaceState(null, '', next);
-  location.reload();
-}
-
-function showNewComment() {
-  const target = sessionStorage.getItem(newCommentKey);
-  if (!target) return;
-  sessionStorage.removeItem(newCommentKey);
-  history.scrollRestoration = 'manual';
-  document.querySelector(target)?.scrollIntoView();
 }
 
 function createField(parent) {
@@ -277,6 +254,7 @@ function createField(parent) {
     sendKey ??= newId();
     // If the page closes before the answer, the saved key prevents a second copy.
     await save();
+    const sentAt = Date.now();
     let answer;
     try {
       answer = await send(address, {key: sendKey, user, text: text.value, parent, reply_to: to}, {photos});
@@ -290,21 +268,30 @@ function createField(parent) {
     to = null;
     for (const {url} of photos) URL.revokeObjectURL(url);
     photos = [];
+    sendKey = null;
     showPhotos();
-    changed();
     // The draft must not come back on the page that opens next.
-    await saving;
+    await deleteDraft(draftKey, sentAt).catch(() => {});
     sending = false;
     const isOpen = activeField === field;
     if (!parent) {
       openPage(answer.address);
       return;
     }
-    root.before(document.createRange().createContextualFragment(answer.text));
-    countNewReply();
-    const sent = root.previousElementSibling;
-    if (isOpen) close();
-    else place();
+    const reply = document.createRange().createContextualFragment(answer.text).querySelector('article');
+    // After a lost answer and a reload, the reply is already on the page.
+    let sent = document.getElementById(reply.id);
+    if (!sent) {
+      root.before(reply);
+      countNewReply();
+      sent = reply;
+    }
+    if (isOpen) {
+      close();
+    } else {
+      place();
+      refresh();
+    }
     if (isOpen) sent.querySelector('.respond').focus({preventScroll: true});
   }
 
@@ -439,7 +426,7 @@ function openWantedField() {
 
 liftAboveKeyboard(bar);
 fieldOf('');
-showNewComment();
+showOpened();
 await loadDrafts();
 draftsLoaded = true;
 fields.forEach(field => field.refresh());

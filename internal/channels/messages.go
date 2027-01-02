@@ -46,6 +46,7 @@ func invalid(format string, args ...any) error {
 
 func (h handler) addComment(w http.ResponseWriter, r *http.Request) {
 	user, _ := auth.CurrentUser(r.Context())
+	defer removeTemporaryFiles(r)
 	p, err := readComment(w, r, user)
 	if err != nil {
 		h.failMessage(w, r, err)
@@ -147,6 +148,14 @@ func readForm(w http.ResponseWriter, r *http.Request) error {
 		return problem{http.StatusBadRequest, "Сообщение пришло с ошибкой. Отправьте его ещё раз."}
 	}
 	return nil
+}
+
+// removeTemporaryFiles is necessary after readForm. The server removes the files only for its own request, and the handlers
+// get a copy of it from the middleware.
+func removeTemporaryFiles(r *http.Request) {
+	if r.MultipartForm != nil {
+		_ = r.MultipartForm.RemoveAll()
+	}
 }
 
 func readID(r *http.Request, name string) (*int64, error) {

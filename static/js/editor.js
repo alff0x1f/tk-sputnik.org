@@ -231,6 +231,10 @@ async function start() {
 
   function changed() {
     sendKey = null;
+    saveSoon();
+  }
+
+  function saveSoon() {
     dirty = true;
     dropDraft.hidden = isEmpty();
     draftStatus.textContent = 'Сохраняем…';
@@ -486,7 +490,7 @@ async function start() {
       fitSource();
       source.setSelectionRange(0, 0);
       source.focus({preventScroll: true});
-      changed();
+      saveSoon();
       return;
     }
     setBusy(true);
@@ -503,7 +507,7 @@ async function start() {
     }
     showMode();
     editor.focus();
-    changed();
+    saveSoon();
   }
 
   function toggleHeading() {
@@ -798,6 +802,7 @@ async function start() {
     sendKey ??= newId();
     // If the page closes before the answer, the saved key prevents a second copy.
     await save();
+    const sentAt = Date.now();
     let answer;
     try {
       answer = await send(root.dataset.address, {key: sendKey, user: root.dataset.user, channel, title: name, text: content}, {photos: usedPhotos()});
@@ -809,7 +814,7 @@ async function start() {
       return;
     }
     dirty = false;
-    await deleteDraft(draftKey).catch(() => {});
+    await deleteDraft(draftKey, sentAt).catch(() => {});
     // The topic takes the place of the editor in the history, so Back does not open an empty editor.
     location.replace(answer.address);
   }

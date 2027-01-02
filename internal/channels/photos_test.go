@@ -183,3 +183,44 @@ func TestPhotoRejections(t *testing.T) {
 		t.Errorf("the directory of the photos exists, error %v", err)
 	}
 }
+
+// Not parallel, because the place of the temporary files is the same for the full process.
+func TestTemporaryPhotos(t *testing.T) {
+	pool, _, p := start(t)
+	addTopic(t, pool, 1, 1, "Тема", 1)
+	img := image.NewGray(image.Rect(0, 0, 1600, 1200))
+	for i := range img.Pix {
+		img.Pix[i] = byte(i * i >> 3 & 0xff)
+	}
+	var b bytes.Buffer
+	if err := jpeg.Encode(&b, img, &jpeg.Options{Quality: 100}); err != nil {
+		t.Fatal(err)
+	}
+	if b.Len() < 1<<20 {
+		t.Fatalf("the photo has %d bytes, and it can stay in memory", b.Len())
+	}
+	photo := apptest.Photo{ID: fmt.Sprintf("%032x", 1), Content: b.Bytes()}
+	dir := t.TempDir()
+	t.Setenv("TMPDIR", dir)
+	form := map[string]string{"user": userID(t, pool, "member"), "key": "key-00000000", "channel": "1", "title": "Тема", "text": photoText(photo)}
+	for _, c := range []struct {
+		name, path string
+		form       map[string]string
+		status     int
+	}{
+		{"topic", "/topics/new", form, http.StatusCreated},
+		{"comment", "/topics/1/comments", fields(form, "key", "key-00000001"), http.StatusCreated},
+		{"wrong comment", "/topics/1/comments", fields(form, "key", "wrong"), http.StatusBadRequest},
+		{"preview", "/topics/new/preview", form, http.StatusOK},
+	} {
+		resp, _ := p.member.Send(c.path+"?photos", c.form, photo)
+		expectStatus(t, c.name, resp, c.status)
+		files, err := os.ReadDir(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(files) > 0 {
+			t.Errorf("%s: %d temporary files stay", c.name, len(files))
+		}
+	}
+}

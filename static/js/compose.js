@@ -71,9 +71,14 @@ export const saveDraft = (draft, photos = []) => transact('readwrite', (drafts, 
   return drafts.put({...draft, photos: photos.map(({id}) => id), saved: Date.now()});
 });
 
-export const deleteDraft = key => transact('readwrite', (drafts, files) => {
-  storePhotos(files, key, []);
-  return drafts.delete(key);
+// A draft that is newer than the sent message is from a different tab, and it stays.
+export const deleteDraft = (key, sentAt = Infinity) => transact('readwrite', (drafts, files) => {
+  const request = drafts.get(key);
+  request.onsuccess = () => {
+    if (request.result?.saved > sentAt) return;
+    storePhotos(files, key, []);
+    drafts.delete(key);
+  };
 });
 
 // The photos that the browser lost are not in the result.
@@ -167,6 +172,30 @@ export async function send(address, fields, {photos = [], action = 'отправ
   if ([400, 409, 413, 422].includes(response.status)) throw new Error(text.trim());
   if (response.status === 404) throw new Error(`Не удалось ${action}: страница больше недоступна или вы вышли из аккаунта. Текст сохранён.`);
   throw new Error('Сервер не ответил как нужно. Текст сохранён, попробуйте ещё раз чуть позже.');
+}
+
+const openedKey = 'opened-message';
+
+// A new fragment does not load a page that is already open.
+export function openPage(target) {
+  const next = new URL(target, location.href);
+  if (next.pathname + next.search !== location.pathname + location.search) {
+    location.assign(next);
+    return;
+  }
+  // After a reload, the browser goes to the old place and not to the fragment.
+  sessionStorage.setItem(openedKey, next.hash);
+  history.replaceState(null, '', next);
+  location.reload();
+}
+
+// The last message can be under the comment field, so the field must be on the page before this.
+export function showOpened() {
+  const target = sessionStorage.getItem(openedKey);
+  if (!target) return;
+  sessionStorage.removeItem(openedKey);
+  history.scrollRestoration = 'manual';
+  document.querySelector(target)?.scrollIntoView();
 }
 
 // The login form is on the page only for a guest. After the login, the address opens.

@@ -1,5 +1,5 @@
 // The server marks the new messages. This script finds out which of them the member saw, and tells the server.
-import {plural} from './compose.js';
+import {openPage, plural, showOpened} from './compose.js';
 
 const row = document.querySelector('.new-messages');
 const button = row.querySelector('button');
@@ -133,9 +133,12 @@ function openNext() {
   const target = new URL(location.href);
   target.search = opened.page === 1 ? '' : '?page=' + opened.page;
   target.hash = 'post-' + opened.id;
-  location.assign(target);
+  // A message that came after this page opened is not on it.
+  openPage(target);
 }
 
+// A closed topic has no comment field, and then comments.js is not on the page.
+if (!document.getElementById('comment-field')) showOpened();
 readMessages(document);
 opened = messages.find(({id}) => location.hash === '#post-' + id);
 button.addEventListener('click', openNext);
