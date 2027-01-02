@@ -2076,6 +2076,11 @@ dialog h2 {
   margin-top: var(--space-3);
 }
 
+/* The text of a reply starts on the line with the name of the answered person. */
+.post-body > .reply-to + p {
+  display: inline;
+}
+
 .post-body > * + :is(h2, h3, h4, h5, h6) {
   margin-top: var(--space-6);
 }
@@ -2208,6 +2213,711 @@ dialog h2 {
 
 .no-comments {
   color: var(--muted);
+}
+
+/* Comments and replies */
+
+.respond {
+  margin: var(--space-2) 0 0 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.respond:hover {
+  color: var(--accent);
+}
+
+@media (scripting: none) {
+  .respond {
+    display: none;
+  }
+}
+
+.thread article:has(+ .replies) {
+  border-bottom: 0;
+}
+
+.replies {
+  position: relative;
+  margin-left: 2.875rem;
+  padding: 0 0 var(--space-4) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.replies::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto var(--space-4) 0;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--line);
+}
+
+/* The space keeps the end of the answered comment in view. */
+.thread .replies article {
+  padding-block: 0.625rem;
+  border: 0;
+  scroll-margin-top: 12.5rem;
+}
+
+.replies .post-head .avatar {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 0.6875rem;
+}
+
+.replies :is(.post-body, .respond) {
+  margin-left: 2.25rem;
+}
+
+.comment-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  max-width: var(--content-width);
+  margin-top: auto;
+  padding-block: 0.625rem 0.875rem;
+  background: var(--background);
+}
+
+.comment-bar:not(:has(> :not([hidden], script))) {
+  display: none;
+}
+
+.new-messages {
+  display: flex;
+  justify-content: end;
+  margin-bottom: var(--space-2);
+}
+
+.new-messages:last-of-type {
+  margin-bottom: 0;
+}
+
+.new-messages .button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-block: 0.375rem;
+  border-radius: var(--radius-large);
+}
+
+.new-messages svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.new-dot {
+  flex: none;
+  align-self: center;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.thread article.is-new {
+  background: var(--accent-tint);
+  box-shadow: calc(-1 * var(--space-2)) 0 var(--accent-tint), var(--space-2) 0 var(--accent-tint);
+}
+
+/* The mark of a linked message looks the same as the mark of a new one. */
+.thread article.was-new:target {
+  background: none;
+}
+
+.content:has(> .comment-bar) {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.content:has(> .comment-bar) > .thread {
+  width: 100%;
+}
+
+html:has(.comment-bar) {
+  scroll-padding-bottom: 5rem;
+}
+
+.comment-field {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-large);
+  background: var(--background);
+}
+
+.comment-bar .comment-field {
+  box-shadow: var(--shadow);
+}
+
+.replies .comment-field {
+  margin-top: var(--space-2);
+  scroll-margin: 5rem 0 var(--space-4);
+}
+
+.comment-field:focus-within {
+  border-color: var(--accent);
+}
+
+.field-line {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.field-line:hover {
+  background: var(--hover);
+}
+
+.field-line .avatar {
+  width: 1.875rem;
+  height: 1.875rem;
+  font-size: 0.75rem;
+}
+
+.field-hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.field-hint b {
+  margin-right: var(--space-2);
+  color: var(--error);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.comment-field form {
+  padding: 0.625rem var(--space-3);
+}
+
+/* iOS zooms the page for a field with a smaller text. */
+.comment-field textarea {
+  display: block;
+  width: 100%;
+  min-height: 3.25rem;
+  max-height: 40vh;
+  padding: 2px;
+  border: 0;
+  outline: none;
+  background: none;
+  font-size: 1rem;
+  line-height: 1.5;
+  resize: none;
+  overflow: auto;
+  field-sizing: content;
+}
+
+.field-error {
+  margin: var(--space-2) 2px 0;
+  color: var(--error);
+  font-size: 0.875rem;
+}
+
+.field-error:empty {
+  display: none;
+}
+
+.field-to {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.field-to b {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(.field-to, .field-tools, .field-smilies) button:not(.button) {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+:is(.field-to, .field-tools, .field-smilies) button:not(.button):hover {
+  background: var(--hover);
+}
+
+.field-to svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.field-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.field-tools .button {
+  margin-left: auto;
+}
+
+.field-tools [aria-expanded="true"] {
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+
+.field-smilies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-height: min(11rem, 26vh);
+  margin-top: var(--space-2);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.field-smilies button:not(.button) {
+  min-width: 2.5rem;
+  height: 2.5rem;
+  padding: var(--space-1);
+  font-size: 1.375rem;
+  line-height: 1;
+}
+
+.field-photos {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.field-photos li {
+  position: relative;
+  flex: none;
+}
+
+.field-photos img {
+  display: block;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: var(--radius);
+  object-fit: cover;
+}
+
+.field-photos button {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  display: grid;
+  padding: 0.375rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--background);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+.field-photos svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.comment-photos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.comment-photos a {
+  display: block;
+  max-width: 100%;
+}
+
+.comment-photos img {
+  display: block;
+  width: auto;
+  max-height: 20rem;
+  border-radius: var(--radius);
+}
+
+.comment-photos a:not(:only-child) img {
+  height: 10rem;
+  object-fit: cover;
+}
+
+/* Topic editor */
+
+.new-topic {
+  flex: none;
+}
+
+/* The editor and the published topic must look the same. */
+.rich {
+  white-space: pre-wrap;
+}
+
+.post-body.rich :is(p, div, h2, ul, ol, blockquote) {
+  margin: 0;
+}
+
+.post-body.rich :is(p, div, h2, ul, ol, blockquote) + * {
+  margin-top: var(--space-3);
+}
+
+.post-body.rich * + h2 {
+  margin-top: var(--space-6);
+}
+
+.post-body.rich h2 + * {
+  margin-top: var(--space-2);
+}
+
+.post-body.rich li > * + *,
+.post-body.rich :is(ul, ol) > :is(ul, ol) {
+  margin-top: 0;
+}
+
+/* In the editor a photo is only an image, and on the page it is also a link. */
+.rich :is(img[data-photo], a:has(> img[loading])) {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-block: var(--space-2);
+}
+
+.rich img[loading] {
+  display: block;
+}
+
+/* The editor puts a line break after a photo, and it looks like an empty line. */
+.rich :is(img[data-photo], a:has(> img[loading])) + br {
+  display: none;
+}
+
+/* The preview on the page has the same size. */
+.rich img[data-photo] {
+  max-height: 64rem;
+  max-width: min(100%, 64rem);
+}
+
+.editor-body.is-target {
+  border-radius: var(--radius);
+  outline: 2px dashed var(--accent);
+  outline-offset: var(--space-2);
+}
+
+.photo-frame {
+  position: absolute;
+  border-radius: var(--radius);
+  outline: 3px solid var(--accent);
+  pointer-events: none;
+}
+
+.photo-frame button {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  color: var(--error);
+  pointer-events: auto;
+}
+
+.editor-back {
+  margin-right: 0;
+  white-space: nowrap;
+}
+
+.channel-picker {
+  position: relative;
+  min-width: 0;
+}
+
+.channel-picker button {
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.channel-picker > button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: var(--space-2);
+}
+
+.channel-picker > button:is(:hover, [aria-expanded="true"]),
+.channel-picker > div button[aria-pressed="true"] {
+  background: var(--accent-tint);
+}
+
+.channel-picker > button > svg {
+  width: 1rem;
+  height: 1rem;
+  color: var(--muted);
+}
+
+.channel-picked {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.channel-picked strong {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.channel-picker > button strong {
+  white-space: nowrap;
+}
+
+.channel-picker > div {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  z-index: 4;
+  width: min(21rem, calc(100vw - 5rem));
+  max-height: 60vh;
+  padding: var(--space-1);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-large);
+  background: var(--background);
+  box-shadow: var(--shadow);
+}
+
+.channel-picker > div button {
+  display: block;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+}
+
+.channel-picker > div button:hover {
+  background: var(--hover);
+}
+
+.channel-picker small {
+  display: block;
+  margin-left: 1.625rem;
+  color: var(--muted);
+}
+
+.draft-status {
+  margin-left: auto;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.content:has(> .topic-editor) {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.topic-editor,
+.topic-editor .leader {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+}
+
+html:has(.topic-editor) {
+  scroll-padding-bottom: 9rem;
+}
+
+[data-hint] {
+  position: relative;
+}
+
+.is-blank[data-hint]::before {
+  content: attr(data-hint);
+  position: absolute;
+  inset: 0 auto auto 0;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.editor-body.is-blank::before {
+  font-size: 1.0625rem;
+  line-height: 1.62;
+}
+
+#topic-title,
+#topic-text {
+  min-width: 0;
+  outline: none;
+}
+
+#topic-title {
+  cursor: text;
+}
+
+#title-left {
+  margin-bottom: var(--space-3);
+  color: var(--muted);
+}
+
+#title-left.is-over {
+  color: var(--error);
+}
+
+.topic-editor .field-error {
+  margin: 0 0 var(--space-3);
+}
+
+.editor-body {
+  flex: 1;
+  min-height: 13rem;
+  padding-bottom: var(--space-6);
+  cursor: text;
+}
+
+#topic-source {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-height: 18rem;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: none;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 1rem;
+  line-height: 1.5;
+  resize: none;
+  field-sizing: content;
+}
+
+.editor-panel {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding-block: 0.625rem 0.875rem;
+  border-top: 1px solid var(--line);
+  background: var(--background);
+}
+
+.editor-panel .field-smilies {
+  margin: 0 0 var(--space-2);
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tools span {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+
+.tools span + span {
+  margin-left: var(--space-2);
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--line);
+}
+
+.tools button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  cursor: pointer;
+}
+
+.tools button:hover:enabled {
+  background: var(--hover);
+}
+
+.tools button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.tools button:is([aria-pressed="true"], [aria-expanded="true"]) {
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+
+.tools .tool-source {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.editor-actions {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: var(--space-2);
+  margin-top: 0.625rem;
+}
+
+#drop-draft {
+  margin-right: auto;
+  color: var(--error);
+  font-size: 0.875rem;
+}
+
+.link-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: 0.625rem;
+}
+
+.link-panel input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius);
+  background: var(--background);
+  font-size: 1rem;
+}
+
+.link-panel .field-error {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 /* Admin pages */
@@ -2606,5 +3316,78 @@ a.row-name:hover,
 
   .leader .post-body {
     font-size: 1rem;
+  }
+
+  .content:has(> .comment-bar) {
+    min-height: 100dvh;
+  }
+
+  .comment-bar {
+    padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+  }
+
+  .replies {
+    margin-left: var(--space-1);
+    padding-left: var(--space-3);
+  }
+
+  .respond,
+  .replies :is(.post-body, .respond) {
+    margin-left: 0;
+  }
+
+  .respond {
+    padding-block: var(--space-1);
+  }
+
+  .content:has(> .topic-editor) {
+    min-height: 100dvh;
+  }
+
+  .content:has(> .topic-editor) .page-header {
+    position: relative;
+  }
+
+  .channel-picker {
+    margin-right: auto;
+  }
+
+  .draft-status {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    font-size: 0.75rem;
+  }
+
+  .editor-back {
+    display: none;
+  }
+
+  .editor-body.is-blank::before {
+    font-size: 1rem;
+  }
+
+  .editor-panel {
+    padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+  }
+
+  .tools .tool-source {
+    margin-left: var(--space-2);
+  }
+
+  .topic-editor > .editor-panel .editor-actions {
+    flex-wrap: wrap;
+  }
+
+  #publish {
+    flex-basis: 100%;
+  }
+
+  .page-header .new-topic {
+    padding-inline: var(--space-3);
+  }
+
+  .comment-photos a:not(:only-child) img {
+    height: 7rem;
   }
 }

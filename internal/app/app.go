@@ -48,7 +48,7 @@ func New(log *slog.Logger, db DB, mediaDir string) http.Handler {
 	profile.Routes(pages)
 	auth.Routes(pages, log, db)
 	events.Routes(router.With(loadUser, loadMenu), log, db)
-	channels.Routes(router.With(loadUser, loadMenu), log, db)
+	channels.Routes(router.With(loadUser, loadMenu), log, db, mediaDir)
 	admin.Routes(router.With(loadUser), log, db)
 	// The closed admin section answers in the same way. A different header or cookie would show that it exists.
 	router.NotFoundHandler(loadUser(http.HandlerFunc(http.NotFound)).ServeHTTP)

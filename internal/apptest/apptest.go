@@ -2,10 +2,12 @@
 package apptest
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"io"
 	"log/slog"
+	"mime/multipart"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
@@ -117,22 +119,53 @@ func Credentials(username, password string) url.Values {
 
 func (b Browser) Get(path string) (Response, string) {
 	b.t.Helper()
-	return b.do(http.MethodGet, path, "", nil)
+	return b.do(http.MethodGet, path, "", "", nil)
 }
 
 func (b Browser) Post(path, origin string, form url.Values) (Response, string) {
 	b.t.Helper()
-	return b.do(http.MethodPost, path, origin, form)
+	return b.do(http.MethodPost, path, origin, "application/x-www-form-urlencoded", strings.NewReader(form.Encode()))
 }
 
-func (b Browser) do(method, path, origin string, form url.Values) (Response, string) {
+// Photo is a file in a form.
+type Photo struct {
+	ID      string
+	Content []byte
+}
+
+// Send posts a form in the same way as the scripts of the site.
+func (b Browser) Send(path string, fields map[string]string, photos ...Photo) (Response, string) {
 	b.t.Helper()
-	req, err := http.NewRequestWithContext(b.t.Context(), method, b.URL+path, strings.NewReader(form.Encode()))
+	var body bytes.Buffer
+	form := multipart.NewWriter(&body)
+	for name, value := range fields {
+		if err := form.WriteField(name, value); err != nil {
+			b.t.Fatal(err)
+		}
+	}
+	for _, photo := range photos {
+		part, err := form.CreateFormFile("photo", photo.ID)
+		if err != nil {
+			b.t.Fatal(err)
+		}
+		if _, err := part.Write(photo.Content); err != nil {
+			b.t.Fatal(err)
+		}
+	}
+	if err := form.Close(); err != nil {
+		b.t.Fatal(err)
+	}
+	return b.do(http.MethodPost, path, b.URL, form.FormDataContentType(), &body)
+}
+
+func (b Browser) do(method, path, origin, contentType string, content io.Reader) (Response, string) {
+	b.t.Helper()
+	req, err := http.NewRequestWithContext(b.t.Context(), method, b.URL+path, content)
 	if err != nil {
 		b.t.Fatal(err)
 	}
 	if method == http.MethodPost {
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Content-Type", contentType)
 		req.Header.Set("Origin", origin)
 	}
 	resp, err := b.Client.Do(req)

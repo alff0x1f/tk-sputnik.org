@@ -110,7 +110,7 @@ templ topicPage(v topicView) {
 							@author(v.leader)
 						</div>
 						<h1>{ v.Title }</h1>
-						<div class="post-body">
+						<div class={ "post-body", templ.KV("rich", !v.leader.IsImported) }>
 							@templ.Raw(v.leader.HTML)
 						</div>
 						@connectedTopics(v.connected)
@@ -126,23 +126,23 @@ templ topicPage(v topicView) {
 					} else {
 						<div class="list-head">
 							<h2>{ strconv.Itoa(v.topic.Comments) } { plural(v.topic.Comments, "комментарий", "комментария", "комментариев") }</h2>
-							@pageNumbers("Страницы комментариев", v.pages, v.pages.url(v.pages.last)+"#"+postAnchor(v.LastPostID))
+							@pageNumbers("Страницы комментариев", v.pages, v.pages.url(v.pages.last)+"#"+postAnchor(v.LastGroupID))
 						</div>
 						<div data-page={ strconv.Itoa(v.pages.current) }>
-							for _, c := range v.comments {
-								<article id={ postAnchor(c.ID) }>
-									<div class="post-head">
-										@author(c)
-									</div>
-									<div class="post-body">
-										@templ.Raw(c.HTML)
-									</div>
-								</article>
+							for _, g := range v.groups {
+								@commentGroup(g, !v.Closed)
 							}
 						</div>
 						@nextPage(v.pages)
 					}
 				</div>
+				if !v.Closed {
+					@commentBar(v)
+				} else if v.user.ID != 0 {
+					<div class="comment-bar">
+						@newMessages(v)
+					</div>
+				}
 			</main>
 		</div>
 	}
@@ -151,6 +151,9 @@ templ topicPage(v topicView) {
 templ author(p post) {
 	@avatars.Avatar(p.Author, p.Avatar)
 	<strong>{ p.Author }</strong>
+	if p.IsNew {
+		<span class="new-dot" role="img" aria-label="Новый"></span>
+	}
 	<a class="post-date" href={ templ.URL(postURL(p.ID)) } title="Ссылка на сообщение">
 		@moment(p.CreatedAt, clubtime.FormatMoment(p.CreatedAt))
 	</a>

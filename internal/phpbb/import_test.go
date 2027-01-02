@@ -292,7 +292,8 @@ func TestImport(t *testing.T) {
 		}
 	}
 	// The user 40 is the owner. In the topic 10 they wrote the leader, and the user 2 with the same image wrote a comment.
-	for page, want := range map[string]int{"/channels/3/": 2, "/topics/10/": 3, "/profile/": 2, "/events/1/": 2} {
+	// The field for a new comment shows the owner too.
+	for page, want := range map[string]int{"/channels/3/": 2, "/topics/10/": 4, "/profile/": 2, "/events/1/": 2} {
 		if _, body := owner.Get(page); strings.Count(body, address) != want {
 			t.Errorf("%s shows %d avatars, want %d", page, strings.Count(body, address), want)
 		}
