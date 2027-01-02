@@ -1,0 +1,155 @@
+package channels
+
+import (
+	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
+	"strconv"
+)
+
+// moveTarget is a channel in the window for a move.
+type moveTarget struct {
+	channel
+	isCurrent bool
+	// warning is empty if the audience stays the same.
+	warning string
+}
+
+func moveTargets(channels []channel, currentID int64) []moveTarget {
+	var current channel
+	for _, c := range channels {
+		if c.ID == currentID {
+			current = c
+		}
+	}
+	targets := make([]moveTarget, len(channels))
+	for i, c := range channels {
+		targets[i] = moveTarget{channel: c, isCurrent: c.ID == currentID}
+		if c.AudienceKind != current.AudienceKind || c.GroupID != current.GroupID {
+			targets[i].warning = c.audienceWarning()
+		}
+	}
+	return targets
+}
+
+func (c channel) audienceName() string {
+	if c.Audience == "" {
+		return "Все"
+	}
+	return c.Audience
+}
+
+func (c channel) audienceWarning() string {
+	switch c.AudienceKind {
+	case "all":
+		return "Тему увидят все, включая гостей."
+	case "members":
+		return "Тему увидят все участники."
+	}
+	return "Тему увидят только участники группы «" + c.Audience + "» и администраторы."
+}
+
+// topicActionMenu has the notices near the menu, so «Отменить» is the next button for the keyboard.
+templ topicActionMenu(v topicView) {
+	<div class="topic-actions" data-topics={ strconv.FormatInt(v.ID, 10) } data-channel={ v.ChannelName }>
+		<details class="topic-menu">
+			<summary aria-label="Действия с темой" title="Действия с темой">
+				@icon(iconDots)
+			</summary>
+			<div>
+				if v.Deleted {
+					@actionButton("restore", iconUndo, "Восстановить")
+				} else {
+					if v.Archived {
+						@actionButton("unarchive", iconUndo, "Вернуть из архива")
+					} else {
+						if v.Pinned {
+							@actionButton("unpin", iconPin, "Открепить")
+						} else {
+							@actionButton("pin", iconPin, "Закрепить в канале")
+						}
+						if v.Closed {
+							@actionButton("open", iconUnlock, "Открыть комментарии")
+						} else {
+							@actionButton("close", iconLock, "Закрыть комментарии")
+						}
+						<hr/>
+					}
+					@dialogButton("move-dialog", iconMove, "Перенести в канал…")
+					if !v.Archived {
+						@actionButton("archive", iconArchive, "В архив")
+					}
+					@dialogButton("delete-dialog", iconTrash, "Удалить")
+				}
+			</div>
+		</details>
+		@ui.TopicNotices()
+		if !v.Deleted {
+			@deleteDialog(v.Title)
+			@moveDialog(v.targets)
+		}
+	</div>
+}
+
+templ actionButton(action, path, name string) {
+	<button type="button" data-action={ action }>
+		@icon(path)
+		{ name }
+	</button>
+}
+
+templ dialogButton(id, path, name string) {
+	<button type="button" data-dialog={ id } aria-haspopup="dialog">
+		@icon(path)
+		{ name }
+	</button>
+}
+
+templ deleteDialog(title string) {
+	<dialog id="delete-dialog" aria-labelledby="delete-heading">
+		<h2 id="delete-heading">Удалить тему?</h2>
+		<p>«{ title }»</p>
+		<p>Участники и гости больше не увидят эту тему. Администратор сможет восстановить её из списка удалённых.</p>
+		<p class="form-error" role="alert"></p>
+		<div class="dialog-buttons">
+			<button type="button" class="button" data-close>Отмена</button>
+			<button type="button" class="button button-danger" data-action="delete">Удалить</button>
+		</div>
+	</dialog>
+}
+
+templ moveDialog(targets []moveTarget) {
+	<dialog id="move-dialog" aria-labelledby="move-heading">
+		<h2 id="move-heading">Перенести в канал</h2>
+		<form autocomplete="off">
+			<div class="move-targets" role="radiogroup" aria-labelledby="move-heading">
+				for _, target := range targets {
+					<label>
+						<input
+							type="radio"
+							name="channel"
+							value={ strconv.FormatInt(target.ID, 10) }
+							data-name={ target.Name }
+							data-warning={ target.warning }
+							disabled?={ target.isCurrent }
+						/>
+						@ui.ChannelMark(target.ID)
+						<span>
+							{ target.Name }
+							<small>
+								{ target.audienceName() }
+								if target.isCurrent {
+									· тема уже здесь
+								}
+							</small>
+						</span>
+					</label>
+				}
+			</div>
+			<p class="move-warning" role="status"></p>
+			<p class="form-error" role="alert"></p>
+			<div class="dialog-buttons">
+				<button type="button" class="button" data-close>Отмена</button>
+				<button class="button button-primary" disabled>Перенести</button>
+			</div>
+		</form>
+	</dialog>
+}

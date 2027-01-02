@@ -82,11 +82,7 @@ templ channelPage(v channelView) {
 							}
 							<p class="channel-audience">
 								Кто видит:
-								if v.Audience == "" {
-									Все
-								} else {
-									{ v.Audience }
-								}
+								{ v.audienceName() }
 							</p>
 						</div>
 						if v.member {
@@ -97,8 +93,9 @@ templ channelPage(v channelView) {
 					if len(v.topics) == 0 {
 						<p>Тем пока нет.</p>
 					} else {
-						@topicList(v.Name, v.ID, v.topics, v.count, v.pages)
+						@topicList(v.Name, v.ID, v.topics, v.counts.All, v.pages)
 					}
+					@archiveLink(v.ID, v.counts.Archived)
 				</div>
 			</main>
 		</div>

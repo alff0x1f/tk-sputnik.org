@@ -10,6 +10,8 @@ import (
 
 var (
 	errClosed      = errors.New("the topic is closed")
+	errArchived    = errors.New("the topic is in the archive")
+	errDeleted     = errors.New("the topic is deleted")
 	errWrongParent = errors.New("the answered comment is not correct")
 	errUsedKey     = errors.New("the key is from a different message")
 )
@@ -24,25 +26,36 @@ type newPost struct {
 	photos                  []photo
 }
 
-// createComment also saves the photos. It returns the ID of the first copy if the same message came before.
+// createComment also saves the photos. It returns the ID of the first copy if the same message came before, in a deleted
+// topic too.
 // The error is pgx.ErrNoRows if the person cannot see the topic.
 func createComment(ctx context.Context, db DB, photosDir string, p newPost) (id int64, err error) {
 	err = pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
-		// The lock gives the IDs in the order of the commits, and the topic cannot close before the end.
-		var closed bool
-		if err := tx.QueryRow(ctx, `SELECT t.closed FROM topics t JOIN channels c ON c.id = t.channel_id
-			WHERE `+visible+" AND t.id = $2 FOR NO KEY UPDATE OF t", p.authorID, p.topicID).Scan(&closed); err != nil {
+		// The lock gives the IDs in the order of the commits, and no action can change the topic before the end.
+		var closed, archived, deleted, admin bool
+		if err := tx.QueryRow(ctx, `SELECT t.closed, t.archived_at IS NOT NULL, t.deleted_at IS NOT NULL, `+isAdmin+` FROM topics t JOIN channels c ON c.id = t.channel_id
+			WHERE `+visible+" AND t.id = $2 FOR NO KEY UPDATE OF t", p.authorID, p.topicID).Scan(&closed, &archived, &deleted, &admin); err != nil {
 			return err
 		}
 		var topicID int64
 		id, topicID, err = findSent(ctx, tx, p)
 		if err == nil && topicID != p.topicID {
+			if deleted && !admin {
+				return pgx.ErrNoRows
+			}
 			return errUsedKey
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		if closed {
+		switch {
+		case deleted && !admin:
+			return pgx.ErrNoRows
+		case deleted:
+			return errDeleted
+		case archived:
+			return errArchived
+		case closed:
 			return errClosed
 		}
 		var ok bool
@@ -108,6 +121,15 @@ func insertPost(ctx context.Context, tx pgx.Tx, p newPost) (id int64, err error)
 		return 0, fmt.Errorf("insert post: %w", err)
 	}
 	return id, nil
+}
+
+// readPosition does not check the access.
+func readPosition(ctx context.Context, db DB, id int64) (int, error) {
+	rows, err := db.Query(ctx, "SELECT "+postPosition+" FROM posts p WHERE p.id = $1", id)
+	if err != nil {
+		return 0, err
+	}
+	return pgx.CollectExactlyOneRow(rows, pgx.RowTo[int])
 }
 
 // readPost does not check the access.

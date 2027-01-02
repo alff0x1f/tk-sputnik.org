@@ -26,16 +26,19 @@ type topicRow struct {
 	ChannelName    string
 }
 
-// topicCounts has the fields in the order of the columns in countVisibleTopics.
+// topicCounts has the fields in the order of the columns in countTopics. Unanswered is a part of All.
 type topicCounts struct {
-	All, Unanswered int
+	All, Unanswered, Archived int
 }
 
 // topic has the fields in the order of the columns in findTopic.
 type topic struct {
 	ID          int64
 	Title       string
+	Pinned      bool
 	Closed      bool
+	Archived    bool
+	Deleted     bool
 	ChannelID   int64
 	ChannelName string
 	// LastGroupID is the last first-level comment, or the leader of a topic without comments.
@@ -68,36 +71,36 @@ type post struct {
 // postAuthor is the name of the author of the post p. The user u can be missing.
 const postAuthor = "coalesce(u.username, nullif(p.guest_name, ''), 'Гость')"
 
-// The queries by the ID of a channel or a topic do not check the access. Use findChannel or findTopic before them.
-
-func countTopics(ctx context.Context, db DB, channelID int64) (int, error) {
-	rows, err := db.Query(ctx, "SELECT count(*) FROM topics WHERE channel_id = $1 AND last_post_id IS NOT NULL", channelID)
-	if err != nil {
-		return 0, fmt.Errorf("count topics: %w", err)
-	}
-	count, err := pgx.CollectExactlyOneRow(rows, pgx.RowTo[int])
-	if err != nil {
-		return 0, fmt.Errorf("read the count of topics: %w", err)
-	}
-	return count, nil
-}
+// inChannel does not check the access, and the queries by the ID of a topic do not check it too. Use findChannel or
+// findTopic before them.
+const inChannel = "t.channel_id = $1"
 
 const (
 	newestFirst = "t.last_post_at DESC, t.last_post_id DESC"
 	hasOnePost  = "NOT EXISTS (SELECT FROM posts WHERE topic_id = t.id AND id < t.last_post_id)"
 )
 
-func listTopics(ctx context.Context, db DB, channelID int64, page int) ([]topicRow, error) {
-	return selectTopics(ctx, db, "t.channel_id = $1", "t.pinned DESC, "+newestFirst, channelID, page)
+// countTopics counts the topics that agree with the condition. The argument of the condition is $1.
+func countTopics(ctx context.Context, db DB, condition string, arg int64) (topicCounts, error) {
+	rows, err := db.Query(ctx, "SELECT count(*) FILTER (WHERE "+inLists+"), count(*) FILTER (WHERE "+inLists+" AND "+hasOnePost+"), count(*) FILTER (WHERE "+inArchive+`)
+		FROM topics t JOIN channels c ON c.id = t.channel_id WHERE `+condition, arg)
+	if err != nil {
+		return topicCounts{}, fmt.Errorf("count topics: %w", err)
+	}
+	counts, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[topicCounts])
+	if err != nil {
+		return topicCounts{}, fmt.Errorf("read the counts of topics: %w", err)
+	}
+	return counts, nil
 }
 
 // selectTopics returns one page of topics. The argument of the condition is $1.
 // It reads the texts and the names only for the topics of the page. Without NOT MATERIALIZED, it reads all posts.
 func selectTopics(ctx context.Context, db DB, condition, order string, arg int64, page int) ([]topicRow, error) {
 	rows, err := db.Query(ctx, `WITH t AS (
-			SELECT t.id, t.title, t.kind, t.pinned, t.closed, t.last_post_id, t.last_post_at, c.id AS channel_id, c.name AS channel_name
+			SELECT t.id, t.title, t.kind, t.pinned AND t.archived_at IS NULL AS pinned, t.closed, t.last_post_id, t.last_post_at, c.id AS channel_id, c.name AS channel_name
 			FROM topics t JOIN channels c ON c.id = t.channel_id
-			WHERE t.last_post_id IS NOT NULL AND `+condition+`
+			WHERE `+condition+`
 			ORDER BY `+order+` LIMIT $2 OFFSET $3
 		), names AS NOT MATERIALIZED (
 			SELECT p.id, p.created_at, p.excerpt, `+postAuthor+` AS author, coalesce(u.avatar, '') AS avatar FROM posts p LEFT JOIN users u ON u.id = p.author_id
@@ -118,52 +121,32 @@ func selectTopics(ctx context.Context, db DB, condition, order string, arg int64
 	return topics, nil
 }
 
-// countVisibleTopics counts the topics of all channels that the person can see.
-func countVisibleTopics(ctx context.Context, db DB, userID int64) (topicCounts, error) {
-	rows, err := db.Query(ctx, "SELECT count(*), count(*) FILTER (WHERE "+hasOnePost+`)
-		FROM topics t JOIN channels c ON c.id = t.channel_id WHERE t.last_post_id IS NOT NULL AND `+visible, userID)
-	if err != nil {
-		return topicCounts{}, fmt.Errorf("count visible topics: %w", err)
-	}
-	counts, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[topicCounts])
-	if err != nil {
-		return topicCounts{}, fmt.Errorf("read the counts of visible topics: %w", err)
-	}
-	return counts, nil
-}
-
-// listVisibleTopics returns the topics of all channels that the person can see. Pinned topics have no special place.
-func listVisibleTopics(ctx context.Context, db DB, userID int64, onlyUnanswered bool, page int) ([]topicRow, error) {
-	condition := visible
-	if onlyUnanswered {
-		condition += " AND " + hasOnePost
-	}
-	return selectTopics(ctx, db, condition, newestFirst, userID, page)
-}
-
 // findTopic returns pgx.ErrNoRows if the person cannot see the topic.
 func findTopic(ctx context.Context, db DB, userID, id int64) (topic, error) {
-	rows, err := db.Query(ctx, `SELECT t.id, t.title, t.closed, c.id, c.name, p.last_group, p.last_post, p.comments, p.groups
+	rows, err := db.Query(ctx, `SELECT t.id, t.title, t.pinned, t.closed, t.archived_at IS NOT NULL, t.deleted_at IS NOT NULL, c.id, c.name, p.last_group, p.last_post, p.comments, p.groups
 		FROM topics t JOIN channels c ON c.id = t.channel_id
 		JOIN LATERAL (
 			SELECT max(id) FILTER (WHERE parent_id IS NULL) AS last_group, max(id) AS last_post, count(*) - 1 AS comments,
 				count(*) FILTER (WHERE parent_id IS NULL) - 1 AS groups
 			FROM posts WHERE topic_id = t.id HAVING count(*) > 0
 		) p ON true
-		WHERE `+visible+" AND t.id = $2", userID, id)
+		WHERE `+visibleTopic+" AND t.id = $2", userID, id)
 	if err != nil {
 		return topic{}, err
 	}
 	return pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[topic])
 }
 
-// findPost returns the topic of the post and the count of the first-level comments up to its group. It is 0 for the leader.
+// postPosition is the count of the first-level comments up to the group of the post p. It is 0 for the leader.
+const postPosition = `(SELECT count(*) - 1 FROM posts
+	WHERE topic_id = p.topic_id AND parent_id IS NULL AND id <= coalesce(p.parent_id, p.id))`
+
+// findPost returns the topic of the post and its postPosition.
 // The error is pgx.ErrNoRows if the person cannot see the post.
 func findPost(ctx context.Context, db DB, userID, id int64) (topicID int64, position int, err error) {
-	rows, err := db.Query(ctx, `SELECT t.id, (SELECT count(*) - 1 FROM posts
-			WHERE topic_id = t.id AND parent_id IS NULL AND id <= coalesce(p.parent_id, p.id))
+	rows, err := db.Query(ctx, `SELECT t.id, `+postPosition+`
 		FROM posts p JOIN topics t ON t.id = p.topic_id JOIN channels c ON c.id = t.channel_id
-		WHERE `+visible+" AND p.id = $2", userID, id)
+		WHERE `+visibleTopic+" AND p.id = $2", userID, id)
 	if err != nil {
 		return 0, 0, err
 	}

@@ -37,13 +37,13 @@ templ topicItem(t topicRow, inChannel bool) {
 			<h2>
 				if t.Pinned && inChannel {
 					<span class="topic-mark">
-						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 7 4 4H6l4-4zM12 14v7"></path></svg>
+						@icon(iconPin)
 						<span class="sr-only">Закреплена.</span>
 					</span>
 				}
 				if t.Closed {
 					<span class="topic-mark">
-						@lock()
+						@icon(iconLock)
 						<span class="sr-only">Закрыта.</span>
 					</span>
 				}
@@ -105,18 +105,26 @@ templ topicPage(v topicView) {
 					<a class="back" href={ templ.URL(ui.ChannelURL(v.ChannelID)) }><span aria-hidden="true">‹</span> { v.ChannelName }</a>
 				}
 				<div class="thread">
+					if v.Deleted {
+						@topicNote(iconTrash, "Тема удалена. Её видят только администраторы.")
+					} else if v.Archived {
+						@topicNote(iconArchive, "Тема в архиве. Её можно читать, но новые комментарии закрыты.")
+					}
 					<article class="leader" id={ postAnchor(v.leader.ID) }>
 						<div class="post-head">
 							@author(v.leader)
+							if v.user.IsAdmin() {
+								@topicActionMenu(v)
+							}
 						</div>
 						<h1>{ v.Title }</h1>
 						<div class={ "post-body", templ.KV("rich", !v.leader.IsImported) }>
 							@templ.Raw(v.leader.HTML)
 						</div>
 						@connectedTopics(v.connected)
-						if v.Closed {
+						if v.Closed && !v.Archived && !v.Deleted {
 							<p class="topic-closed">
-								@lock()
+								@icon(iconLock)
 								Тема закрыта
 							</p>
 						}
@@ -130,13 +138,13 @@ templ topicPage(v topicView) {
 						</div>
 						<div data-page={ strconv.Itoa(v.pages.current) }>
 							for _, g := range v.groups {
-								@commentGroup(g, !v.Closed)
+								@commentGroup(g, v.canComment())
 							}
 						</div>
 						@nextPage(v.pages)
 					}
 				</div>
-				if !v.Closed {
+				if v.canComment() {
 					@commentBar(v)
 				} else if v.user.ID != 0 {
 					<div class="comment-bar">
@@ -146,6 +154,13 @@ templ topicPage(v topicView) {
 			</main>
 		</div>
 	}
+}
+
+templ topicNote(path, text string) {
+	<p class="topic-note">
+		@icon(path)
+		{ text }
+	</p>
 }
 
 templ author(p post) {
@@ -161,10 +176,6 @@ templ author(p post) {
 
 templ moment(t time.Time, text string) {
 	<time datetime={ t.In(clubtime.Zone).Format(time.RFC3339) }>{ text }</time>
-}
-
-templ lock() {
-	<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"></path></svg>
 }
 
 // pageNumbers shows the numbers only if there is more than one page. The end is the address of the last post.

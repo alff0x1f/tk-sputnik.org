@@ -45,7 +45,7 @@ func (h handler) showOld(topic bool) http.HandlerFunc {
 
 // findOld returns pgx.ErrNoRows for an unknown target, and an empty address if the person cannot see it.
 func findOld(ctx context.Context, db DB, userID int64, target phpbb.Target) (string, error) {
-	query, url := "", postURL
+	query, id, url, condition := "", "p.id", postURL, visibleTopic
 	args := []any{userID, target.ID}
 	switch target.Kind {
 	case phpbb.TargetPost:
@@ -55,11 +55,11 @@ func findOld(ctx context.Context, db DB, userID int64, target phpbb.Target) (str
 			" ORDER BY p.id LIMIT 1 OFFSET $3"
 		args = append(args, target.Start)
 	case phpbb.TargetTopic:
-		query, url = "topics p JOIN channels c ON c.id = p.channel_id WHERE p.id = "+oldTopic, topicURL
+		query, id, url = "topics t JOIN channels c ON c.id = t.channel_id WHERE t.id = "+oldTopic, "t.id", topicURL
 	case phpbb.TargetForum:
-		query, url = "channels p JOIN phpbb_forums f ON f.channel_id = p.id JOIN channels c ON c.id = p.id WHERE f.phpbb_id = $2", ui.ChannelURL
+		query, id, url, condition = "channels c JOIN phpbb_forums f ON f.channel_id = c.id WHERE f.phpbb_id = $2", "c.id", ui.ChannelURL, visible
 	}
-	rows, err := db.Query(ctx, "SELECT p.id, "+visible+" FROM "+query, args...)
+	rows, err := db.Query(ctx, "SELECT "+id+", "+condition+" FROM "+query, args...)
 	if err != nil {
 		return "", err
 	}
