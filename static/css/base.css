@@ -2235,23 +2235,8 @@ dialog h2 {
   position: relative;
 }
 
-.page-header h1:has(+ .action-menu) {
-  margin-right: 0;
-}
-
 .page-header .action-menu {
   flex: none;
-  margin-right: auto;
-}
-
-.page-header .action-menu > div {
-  right: auto;
-  left: 0;
-}
-
-.page-header .action-menu-left > div {
-  right: 0;
-  left: auto;
 }
 
 .action-menu summary {
@@ -3539,19 +3524,6 @@ a.row-name:hover,
     padding-bottom: var(--space-8);
   }
 
-  /* The menu is as wide as the header, so it is always on the screen. */
-  .page-header {
-    position: relative;
-  }
-
-  .page-header .action-menu {
-    position: static;
-  }
-
-  .page-header .action-menu > div {
-    right: 0;
-  }
-
   .page-header h1 {
     overflow: hidden;
     font-size: 1.3125rem;
@@ -3883,7 +3855,7 @@ a.row-name:hover,
 
   /* Without this, the title «Обсуждения» is not complete. */
   .page-header:has(.new-topic) .action-menu {
-    margin-left: calc(-1 * var(--space-2));
+    margin-inline: calc(-1 * var(--space-1));
   }
 
   .page-header:has(.action-menu) .new-topic {

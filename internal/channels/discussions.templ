@@ -9,8 +9,8 @@ templ discussionsPage(v discussionsView) {
 			<main class="content content-wide">
 				@ui.PageHeader(ui.TopicsPath) {
 					<h1>Обсуждения</h1>
-					@sortMenu(discussionsFilter(v.unanswered), v.canSort)
 					@newTopicButton(0)
+					@sortMenu(discussionsFilter(v.unanswered), v.canSort)
 				}
 				<nav class="tabs" aria-label="Списки тем">
 					@tab(discussionsName(false), discussionsURL(false), v.counts.All, !v.unanswered)

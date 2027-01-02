@@ -14,7 +14,7 @@ import (
 	"strconv"
 )
 
-// actionMenu is the menu «⋯» next to the title of a page. The children are its items. It opens without JavaScript too.
+// actionMenu is the menu «⋯» at the right side of the header. The children are its items. It opens without JavaScript too.
 func actionMenu(name string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

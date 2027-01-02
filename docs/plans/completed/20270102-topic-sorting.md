@@ -32,7 +32,7 @@ undo it.
 
 ### The mode
 
-- A menu «⋯» is next to the title in a channel, in «Обсуждения», in the archive of a channel and in the archive of all
+- A menu «⋯» is at the right side of the header in a channel, in «Обсуждения», in the archive of a channel and in the archive of all
   channels. It looks and works as the menu on the topic page. The item «Выбрать темы» opens the mode. Only admins see this
   item, and an empty list does not have it.
 - On a channel page, members also have the item «Показывать в боковом меню» or «Убрать из бокового меню» there, also when
