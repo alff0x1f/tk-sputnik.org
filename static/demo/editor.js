@@ -788,6 +788,7 @@ function renderNewTopic(topic) {
     </article>
     <div class="comments-head"><h2>${commentCount(topic.replies.length)}</h2></div>
     ${topic.replies.map(reply => `<article>${meta(reply)}<div class="post-body"><p>${escapeText(reply.text)}</p></div></article>`).join('')}`;
+  showTopicState(topic);
   $('#compose').onclick = () => {
     show('Новый комментарий', `<form class="composer">
       <textarea required maxlength="5000" aria-label="Комментарий" placeholder="Напишите комментарий…"></textarea>

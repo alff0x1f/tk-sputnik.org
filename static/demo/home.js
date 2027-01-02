@@ -32,7 +32,13 @@ const paths = {
   smiley:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 14q4 5 8 0M9 9h.01M15 9h.01',
   reply:'M5 4v7q0 4 4 4h10M15 11l4 4-4 4',
   undo:'M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10H9',
-  redo:'M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h5'
+  redo:'M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h5',
+  archive:'M3 4h18v5H3zM5 9v11h14V9M10 13h4',
+  trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
+  dots:'M5 12h.01M12 12h.01M19 12h.01',
+  pin:'M9 3h6l-1 7 4 4H6l4-4zM12 14v7',
+  lock:'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  unlock:'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 6.8-1.2'
 };
 const icon = key => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[key]}"/></svg>`;
 document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.dataset.icon));
@@ -156,17 +162,19 @@ holdComments();
 // A page with a lock cannot stay in memory for the Back button.
 addEventListener('pagehide', () => leaveComments());
 posts.splice(4, 0, demoTopic);
-const newTopicFromKey = key => posts.find(post => post.key && post.key === key);
+const newTopicFromKey = key => [...posts, ...oldTopics].find(post => post.key && post.key === key);
 function toggleSaved(post) {
   post.saved = !post.saved;
   if (post === demoTopic) sessionStorage.setItem('club:1294:saved', post.saved);
 }
 // Keep forum activity separate from the chronological club feed.
-const topics = [demoTopic, ...posts.filter(post => post.type === 'chat' && post !== demoTopic)];
+const topics = [demoTopic, ...posts.filter(post => post.type === 'chat' && post !== demoTopic), ...oldTopics];
 const dialog = $('dialog');
+loadTopicStates();
 function show(title, html) {
   $('#heading').textContent = title;
   $('#content').innerHTML = html;
+  dialog.querySelector('.topic-menu')?.remove();
   dialog.showModal();
 }
 $('#close').onclick = () => dialog.close();
@@ -253,6 +261,7 @@ addEventListener('pageshow', event => {
   if (!event.persisted) return;
   holdComments();
   profile = readProfile();
+  loadTopicStates();
   if (feed) fillDemoTopic();
   updateAccount();
 });
@@ -275,7 +284,7 @@ function matchesSearch(post) {
 function renderChannels() {
   const search = query.value.trim().toLowerCase();
   const matches = channelInfo.map(({name, description}, id) => {
-    const threads = topics.filter(post => post.channel === id);
+    const threads = topics.filter(post => post.channel === id && isLive(post));
     return {id, name, description, latest: threads[0], count: threads.length,
       unread: threads.filter(post => post.unread).length};
   }).filter(item => (item.name + ' ' + item.description).toLowerCase().includes(search));
@@ -344,7 +353,7 @@ function topicCells(post, category) {
   const count = post.replyCount ?? post.replies.length;
   const about = document.createElement('div');
   about.className = 'topic-about';
-  const title = button(`${escapeText(post.title)}${post.unread ? '&ensp;' + newReplies(post.unread) : ''}`, () => discussion(post));
+  const title = button(`${topicMarks(post)}${escapeText(post.title)}${post.unread ? '&ensp;' + newReplies(post.unread) : ''}`, () => discussion(post));
   title.className = 'topic-title';
   const author = document.createElement('div');
   author.className = 'topic-author';
@@ -367,7 +376,8 @@ function topicCells(post, category) {
 }
 
 function renderTopics() {
-  const scoped = topics.filter(post => (filter === 'chat' || post.channel === filter) && matchesSearch(post));
+  const scoped = topics.filter(post => isLive(post) && (filter === 'chat' || post.channel === filter) && matchesSearch(post));
+  if (filter !== 'chat') scoped.sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
   const groups = [
     ['Все темы', scoped],
     ['Непрочитанные', scoped.filter(post => post.unread)],
@@ -379,30 +389,17 @@ function renderTopics() {
       render();
     }, tab === label));
     if (tab !== label) continue;
-    for (const post of items) {
-      const row = document.createElement('div');
-      row.className = 'topic';
-      const category = button(channelMark(post.channel) + channels[post.channel], () => select(post.channel));
-      category.className = 'category';
-      const save = button(icon('bookmark'), () => {
-        toggleSaved(post);
-        save.setAttribute('aria-pressed', post.saved);
-      });
-      save.className = 'save-topic';
-      save.setAttribute('aria-label', 'Сохранить тему «' + post.title + '»');
-      save.setAttribute('aria-pressed', !!post.saved);
-      row.append(...topicCells(post, category), save);
-      feed.append(row);
-    }
-    if (!items.length) feed.textContent = query.value ? 'По запросу ничего не найдено.' :
-      label === 'Непрочитанные' ? 'Все темы прочитаны.' : 'Тем без ответов нет.';
+    topicList(items, label === 'Непрочитанные' ? 'Все темы прочитаны.' : label === 'Без ответов' ? 'Тем без ответов нет.' : 'Тем пока нет.');
   }
+  if (isAdmin() && !picked && scoped.length) $('#tabs').append(pickButton());
+  archiveLinks(filter === 'chat' ? undefined : filter);
+  endOfList();
 }
 
 function updateChannelCounts() {
   document.querySelectorAll('#channels small').forEach((el, i) => {
     el.parentElement.hidden = !menuChannels.has(i);
-    el.textContent = topics.filter(topic => topic.channel === i).length;
+    el.textContent = topics.filter(topic => topic.channel === i && isLive(topic)).length;
   });
 }
 
@@ -419,14 +416,19 @@ function render() {
     renderVideoPeople(watching, video);
     return;
   }
+  if (!isAdmin()) stopPicking();
+  const archive = archiveFromKey(filter);
   const newTopic = newTopicFromKey(filter);
   const article = filter === 'new-topic' || !!newTopic;
   $('main').classList.toggle('thread', article);
   $('main').classList.toggle('writing', filter === 'new-topic');
+  $('main').classList.remove('read-only', 'gone');
+  document.querySelector('main>.missing')?.remove();
+  $('#new').hidden = !!archive;
   $('#crumbs').hidden = !article;
   $('#crumbs').replaceChildren();
   const task = taskFromKey(filter);
-  $('h1').textContent = filter === 'channels' ? 'Все каналы' : task ? sections.check : video ? sections.video : sections[filter] || channels[filter];
+  $('h1').textContent = filter === 'channels' ? 'Все каналы' : archive ? (archive.deleted ? 'Удалённые темы' : 'Архив') : task ? sections.check : video ? sections.video : sections[filter] || channels[filter];
   $('#tabs').replaceChildren();
   if (filter === 'home') {
     for (const name of ['Свежее','Обсуждения','Из чатов']) {
@@ -435,7 +437,7 @@ function render() {
   }
   feed.replaceChildren();
   updateChannelCounts();
-  const forum = filter === 'channels' || filter === 'chat' || typeof filter === 'number';
+  const forum = filter === 'channels' || !!archive || filter === 'chat' || typeof filter === 'number';
   $('.layout').classList.toggle('forum', forum);
   const schedule = filter === 'calendar';
   $('.layout').classList.toggle('schedule', schedule);
@@ -491,10 +493,12 @@ function render() {
   }
   if (forum) {
     query.placeholder = query.ariaLabel = 'Поиск по темам, ответам и авторам';
-    renderTopics();
+    if (archive) renderArchive(archive);
+    else renderTopics();
     return;
   }
-  for (const post of posts) {
+  for (const post of filter === 'saved' ? [...posts, ...oldTopics] : posts) {
+    if (post.deleted || post.archived && filter !== 'saved') continue;
     if (filter === 'saved' ? !post.saved : filter !== 'home' && filter !== post.channel && filter !== post.type) continue;
     if (tab === 'Обсуждения' && post.type !== 'chat' || tab === 'Из чатов' && !post.source) continue;
     const author = authorName(post);
@@ -562,8 +566,14 @@ function discussion(post) {
   show(post.title, `<small>${escapeText(authorName(post))} · ${channelMark(post.channel)}${channels[post.channel]}${post.source ? ' · ' + post.source : ''}</small>
     <p>${escapeText(post.text)}</p>
     ${post.replies.map(r => '<p class="reply"><strong>'+escapeText(authorName(r))+'</strong><br>'+escapeText(r.text)+'</p>').join('')}
-    <form><textarea required placeholder="Ваш ответ" aria-label="Ваш ответ"></textarea>
-    <button class="primary">Ответить</button></form>`);
+    ${canComment(post) ? `<form><textarea required placeholder="Ваш ответ" aria-label="Ваш ответ"></textarea>
+    <button class="primary">Ответить</button></form>` : ''}`);
+  if (!isLive(post)) $('#content').prepend(topicNote(post));
+  else if (post.closed) $('#content').append(closedNote());
+  if (isAdmin()) {
+    $('#close').before(topicMenu(post));
+  }
+  if (!canComment(post)) return;
   dialog.querySelector('form').onsubmit = e => {
     e.preventDefault();
     const text = dialog.querySelector('textarea').value.trim();
@@ -685,6 +695,7 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape') closeMenu(); 
 document.addEventListener('click', e => { if(!e.target.closest('#side,#menu')) closeMenu(); });
 function select(key) {
   closeMenu();
+  stopPicking();
   if (key === 'articles') {
     location.assign($('.brand').href + 'articles/');
     return;
@@ -695,7 +706,8 @@ function select(key) {
   }
   const forum = key === 'chat' || typeof key === 'number';
   const article = key === 'new-topic' || !!newTopicFromKey(key);
-  const hash = article ? '#' + key : forum ? (key === 'chat' ? '#forum' : '#forum-' + key) :
+  const archive = archiveFromKey(key);
+  const hash = article || archive ? '#' + key : forum ? (key === 'chat' ? '#forum' : '#forum-' + key) :
     key === 'check' ? '#tasks' : typeof key === 'string' && /^(task|video)-/.test(key) ? '#' + key :
     ['channels','calendar','photo','video','members','saved'].includes(key) ? '#' + key : '';
   if (!feed) {
@@ -714,7 +726,7 @@ function select(key) {
   }
   query.hidden = !hash || key === 'saved' || key === 'calendar' || article || !!taskFromKey(key) || !!videoFromKey(key);
   $('#feature').hidden = $('#mobileEvents').hidden = key !== 'home';
-  const current = article ? 'chat' : taskFromKey(key) ? 'check' : videoFromKey(key) ? 'video' : String(key);
+  const current = archive ? String(archive.channel ?? 'chat') : article ? 'chat' : taskFromKey(key) ? 'check' : videoFromKey(key) ? 'video' : String(key);
   document.querySelectorAll('#side button').forEach(b => b.setAttribute('aria-current', b.dataset.key === current));
   render();
   window.scrollTo(0,0);
@@ -765,6 +777,7 @@ function restoreSection() {
   if (videoFromKey(section)) return select(section);
   if (section.startsWith('video-')) history.replaceState({key:'video'}, '', '#video');
   if (section === 'video' || section.startsWith('video-')) return restoreVideos();
+  if (archiveFromKey(section)) return select(section);
   const category = channels.findIndex((_, i) => section === 'forum-' + i);
   if (category >= 0) return select(category);
   select(['channels','calendar','photo','video','members','saved'].includes(section) ? section : history.state?.key ?? 'home');
@@ -783,6 +796,8 @@ if (feed) {
   $('#sections [data-key="chat"]').setAttribute('aria-current', 'true');
   const topicChannel = $('.thread header nav a:last-child');
   topicChannel.insertAdjacentHTML('afterbegin', channelMark(demoTopic.channel));
+  showTopicState();
+  document.addEventListener('profile-change', () => showTopicState());
   const authors = $('#all-authors');
   if (authors) authors.onclick = () => {
     const expand = authors.getAttribute('aria-expanded') === 'false';
