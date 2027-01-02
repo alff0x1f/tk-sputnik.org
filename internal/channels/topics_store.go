@@ -25,7 +25,7 @@ type topicRow struct {
 	Comments       int
 	ChannelID      int64
 	ChannelName    string
-	// Audience is only in the mode «Разобрать». It is not from the query.
+	// Audience is only in the mode «Выбрать темы». It is not from the query.
 	Audience string `db:"-"`
 }
 

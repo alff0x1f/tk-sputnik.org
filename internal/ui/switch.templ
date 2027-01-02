@@ -11,7 +11,8 @@ func ReadMenuSwitch(form url.Values) (on, ok bool) {
 	return action == "add", action == "add" || action == "remove"
 }
 
-func menuAction(on bool) string {
+// MenuAction returns the value of «action» that changes the state.
+func MenuAction(on bool) string {
 	if on {
 		return "remove"
 	}
@@ -23,7 +24,7 @@ func menuAction(on bool) string {
 templ MenuSwitch(address, channelName string, on bool) {
 	<form class="menu-switch" method="post" action={ templ.URL(address) }>
 		{ children... }
-		<button role="switch" aria-checked={ strconv.FormatBool(on) } aria-label={ "В меню · " + channelName } name="action" value={ menuAction(on) }>
+		<button role="switch" aria-checked={ strconv.FormatBool(on) } aria-label={ "В меню · " + channelName } name="action" value={ MenuAction(on) }>
 			В меню
 			<span class="switch-track" aria-hidden="true"></span>
 		</button>

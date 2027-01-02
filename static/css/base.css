@@ -2229,7 +2229,32 @@ dialog h2 {
   margin-left: auto;
 }
 
-.topic-menu summary {
+/* The menu «⋯» of a topic or of a list */
+
+.action-menu {
+  position: relative;
+}
+
+.page-header h1:has(+ .action-menu) {
+  margin-right: 0;
+}
+
+.page-header .action-menu {
+  flex: none;
+  margin-right: auto;
+}
+
+.page-header .action-menu > div {
+  right: auto;
+  left: 0;
+}
+
+.page-header .action-menu-left > div {
+  right: 0;
+  left: auto;
+}
+
+.action-menu summary {
   display: grid;
   place-items: center;
   width: 2.5rem;
@@ -2239,22 +2264,22 @@ dialog h2 {
   cursor: pointer;
 }
 
-.topic-menu summary::-webkit-details-marker {
+.action-menu summary::-webkit-details-marker {
   display: none;
 }
 
-.topic-menu summary:hover,
-.topic-menu[open] summary {
+.action-menu summary:hover,
+.action-menu[open] summary {
   background: var(--hover);
 }
 
-.topic-menu summary svg {
+.action-menu summary svg {
   width: 1.375rem;
   height: 1.375rem;
   stroke-width: 3.5;
 }
 
-.topic-menu > div {
+.action-menu > div {
   position: absolute;
   top: calc(100% + var(--space-1));
   right: 0;
@@ -2266,7 +2291,7 @@ dialog h2 {
   box-shadow: var(--shadow);
 }
 
-.topic-menu button {
+.action-menu :is(a, button) {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -2276,17 +2301,19 @@ dialog h2 {
   border: 0;
   border-radius: var(--radius);
   background: none;
+  color: inherit;
   font-size: 0.875rem;
   text-align: left;
+  text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
 }
 
-.topic-menu button:hover {
+.action-menu :is(a, button):hover {
   background: var(--hover);
 }
 
-.topic-menu hr {
+.action-menu hr {
   margin: var(--space-2);
   border: 0;
   border-top: 1px solid var(--line);
@@ -2464,40 +2491,7 @@ dialog h2 {
   color: var(--accent);
 }
 
-/* The mode «Разобрать» */
-
-.sort-button {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--accent);
-}
-
-.sort-button svg {
-  width: 1rem;
-  height: 1rem;
-}
-
-.tabs-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  border-bottom: 1px solid var(--line);
-}
-
-.tabs-line .tabs {
-  border: 0;
-}
-
-.tabs-line .sort-button {
-  padding-block: var(--space-1);
-}
-
-.archive-head .sort-button {
-  margin-top: var(--space-3);
-}
+/* The mode «Выбрать темы» */
 
 .sort-tools,
 .sort-filters {
@@ -3545,6 +3539,19 @@ a.row-name:hover,
     padding-bottom: var(--space-8);
   }
 
+  /* The menu is as wide as the header, so it is always on the screen. */
+  .page-header {
+    position: relative;
+  }
+
+  .page-header .action-menu {
+    position: static;
+  }
+
+  .page-header .action-menu > div {
+    right: 0;
+  }
+
   .page-header h1 {
     overflow: hidden;
     font-size: 1.3125rem;
@@ -3671,23 +3678,6 @@ a.row-name:hover,
 
   .sorting .topic-last {
     grid-column: 2;
-  }
-
-  .channel-about:has(.sort-button) {
-    flex-wrap: wrap;
-  }
-
-  .channel-about:has(.sort-button) .channel-data {
-    flex-basis: 100%;
-  }
-
-  .channel-about .sort-button {
-    margin-left: auto;
-    padding-inline: var(--space-2);
-  }
-
-  .channel-about .sort-button svg {
-    display: none;
   }
 
   .sort-filters {
@@ -3889,6 +3879,19 @@ a.row-name:hover,
 
   .page-header .new-topic {
     padding-inline: var(--space-3);
+  }
+
+  /* Without this, the title «Обсуждения» is not complete. */
+  .page-header:has(.new-topic) .action-menu {
+    margin-left: calc(-1 * var(--space-2));
+  }
+
+  .page-header:has(.action-menu) .new-topic {
+    padding-inline: var(--space-2);
+  }
+
+  .page-header:has(.action-menu):has(.new-topic) h1 {
+    font-size: 1.1875rem;
   }
 
   .comment-photos a:not(:only-child) img {

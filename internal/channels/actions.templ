@@ -64,7 +64,7 @@ func (c channel) audienceWarning(topics string) string {
 // topicActionMenu has the notices near the menu, so «Отменить» is the next button for the keyboard.
 templ topicActionMenu(v topicView) {
 	<div class="topic-actions" data-topics={ strconv.FormatInt(v.ID, 10) } data-channel={ v.ChannelName }>
-		<details class="topic-menu">
+		<details class="action-menu">
 			<summary aria-label="Действия с темой" title="Действия с темой">
 				@icon(iconDots)
 			</summary>

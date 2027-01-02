@@ -1,4 +1,4 @@
-// The mode «Разобрать»: the filters and the selection of many topics.
+// The mode «Выбрать темы»: the filters and the selection of many topics.
 import {plural} from './compose.js';
 import {act, countTopics, isKeyboard, openDialog} from './topic-actions.js';
 

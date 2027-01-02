@@ -1,6 +1,7 @@
 // The actions of admins on topics, and the notice with the undo. The page loads again after each action.
 // This import also loads the page again when it comes from the memory of the browser.
 import {plural} from './compose.js';
+import './action-menu.js';
 
 const noticeTime = 10000;
 const answerTimeout = 30000;
@@ -29,7 +30,7 @@ const manyMessages = {
 
 const notices = document.querySelector('.notices');
 const {address, user} = notices.dataset;
-const menu = document.querySelector('.topic-menu');
+const menu = document.querySelector('.action-menu');
 const moveDialog = document.getElementById('move-dialog');
 let busy = false;
 let errorNotice;
@@ -39,7 +40,7 @@ export const countTopics = n => `${n} ${plural(n, 'тема', 'темы', 'те�
 const message = (action, channel) => count =>
   count === 1 ? messages[action](channel) : `${manyMessages[action](channel)}: ${countTopics(count)}`;
 
-// The mode «Разобрать» can have a scope in place of the IDs. It is the fields for all topics of a list.
+// The mode «Выбрать темы» can have a scope in place of the IDs. It is the fields for all topics of a list.
 function topicsOf(element) {
   const {topics, scope} = element.closest('[data-topics]').dataset;
   return scope ? Object.fromEntries(new URLSearchParams(scope)) : {topics};
@@ -153,8 +154,6 @@ export function act(action, button, byKeyboard) {
 
 document.addEventListener('click', event => {
   const target = event.target;
-  if (menu && !menu.contains(target)) menu.open = false;
-
   const opener = target.closest('[data-dialog]');
   if (opener) {
     if (menu) menu.open = false;
@@ -173,20 +172,11 @@ document.addEventListener('click', event => {
   act(button.dataset.action, button, byKeyboard);
 });
 
-menu?.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || !menu.open) return;
-  menu.open = false;
-  menu.querySelector('summary').focus();
-});
-menu?.addEventListener('focusout', event => {
-  if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false;
-});
-
 if (moveDialog) {
   const form = moveDialog.querySelector('form');
   const submit = form.querySelector('.button-primary');
   const picked = () => form.querySelector('input:checked');
-  // In the mode «Разобрать», each channel has its warning, and the page knows the audiences of the selected topics.
+  // In the mode «Выбрать темы», each channel has its warning, and the page knows the audiences of the selected topics.
   const warning = ({warning: text, audience}) => {
     const {audiences} = moveDialog.closest('[data-topics]').dataset;
     return audiences === undefined || audiences.split(' ').some(other => other !== audience) ? text : '';

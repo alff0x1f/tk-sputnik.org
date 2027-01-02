@@ -5,10 +5,32 @@ import (
 	"strconv"
 )
 
-templ sortButton(filter topicFilter) {
-	<a class="button sort-button" href={ templ.URL(filter.url()) }>
+// actionMenu is the menu «⋯» next to the title of a page. The children are its items. It opens without JavaScript too.
+templ actionMenu(name string) {
+	<details class="action-menu">
+		<summary aria-label={ name } title={ name }>
+			@icon(iconDots)
+		</summary>
+		<div>
+			{ children... }
+		</div>
+	</details>
+	<script type="module" src="/static/js/action-menu.js"></script>
+}
+
+// sortMenu has only the way to the mode, so a list that cannot open the mode has no menu.
+templ sortMenu(filter topicFilter, canSort bool) {
+	if canSort {
+		@actionMenu("Действия со списком") {
+			@sortItem(filter)
+		}
+	}
+}
+
+templ sortItem(filter topicFilter) {
+	<a href={ templ.URL(filter.url()) }>
 		@icon(iconCheck)
-		Разобрать
+		Выбрать темы
 	</a>
 }
 

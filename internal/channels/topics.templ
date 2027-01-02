@@ -31,7 +31,7 @@ templ topicList(name string, channelID int64, topics []topicRow, count int, p pa
 }
 
 // topicItem shows the pin only in a channel, because only there a pinned topic is above the others.
-// In the mode «Разобрать», the title is the label of a checkbox, and the row has no links.
+// In the mode «Выбрать темы», the title is the label of a checkbox, and the row has no links.
 templ topicItem(t topicRow, inChannel, isSorting bool) {
 	{{ id := strconv.FormatInt(t.ID, 10) }}
 	<section class="topic" id={ "topic-" + id }>

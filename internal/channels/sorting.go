@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	// A list with the parameter «mode» is the mode «Разобрать», in which admins change many topics at once.
+	// A list with the parameter «mode» is the mode «Выбрать темы», in which admins change many topics at once.
 	modeParam    = "mode"
 	modeSort     = "sort"
 	topicsInSort = 100
@@ -30,7 +30,7 @@ const (
 	hasFewPosts = "(SELECT count(*) FROM posts WHERE topic_id = t.id) <= 2"
 )
 
-// topicFilter selects the topics of one list for the mode «Разобрать».
+// topicFilter selects the topics of one list for the mode «Выбрать темы».
 type topicFilter struct {
 	// channelID is 0 for all channels.
 	channelID int64
@@ -154,7 +154,7 @@ func (f topicFilter) order() string {
 	return newestFirst
 }
 
-// sortTopics shows a list in the mode «Разобрать». The filter has the channel and the part of the list.
+// sortTopics shows a list in the mode «Выбрать темы». The filter has the channel and the part of the list.
 func (h handler) sortTopics(w http.ResponseWriter, r *http.Request, list topicFilter, title string) {
 	user, _ := auth.CurrentUser(r.Context())
 	query, err := url.ParseQuery(r.URL.RawQuery)

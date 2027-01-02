@@ -13,11 +13,17 @@ import (
 )
 
 var (
-	sortLink   = regexp.MustCompile(`<a class="button sort-button" href="([^"]*)">`)
+	listMenu   = regexp.MustCompile(`(?s)<details class="action-menu">(.*?)</details>`)
+	menuItem   = regexp.MustCompile(`(?s)<(?:a href|button name="action" value)="([^"]*)">\s*<svg.*?</svg>\s*([^<]*?)\s*</`)
 	sortName   = regexp.MustCompile(`<label for="pick-\d+">([^<]*)</label>`)
 	sortYear   = regexp.MustCompile(`<option value="\d+"(?: (selected))?>(\d+) и раньше · (\d+)</option>`)
 	sortChoice = regexp.MustCompile(`<option value="\w*" selected>([^<]*)</option>`)
 )
+
+// listActions returns the items of the menu «⋯», or nothing if the page has no menu.
+func listActions(body string) string {
+	return html.UnescapeString(texts(menuItem, strings.Join(listMenu.FindAllString(body, -1), "")))
+}
 
 const noSuchTopics = "Нет тем с такими условиями."
 
@@ -25,9 +31,12 @@ func TestSortingAccess(t *testing.T) {
 	t.Parallel()
 	pool, _, p := start(t)
 	lists := []string{"/channels/1/", "/topics/", "/channels/1/archive/", "/topics/archive/"}
-	for _, list := range lists {
-		if _, body := p.admin.Get(list); strings.Contains(body, "Разобрать") {
-			t.Errorf("%s: an empty list has the button", list)
+	const inMenu = "remove Убрать из бокового меню"
+	for i, list := range lists {
+		_, body := p.admin.Get(list)
+		expect(t, "menu of the empty list "+list, listActions(body), []string{inMenu, "", "", ""}[i])
+		if strings.Count(body, "action-menu") > 0 && i > 0 {
+			t.Errorf("%s: an empty menu", list)
 		}
 		resp, body := p.admin.Get(list + "?mode=sort")
 		expectStatus(t, "empty "+list, resp, http.StatusOK)
@@ -50,14 +59,24 @@ func TestSortingAccess(t *testing.T) {
 		list := lists[i]
 		address := list + "?mode=sort"
 		for name, b := range map[string]apptest.Browser{"guest": p.guest, "member": p.member, "insider": p.insider} {
-			if _, body := b.Get(list); strings.Contains(body, "Разобрать") {
-				t.Errorf("%s: a %s has the button", list, name)
+			_, body := b.Get(list)
+			actions := ""
+			if i == 0 && name != "guest" {
+				actions = inMenu
+			}
+			expect(t, name+": menu of "+list, listActions(body), actions)
+			if actions == "" && strings.Contains(body, "action-menu") {
+				t.Errorf("%s: a %s has an empty menu", list, name)
 			}
 			resp, _ := b.Get(address)
 			expectStatus(t, name+" "+address, resp, http.StatusNotFound)
 		}
 		_, body := p.admin.Get(list)
-		expect(t, list+" button", texts(sortLink, body), address)
+		actions := address + " Выбрать темы"
+		if i == 0 {
+			actions = inMenu + ", " + actions
+		}
+		expect(t, "menu of "+list, listActions(body), actions)
 		_, body = p.admin.Get(address)
 		expect(t, address, texts(sortName, body), want)
 		if strings.Contains(body, `href="/topics/1/"`) || strings.Contains(body, "pages.js") || !strings.Contains(body, `href="`+list+`">Готово</a>`) {
@@ -70,7 +89,7 @@ func TestSortingAccess(t *testing.T) {
 		}
 	}
 	_, body := p.admin.Get("/topics/?filter=unanswered")
-	expect(t, "button of the unanswered topics", texts(sortLink, body), "/topics/?mode=sort&amp;replies=0")
+	expect(t, "menu of the unanswered topics", listActions(body), "/topics/?mode=sort&replies=0 Выбрать темы")
 	resp, _ := p.admin.Get("/channels/4/?mode=sort")
 	expectStatus(t, "hidden channel", resp, http.StatusNotFound)
 }

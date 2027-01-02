@@ -170,7 +170,7 @@ func topicList(name string, channelID int64, topics []topicRow, count int, p pag
 }
 
 // topicItem shows the pin only in a channel, because only there a pinned topic is above the others.
-// In the mode «Разобрать», the title is the label of a checkbox, and the row has no links.
+// In the mode «Выбрать темы», the title is the label of a checkbox, and the row has no links.
 func topicItem(t topicRow, inChannel, isSorting bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
