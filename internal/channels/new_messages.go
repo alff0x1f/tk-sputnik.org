@@ -87,14 +87,10 @@ func (h handler) saveSeen(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "wrong form", http.StatusBadRequest)
 		return
 	}
-	var ids []int64
-	for value := range strings.FieldsSeq(r.PostForm.Get("ids")) {
-		id, err := strconv.ParseInt(value, 10, 64)
-		if err != nil {
-			http.Error(w, "wrong ID", http.StatusBadRequest)
-			return
-		}
-		ids = append(ids, id)
+	ids, err := parseIDs(r.PostForm.Get("ids"))
+	if err != nil {
+		http.Error(w, "wrong ID", http.StatusBadRequest)
+		return
 	}
 	if _, err := findTopic(r.Context(), h.db, user.ID, topicID); err != nil {
 		h.failFind(w, r, "topic", err)

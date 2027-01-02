@@ -10,9 +10,11 @@ const (
 	// ArticlesPath is the page with the articles of all channels.
 	ArticlesPath = "/articles/"
 	// TopicsPath is the page with the topics of all channels, and the start of the address of each topic.
-	TopicsPath    = "/topics/"
-	channelsPath  = "/channels/"
-	channelColors = 5
+	TopicsPath = "/topics/"
+	// TopicActionsPath accepts the actions of admins.
+	TopicActionsPath = TopicsPath + "actions"
+	channelsPath     = "/channels/"
+	channelColors    = 5
 )
 
 // MenuChannel is a link to a channel in the side menu of the public pages.

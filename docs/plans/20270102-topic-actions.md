@@ -144,10 +144,10 @@ button «Восстановить» can wait for task 3.
 
 The request `POST /topics/actions` with all actions, their opposites and the errors.
 
-- [ ] The owner and admins can do each action, and guests and members get 404
-- [ ] Each action and then its opposite give the same state as before, also for pinned topics and for a move from different channels
-- [ ] The answer has only the topics that changed, and a failed request changes nothing
-- [ ] The undo of a move does not touch a topic that moved again later
+- [x] The owner and admins can do each action, and guests and members get 404
+- [x] Each action and then its opposite give the same state as before, also for pinned topics and for a move from different channels
+- [x] The answer has only the topics that changed, and a failed request changes nothing
+- [x] The undo of a move does not touch a topic that moved again later
 
 ### Task 3: Admins use the actions in the browser
 

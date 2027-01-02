@@ -40,6 +40,9 @@ type problem struct {
 
 func (p problem) Error() string { return p.text }
 
+// errOtherUser is for a page that was open when a different member logged in on the same computer.
+var errOtherUser = problem{http.StatusConflict, "Вы вошли под другим именем. Обновите страницу."}
+
 func invalid(format string, args ...any) error {
 	return problem{http.StatusUnprocessableEntity, fmt.Sprintf(format, args...)}
 }
@@ -120,9 +123,8 @@ func readMessage(w http.ResponseWriter, r *http.Request, user auth.User) error {
 	if err := readForm(w, r); err != nil {
 		return err
 	}
-	// A page can stay open after a different member logs in on the same computer.
 	if r.PostForm.Get("user") != strconv.FormatInt(user.ID, 10) {
-		return problem{http.StatusConflict, "Вы вошли под другим именем. Обновите страницу."}
+		return errOtherUser
 	}
 	if !sendKey.MatchString(r.PostForm.Get("key")) {
 		return problem{http.StatusBadRequest, "Сообщение пришло с ошибкой. Обновите страницу и отправьте его ещё раз."}
