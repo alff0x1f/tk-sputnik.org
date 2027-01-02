@@ -88,6 +88,9 @@ templ channelPage(v channelView) {
 						if v.member {
 							@ui.MenuSwitch(menuURL(v.ID), v.Name, v.InMenu)
 						}
+						if v.canSort {
+							@sortButton(topicFilter{channelID: v.ID})
+						}
 						@newTopicButton(v.ID)
 					</div>
 					if len(v.topics) == 0 {

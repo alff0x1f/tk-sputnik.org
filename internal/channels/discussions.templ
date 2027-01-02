@@ -11,10 +11,15 @@ templ discussionsPage(v discussionsView) {
 					<h1>Обсуждения</h1>
 					@newTopicButton(0)
 				}
-				<nav class="tabs" aria-label="Списки тем">
-					@tab(discussionsName(false), discussionsURL(false), v.counts.All, !v.unanswered)
-					@tab(discussionsName(true), discussionsURL(true), v.counts.Unanswered, v.unanswered)
-				</nav>
+				<div class="tabs-line">
+					<nav class="tabs" aria-label="Списки тем">
+						@tab(discussionsName(false), discussionsURL(false), v.counts.All, !v.unanswered)
+						@tab(discussionsName(true), discussionsURL(true), v.counts.Unanswered, v.unanswered)
+					</nav>
+					if v.canSort {
+						@sortButton(discussionsFilter(v.unanswered))
+					}
+				</div>
 				if len(v.topics) > 0 {
 					@topicList(discussionsName(v.unanswered), 0, v.topics, v.count(), v.pages)
 				} else if v.unanswered {

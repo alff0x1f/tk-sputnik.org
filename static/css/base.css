@@ -2464,6 +2464,154 @@ dialog h2 {
   color: var(--accent);
 }
 
+/* The mode «Разобрать» */
+
+.sort-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--accent);
+}
+
+.sort-button svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.tabs-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs-line .tabs {
+  border: 0;
+}
+
+.tabs-line .sort-button {
+  padding-block: var(--space-1);
+}
+
+.archive-head .sort-button {
+  margin-top: var(--space-3);
+}
+
+.sort-tools,
+.sort-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.sort-tools {
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.sort-filters {
+  margin-left: auto;
+}
+
+.sort-filters select {
+  padding: var(--space-2);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: inherit;
+  font-size: 0.875rem;
+}
+
+/* With JavaScript, a change of a filter loads the page. */
+@media (scripting: enabled) {
+  .sort-filters .button {
+    display: none;
+  }
+}
+
+.sort-count,
+.sort-empty {
+  color: var(--muted);
+}
+
+.sort-count {
+  flex: none;
+  font-size: 0.875rem;
+}
+
+/* The color of a row goes past the text on both sides, and all lines have the same width. */
+.sorting > * {
+  margin-inline: calc(-1 * var(--space-3));
+  padding-inline: var(--space-3);
+}
+
+.sorting > .next-page {
+  margin-inline: 0;
+  padding-inline: var(--space-4);
+}
+
+.sorting .topic {
+  grid-template-columns: 1.25rem minmax(0, 1fr) 18.75rem;
+}
+
+.sorting .topic:hover {
+  background: var(--hover);
+}
+
+.sorting .topic:has(:checked) {
+  background: var(--accent-tint);
+}
+
+.sorting .topic > input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0.125rem 0 0;
+  accent-color: var(--accent);
+}
+
+/* The label covers the row, so a click on any place changes the checkbox. */
+.topic h2 label::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.topic h2 label,
+.sorting .topic-channel {
+  cursor: pointer;
+}
+
+.sorting .topic-channel {
+  position: static;
+}
+
+.sorting .topic-channel:hover {
+  color: inherit;
+}
+
+.sort-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--line);
+  background: var(--background);
+}
+
+.sort-bar > :last-child {
+  margin-left: auto;
+}
+
+html:has(.sort-bar) {
+  scroll-padding-block: 4rem 5rem;
+}
+
 /* Comments and replies */
 
 .respond {
@@ -3235,6 +3383,10 @@ a.row-name:hover,
     grid-template-columns: minmax(0, 1fr) 15rem;
   }
 
+  .sorting .topic {
+    grid-template-columns: 1.25rem minmax(0, 1fr) 15rem;
+  }
+
   .topic-last :is(.avatar, p) {
     display: none;
   }
@@ -3470,6 +3622,45 @@ a.row-name:hover,
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
     padding-block: var(--space-3);
+  }
+
+  .sorting .topic {
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    column-gap: var(--space-3);
+  }
+
+  .sorting .topic-last {
+    grid-column: 2;
+  }
+
+  .channel-about:has(.sort-button) {
+    flex-wrap: wrap;
+  }
+
+  .channel-about:has(.sort-button) .channel-data {
+    flex-basis: 100%;
+  }
+
+  .channel-about .sort-button {
+    margin-left: auto;
+    padding-inline: var(--space-2);
+  }
+
+  .channel-about .sort-button svg {
+    display: none;
+  }
+
+  .sort-filters {
+    flex: 1 1 100%;
+  }
+
+  .sort-filters select {
+    flex: 1 1 8rem;
+    min-width: 0;
+  }
+
+  .sort-bar {
+    padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
   }
 
   .topic b {

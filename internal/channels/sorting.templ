@@ -1,0 +1,73 @@
+package channels
+
+import (
+	"github.com/alff0x1f/tk-sputnik.org/internal/ui"
+	"strconv"
+)
+
+templ sortButton(filter topicFilter) {
+	<a class="button sort-button" href={ templ.URL(filter.url()) }>
+		@icon(iconCheck)
+		Разобрать
+	</a>
+}
+
+templ sortPage(v sortView) {
+	@ui.Layout(v.title + " — Турклуб «Спутник»") {
+		<div class="shell">
+			@ui.SiteSide(topicFilter{channelID: v.filter.channelID}.listURL())
+			<main class="content content-wide">
+				@ui.PageHeader(v.filter.listURL()) {
+					<h1>{ v.title }</h1>
+				}
+				<div class="sorting">
+					<div class="sort-tools">
+						@sortFilters(v)
+					</div>
+					if len(v.topics) == 0 {
+						<p class="sort-empty">Нет тем с такими условиями.</p>
+					} else {
+						if v.pages.last > 1 {
+							<div class="list-head">
+								<span class="sort-count">{ strconv.Itoa(v.count) } { plural(v.count, "тема", "темы", "тем") }</span>
+								<nav class="page-numbers" aria-label="Страницы тем">
+									@pageLinks(v.pages)
+								</nav>
+							</div>
+						}
+						for _, t := range v.topics {
+							@topicItem(t, v.filter.channelID != 0, true)
+						}
+						@nextPage(v.pages)
+					}
+					<div class="sort-bar">
+						<a class="button" href={ templ.URL(v.filter.listURL()) }>Готово</a>
+					</div>
+				</div>
+			</main>
+		</div>
+		<script type="module" src="/static/js/topic-sorting.js"></script>
+	}
+}
+
+templ sortFilters(v sortView) {
+	<form class="sort-filters" action={ templ.URL(v.filter.listURL()) }>
+		<input type="hidden" name={ modeParam } value={ modeSort }/>
+		<select name="year" aria-label="Последнее сообщение" autocomplete="off">
+			<option value="">Любой год</option>
+			for _, y := range v.years {
+				<option value={ strconv.Itoa(y.year) } selected?={ y.year == v.filter.year }>{ strconv.Itoa(y.year) } и раньше · { strconv.Itoa(y.count) }</option>
+			}
+		</select>
+		<select name="replies" aria-label="Число ответов" autocomplete="off">
+			@repliesOption(v.filter, anyReplies, "Любое число ответов")
+			@repliesOption(v.filter, noReplies, "Без ответов")
+			@repliesOption(v.filter, fewReplies, "Не больше одного ответа")
+		</select>
+		<button class="button">Показать</button>
+	</form>
+}
+
+templ repliesOption(filter topicFilter, value, name string) {
+	<option value={ value } selected?={ value == filter.replies }>{ name }</option>
+}

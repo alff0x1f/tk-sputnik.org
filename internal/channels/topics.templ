@@ -24,15 +24,20 @@ templ topicList(name string, channelID int64, topics []topicRow, count int, p pa
 	}
 	<div data-page={ strconv.Itoa(p.current) }>
 		for _, t := range topics {
-			@topicItem(t, channelID != 0)
+			@topicItem(t, channelID != 0, false)
 		}
 	</div>
 	@nextPage(p)
 }
 
 // topicItem shows the pin only in a channel, because only there a pinned topic is above the others.
-templ topicItem(t topicRow, inChannel bool) {
-	<section class="topic" id={ "topic-" + strconv.FormatInt(t.ID, 10) }>
+// In the mode «Разобрать», the title is the label of a checkbox, and the row has no links.
+templ topicItem(t topicRow, inChannel, isSorting bool) {
+	{{ id := strconv.FormatInt(t.ID, 10) }}
+	<section class="topic" id={ "topic-" + id }>
+		if isSorting {
+			<input type="checkbox" id={ "pick-" + id } value={ id } data-audience={ t.Audience } autocomplete="off"/>
+		}
 		<div class="topic-data">
 			<h2>
 				if t.Pinned && inChannel {
@@ -47,7 +52,11 @@ templ topicItem(t topicRow, inChannel bool) {
 						<span class="sr-only">Закрыта.</span>
 					</span>
 				}
-				<a href={ templ.URL(topicURL(t.ID)) }>{ t.Title }</a>
+				if isSorting {
+					<label for={ "pick-" + id }>{ t.Title }</label>
+				} else {
+					<a href={ templ.URL(topicURL(t.ID)) }>{ t.Title }</a>
+				}
 				if t.Kind == kindArticle {
 					<span class="topic-kind">Статья</span>
 				}
@@ -57,10 +66,17 @@ templ topicItem(t topicRow, inChannel bool) {
 				<b>{ t.Author }</b>
 				if !inChannel {
 					<span aria-hidden="true">›</span>
-					<a class="topic-channel" href={ templ.URL(ui.ChannelURL(t.ChannelID)) }>
-						@ui.ChannelMark(t.ChannelID)
-						<span>{ t.ChannelName }</span>
-					</a>
+					if isSorting {
+						<span class="topic-channel">
+							@ui.ChannelMark(t.ChannelID)
+							<span>{ t.ChannelName }</span>
+						</span>
+					} else {
+						<a class="topic-channel" href={ templ.URL(ui.ChannelURL(t.ChannelID)) }>
+							@ui.ChannelMark(t.ChannelID)
+							<span>{ t.ChannelName }</span>
+						</a>
+					}
 				}
 				if year := t.oldYear(); year != "" {
 					<span>· <span class="sr-only">тема создана в</span> { year }</span>
@@ -183,18 +199,7 @@ templ moment(t time.Time, text string) {
 templ pageNumbers(label string, p pages, end string) {
 	<nav class="page-numbers" aria-label={ label }>
 		if p.last > 1 {
-			for _, page := range p.numbers() {
-				if page == 0 {
-					<span>…</span>
-				} else {
-					<a
-						href={ templ.URL(p.url(page)) }
-						if page == p.current {
-							aria-current="page"
-						}
-					>{ strconv.Itoa(page) }</a>
-				}
-			}
+			@pageLinks(p)
 		}
 		if end != "" {
 			<a class="to-end" href={ templ.URL(end) }>В конец <span aria-hidden="true">›</span></a>
@@ -202,6 +207,21 @@ templ pageNumbers(label string, p pages, end string) {
 	</nav>
 	if p.last > 1 {
 		<script type="module" src="/static/js/pages.js"></script>
+	}
+}
+
+templ pageLinks(p pages) {
+	for _, page := range p.numbers() {
+		if page == 0 {
+			<span>…</span>
+		} else {
+			<a
+				href={ templ.URL(p.url(page)) }
+				if page == p.current {
+					aria-current="page"
+				}
+			>{ strconv.Itoa(page) }</a>
+		}
 	}
 }
 

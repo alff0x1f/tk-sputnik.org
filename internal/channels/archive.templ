@@ -16,6 +16,9 @@ templ archivePage(v archiveView) {
 				<div class="archive-head">
 					<a class="back" href={ templ.URL(v.listURL) }><span aria-hidden="true">‹</span> { v.listTitle }</a>
 					<p>Старые темы, которые мы убрали из общего списка. Их можно читать, но комментарии закрыты.</p>
+					if v.canSort {
+						@sortButton(topicFilter{channelID: v.channelID, archive: true})
+					}
 				</div>
 				if len(v.topics) == 0 {
 					<p>В архиве пока пусто.</p>

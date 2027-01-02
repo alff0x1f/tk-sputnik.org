@@ -14,6 +14,16 @@ undo it.
 - **This plan needs the finished work of `20270102-topic-actions.md`.** Before you start, make sure that it is in the
   current branch. Compare this plan with its code, and correct the plan if the code is different.
 - The actions, the undo, the notice, the window for the move and `POST /topics/actions` come from that work. Use them here.
+- I compared this plan with the code of `20270102-topic-actions.md` (pull request #70). The code is different in these
+  points, and this work must extend it:
+  - The texts of the notices, of the windows and of the warnings about the audience are only for one topic. This work adds
+    the texts for many topics. The number in a notice is the number of topics that changed.
+  - In the request, `channel` is the target of a move. Thus the channel of the list needs a different name.
+  - The window for the move compares the audiences of two channels, on the server. Here the browser compares them, because
+    the selected topics can be in different channels. In a list of all channels, each channel is a possible target.
+  - The usual lists load the next page during the scroll (`static/js/pages.js`). The mode must not do this, because the
+    selection is only for the open page.
+  - `selectTopics` always reads 25 topics and has one argument for the condition.
 - The demo `static/demo/archive.js` and `static/demo/archive.css` is the sample for the look and the texts, but not for the
   filter by year. Do not change the demo.
 - A page number after the last page gives 404 in the usual lists.
@@ -84,10 +94,10 @@ Every task includes tests for its behaviour, and all these commands pass before 
 
 The button, the page of the mode for all four lists, the filters and the pages. The selection can wait for task 2.
 
-- [ ] The mode opens from each of the four lists for admins, and other people do not see the button and get 404
-- [ ] The years and their numbers are correct, also for a last post near midnight on New Year in the time zone of the club
-- [ ] Both filters work together and stay in the address on each page
-- [ ] A page number after the last page opens the last page in this mode
+- [x] The mode opens from each of the four lists for admins, and other people do not see the button and get 404
+- [x] The years and their numbers are correct, also for a last post near midnight on New Year in the time zone of the club
+- [x] Both filters work together and stay in the address on each page
+- [x] A page number after the last page opens the last page in this mode
 
 ### Task 2: Admins change many topics at once
 
